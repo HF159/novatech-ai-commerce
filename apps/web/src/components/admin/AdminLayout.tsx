@@ -87,7 +87,7 @@ const AdminLayout: React.FC = () => {
 
   return (
     <ProtectedRoute requiredRoles={['admin', 'manager']}>
-      <div className="min-h-screen bg-gradient-to-br from-[var(--bg-primary)] via-[var(--bg-secondary)] to-[var(--bg-tertiary)]">
+      <div className="min-h-screen bg-gradient-to-br from-[var(--bg-primary)] via-[var(--bg-secondary)] to-[var(--bg-tertiary)] flex">
         {/* Background animated elements */}
         <div className="fixed inset-0 pointer-events-none overflow-hidden">
           <div className="absolute top-20 left-10 w-32 h-32 bg-gradient-to-br from-[var(--accent-electric)]/10 to-[var(--accent-purple)]/10 rounded-full blur-xl animate-floating"></div>
@@ -104,9 +104,9 @@ const AdminLayout: React.FC = () => {
         )}
 
         {/* Premium Sidebar */}
-        <div className={`fixed inset-y-0 left-0 z-50 w-72 glass border-r border-white/10 backdrop-blur-xl transform transition-all duration-500 ease-in-out lg:translate-x-0 lg:static lg:inset-0 ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}>
+        <div className={`w-72 glass border-r border-white/10 backdrop-blur-xl transform transition-all duration-500 ease-in-out lg:translate-x-0 flex-shrink-0 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        } fixed lg:relative inset-y-0 left-0 z-50 lg:z-auto`}>
           <div className="flex flex-col h-full">
             {/* Premium Logo */}
             <div className="flex items-center justify-between p-8 border-b border-white/10">
@@ -214,7 +214,7 @@ const AdminLayout: React.FC = () => {
         </div>
 
         {/* Main Content Area */}
-        <div className="lg:ml-72">
+        <div className="flex-1 min-h-screen flex flex-col">
           {/* Premium Top Bar */}
           <div className="glass border-b border-white/10 backdrop-blur-xl sticky top-0 z-30">
             <div className="flex items-center justify-between px-8 py-6">
@@ -264,7 +264,7 @@ const AdminLayout: React.FC = () => {
           </div>
 
           {/* Page Content */}
-          <div className="p-8">
+          <div className="flex-1 p-8 overflow-auto">
             <Routes>
               <Route path="/" element={<AdminDashboard />} />
               <Route path="/products" element={<AdminProducts />} />

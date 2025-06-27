@@ -44,9 +44,9 @@
   --bg-primary: var(--primary-midnight);
   --bg-secondary: var(--primary-dark);
   --bg-tertiary: var(--primary-navy);
-  --bg-card: rgba(255, 255, 255, 0.03);
-  --bg-glass: rgba(255, 255, 255, 0.05);
-  --bg-glass-dark: rgba(15, 20, 25, 0.8);
+  --bg-card: rgba(255, 255, 255, 0.08);
+  --bg-glass: rgba(255, 255, 255, 0.15);
+  --bg-glass-dark: rgba(15, 20, 25, 0.95);
   
   /* Border Colors */
   --border-primary: rgba(255, 255, 255, 0.1);
@@ -138,14 +138,14 @@ code {
 
 /* Glassmorphism & Modern Card Styles */
 .glass {
-  background: var(--bg-glass);
+  background: rgba(255, 255, 255, 0.15);
   backdrop-filter: blur(24px);
   border: 1px solid var(--border-primary);
   box-shadow: var(--shadow-card);
 }
 
 .glass-dark {
-  background: var(--bg-glass-dark);
+  background: rgba(15, 20, 25, 0.95);
   backdrop-filter: blur(24px);
   border: 1px solid var(--border-secondary);
   box-shadow: var(--shadow-card);

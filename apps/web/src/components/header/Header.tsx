@@ -75,7 +75,7 @@ const Header: React.FC = () => {
                   <span>{user?.firstName}</span>
                 </button>
                 {showUserMenu && (
-                  <div className="absolute right-0 mt-2 w-44 glass-dark rounded-xl border border-white/20 py-1 z-50 animate-fade-in-up">
+                  <div className="absolute right-0 mt-2 w-44 bg-[var(--bg-secondary)] border border-white/30 rounded-xl py-1 z-50 animate-fade-in-up backdrop-blur-xl">
                     <Link
                       to="/profile"
                       className="block px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--accent-electric)] hover:bg-white/5 transition-all duration-300"
@@ -147,23 +147,23 @@ const Header: React.FC = () => {
             </Link>
           </div>
 
-          {/* Desktop Search Bar */}
+          {/* Desktop Search Bar - Simple Clean Design */}
           <div className="hidden md:flex flex-1 max-w-xl mx-6">
-            <form onSubmit={handleSearch} className="relative group w-full">
-              <div className="relative">
+            <form onSubmit={handleSearch} className="relative w-full">
+              <div className="relative bg-white/10 border border-white/20 rounded-lg">
+                <svg className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-[var(--text-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search laptops, phones, accessories..."
-                  className="w-full px-4 py-2.5 pl-10 pr-20 glass border border-white/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--accent-electric)] focus:border-transparent text-[var(--text-primary)] placeholder-[var(--text-secondary)] text-sm transition-all duration-300"
+                  placeholder="Search products..."
+                  className="w-full py-2.5 pl-10 pr-20 bg-transparent text-[var(--text-primary)] placeholder-[var(--text-secondary)] text-sm focus:outline-none focus:ring-1 focus:ring-[var(--accent-electric)]"
                 />
-                <svg className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-[var(--text-secondary)] group-focus-within:text-[var(--accent-electric)] transition-colors duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
                 <button
                   type="submit"
-                  className="absolute right-1.5 top-1/2 transform -translate-y-1/2 btn-primary-gradient px-3 py-1.5 rounded-lg text-xs font-medium"
+                  className="absolute right-2 top-1/2 transform -translate-y-1/2 px-3 py-1.5 bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] text-white text-xs font-medium rounded"
                 >
                   Search
                 </button>
@@ -215,27 +215,29 @@ const Header: React.FC = () => {
           </div>
         </div>
 
-        {/* Mobile Search Bar */}
+        {/* Mobile Search Bar - Simple */}
         {showMobileSearch && (
-          <div className="md:hidden px-4 py-3 border-t border-white/10 animate-fade-in-up">
+          <div className="md:hidden px-4 py-3 border-t border-white/10">
             <form onSubmit={handleSearch} className="relative">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search products..."
-                className="w-full px-4 py-3 pl-12 glass border border-white/20 rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--accent-electric)] focus:border-transparent text-[var(--text-primary)] placeholder-[var(--text-secondary)] text-sm"
-                autoFocus
-              />
-              <svg className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-[var(--text-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-              <button
-                type="submit"
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 btn-primary px-4 py-2 text-xs"
-              >
-                Search
-              </button>
+              <div className="relative bg-white/10 border border-white/20 rounded-lg">
+                <svg className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-[var(--text-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search products..."
+                  className="w-full py-3 pl-10 pr-16 bg-transparent text-[var(--text-primary)] placeholder-[var(--text-secondary)] text-sm focus:outline-none focus:ring-1 focus:ring-[var(--accent-electric)]"
+                  autoFocus
+                />
+                <button
+                  type="submit"
+                  className="absolute right-2 top-1/2 transform -translate-y-1/2 px-3 py-1.5 bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] text-white text-xs font-medium rounded"
+                >
+                  Go
+                </button>
+              </div>
             </form>
           </div>
         )}

@@ -388,8 +388,8 @@ const AdminCustomers: React.FC = () => {
 
       {/* Customer Details Modal */}
       {showCustomerModal && selectedCustomer && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-bg-secondary rounded-2xl p-8 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+          <div className="bg-[var(--bg-secondary)] border border-white/30 rounded-2xl p-8 max-w-4xl w-full max-h-[90vh] overflow-y-auto backdrop-blur-xl">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-headline text-text-primary">
                 Customer Details
