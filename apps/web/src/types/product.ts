@@ -1,0 +1,96 @@
+export interface Product {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  originalPrice?: number;
+  salePrice?: number;
+  images: string[];
+  category: string;
+  subcategory?: string;
+  brand: string;
+  stock: number;
+  rating: number;
+  reviewCount: number;
+  tags?: string[];
+  specifications?: { [key: string]: string };
+  sku: string;
+  createdAt: string;
+  updatedAt: string;
+  featured?: boolean;
+  onSale?: boolean;
+  discount?: number;
+  isActive?: boolean;
+  shippingInfo?: {
+    freeShipping?: boolean;
+    estimatedDelivery?: string;
+  };
+}
+
+export interface CartItem {
+  product: Product;
+  quantity: number;
+  selectedVariant?: string;
+  addedAt: Date;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  description?: string;
+  image?: string;
+  parentId?: string;
+  level: number;
+  productCount: number;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface Deal {
+  id: string;
+  title: string;
+  description: string;
+  type: 'flash' | 'daily' | 'weekly' | 'seasonal';
+  productId: string;
+  product?: Product;
+  originalPrice: number;
+  dealPrice: number;
+  discount: number;
+  startDate: Date;
+  endDate: Date;
+  isActive: boolean;
+  maxQuantity?: number;
+  usedQuantity?: number;
+  image?: string;
+}
+
+export interface ProductFilter {
+  category?: string;
+  subcategory?: string;
+  brand?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  rating?: number;
+  inStock?: boolean;
+  tags?: string[];
+  sortBy?: 'price' | 'rating' | 'name' | 'newest' | 'bestseller';
+  sortOrder?: 'asc' | 'desc';
+}
+
+export interface ProductSearchParams {
+  query?: string;
+  filter?: ProductFilter;
+  page?: number;
+  limit?: number;
+}
+
+export interface ProductResponse {
+  products: Product[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}

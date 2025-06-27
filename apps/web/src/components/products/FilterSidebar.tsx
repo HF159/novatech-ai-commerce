@@ -1,0 +1,194 @@
+import React from 'react';
+import { Card, Input, Button } from '../shared';
+import type { ProductFilter } from '../../types';
+
+interface FilterSidebarProps {
+  filters: ProductFilter;
+  onFilterChange: (newFilters: Partial<ProductFilter>) => void;
+  onClearFilters: () => void;
+}
+
+const FilterSidebar: React.FC<FilterSidebarProps> = ({
+  filters,
+  onFilterChange,
+  onClearFilters
+}) => {
+  const priceRanges = [
+    { label: 'Under $25', min: 0, max: 25 },
+    { label: '$25 - $50', min: 25, max: 50 },
+    { label: '$50 - $100', min: 50, max: 100 },
+    { label: '$100 - $200', min: 100, max: 200 },
+    { label: 'Over $200', min: 200, max: undefined },
+  ];
+
+  const brands = ['SoundMax Pro', 'FitTech Elite', 'TechGear Premium', 'ProStyle Luxury', 'EliteMax'];
+
+  return (
+    <Card variant="glass" className="animate-fade-in-left">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <h3 className="text-xl font-bold text-[var(--text-primary)] flex items-center space-x-3">
+          <div className="w-8 h-8 bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-xl flex items-center justify-center">
+            <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+            </svg>
+          </div>
+          <span>Filters</span>
+        </h3>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onClearFilters}
+          icon={
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          }
+        >
+          Clear
+        </Button>
+      </div>
+
+      <div className="space-y-8">
+        {/* Price Range */}
+        <div className="border-t border-white/10 pt-6">
+          <h4 className="text-base font-semibold text-[var(--text-primary)] mb-4 flex items-center space-x-2">
+            <div className="w-6 h-6 bg-gradient-to-br from-[var(--accent-electric)]/20 to-[var(--accent-purple)]/20 rounded-lg flex items-center justify-center">
+              <svg className="w-3 h-3 text-[var(--accent-electric)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
+              </svg>
+            </div>
+            <span>Price Range</span>
+          </h4>
+          
+          <div className="space-y-4">
+            <div className="flex space-x-2">
+              <Input
+                type="number"
+                placeholder="Min"
+                value={(filters as any).minPrice || ''}
+                onChange={(e) => onFilterChange({ minPrice: e.target.value ? Number(e.target.value) : undefined } as any)}
+                leftIcon={<span className="text-sm font-medium">$</span>}
+                fullWidth
+              />
+              <Input
+                type="number"
+                placeholder="Max"
+                value={(filters as any).maxPrice || ''}
+                onChange={(e) => onFilterChange({ maxPrice: e.target.value ? Number(e.target.value) : undefined } as any)}
+                leftIcon={<span className="text-sm font-medium">$</span>}
+                fullWidth
+              />
+            </div>
+            
+            <div className="space-y-2">
+              {priceRanges.map((range) => (
+                <label key={range.label} className="group flex items-center cursor-pointer py-1 px-2 rounded-lg hover:bg-white/5 transition-all duration-300">
+                  <input
+                    type="radio"
+                    name="priceRange"
+                    onChange={() => onFilterChange({ minPrice: range.min, maxPrice: range.max })}
+                    className="sr-only"
+                  />
+                  <div className="w-4 h-4 border-2 border-white/30 rounded-full group-hover:border-[var(--accent-electric)] transition-all duration-300 group-hover:scale-110 mr-3"></div>
+                  <span className="text-sm text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors duration-300 font-medium">{range.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Brands */}
+        <div className="border-t border-white/10 pt-6">
+          <h4 className="text-base font-semibold text-[var(--text-primary)] mb-4 flex items-center space-x-2">
+            <div className="w-6 h-6 bg-gradient-to-br from-[var(--accent-purple)]/20 to-[var(--accent-pink)]/20 rounded-lg flex items-center justify-center">
+              <svg className="w-3 h-3 text-[var(--accent-purple)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 7.172V5L8 4z" />
+              </svg>
+            </div>
+            <span>Premium Brands</span>
+          </h4>
+          
+          <div className="space-y-2">
+            {brands.map((brand) => (
+              <label key={brand} className="group flex items-center cursor-pointer py-1 px-2 rounded-lg hover:bg-white/5 transition-all duration-300">
+                <input
+                  type="checkbox"
+                  checked={(filters as any).brand === brand}
+                  onChange={(e) => onFilterChange({ brand: e.target.checked ? brand : undefined } as any)}
+                  className="sr-only"
+                />
+                <div className="w-4 h-4 border-2 border-white/30 rounded group-hover:border-[var(--accent-electric)] transition-all duration-300 group-hover:scale-110 mr-3"></div>
+                <span className="text-sm text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors duration-300 font-medium">{brand}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* Rating */}
+        <div className="border-t border-white/10 pt-6">
+          <h4 className="text-base font-semibold text-[var(--text-primary)] mb-4 flex items-center space-x-2">
+            <div className="w-6 h-6 bg-gradient-to-br from-yellow-500/20 to-orange-500/20 rounded-lg flex items-center justify-center">
+              <svg className="w-3 h-3 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+              </svg>
+            </div>
+            <span>Customer Rating</span>
+          </h4>
+          
+          <div className="space-y-3">
+            {[4, 3, 2, 1].map((rating) => (
+              <label key={rating} className="group flex items-center cursor-pointer">
+                <input
+                  type="radio"
+                  name="rating"
+                  onChange={() => onFilterChange({ rating })}
+                  className="sr-only"
+                />
+                <div className="w-5 h-5 border-2 border-white/30 rounded-full group-hover:border-[var(--accent-electric)] transition-all duration-300 mr-3"></div>
+                <div className="flex items-center">
+                  {[...Array(5)].map((_, i) => (
+                    <svg
+                      key={i}
+                      className={`w-4 h-4 ${i < rating ? 'text-yellow-400' : 'text-white/20'}`}
+                      fill="currentColor"
+                      viewBox="0 0 20 20"
+                    >
+                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                    </svg>
+                  ))}
+                  <span className="ml-2 text-sm text-[var(--text-secondary)]">& Up</span>
+                </div>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* Availability */}
+        <div className="border-t border-white/10 pt-6">
+          <h4 className="text-base font-semibold text-[var(--text-primary)] mb-4 flex items-center space-x-2">
+            <div className="w-6 h-6 bg-gradient-to-br from-green-500/20 to-emerald-500/20 rounded-lg flex items-center justify-center">
+              <svg className="w-3 h-3 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <span>Availability</span>
+          </h4>
+          
+          <label className="group flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              checked={(filters as any).inStock || false}
+              onChange={(e) => onFilterChange({ inStock: e.target.checked || undefined } as any)}
+              className="sr-only"
+            />
+            <div className="w-5 h-5 border-2 border-white/30 rounded group-hover:border-[var(--accent-electric)] transition-all duration-300 mr-3"></div>
+            <span className="text-sm text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors duration-300">In Stock Only</span>
+          </label>
+        </div>
+      </div>
+    </Card>
+  );
+};
+
+export default FilterSidebar;
