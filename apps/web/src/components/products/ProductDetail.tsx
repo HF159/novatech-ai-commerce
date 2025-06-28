@@ -5,6 +5,7 @@ import { fetchProductById } from '../../store/slices/productsSlice';
 import { addToCart } from '../../store/slices/cartSlice';
 import { addToWishlist, removeFromWishlist } from '../../store/slices/wishlistSlice';
 import { addToast } from '../../store/slices/uiSlice';
+import ProductReviews from './ProductReviews';
 
 const ProductDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -474,6 +475,11 @@ const ProductDetail: React.FC = () => {
               </p>
             </div>
           </div>
+        </div>
+
+        {/* Premium Reviews Section */}
+        <div className="mt-16 animate-fade-in-up">
+          <ProductReviews productId={currentProduct.id} />
         </div>
 
         {/* Premium Related Products Placeholder */}

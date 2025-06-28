@@ -27,6 +27,8 @@ import AdminLayout from './components/admin/AdminLayout';
 import ToastContainer from './components/shared/ToastContainer';
 import LoadingSpinner from './components/shared/LoadingSpinner';
 import Unauthorized from './components/shared/Unauthorized';
+import StockNotifications from './components/shared/StockNotifications';
+import ScrollToTop from './components/shared/ScrollToTop';
 
 function AppContent() {
   const dispatch = useAppDispatch();
@@ -42,6 +44,7 @@ function AppContent() {
 
   return (
     <Router>
+      <ScrollToTop />
       <div className="min-h-screen flex flex-col">
         <Header />
         
@@ -74,6 +77,13 @@ function AppContent() {
         {/* Global Components */}
         <ToastContainer />
         {loading && <LoadingSpinner />}
+        
+        {/* Real-time Stock Notifications */}
+        <StockNotifications 
+          productIds={['1', '2', '3', '4', '5']} // Track top products
+          position="top-right"
+          maxNotifications={3}
+        />
       </div>
     </Router>
   );

@@ -21,7 +21,22 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
     { label: 'Over $200', min: 200, max: undefined },
   ];
 
-  const brands = ['SoundMax Pro', 'FitTech Elite', 'TechGear Premium', 'ProStyle Luxury', 'EliteMax'];
+  const brands = ['Apple', 'Samsung', 'Google', 'Microsoft', 'Sony', 'Dell', 'HP', 'Lenovo', 'ASUS', 'Logitech'];
+  
+  const categories = [
+    'Smartphones', 'Laptops', 'Tablets', 'Headphones', 'Smart Watches', 
+    'Gaming', 'Accessories', 'Audio', 'Cameras', 'Smart Home'
+  ];
+
+
+  const sortOptions = [
+    { value: 'featured', label: 'Featured' },
+    { value: 'price-low', label: 'Price: Low to High' },
+    { value: 'price-high', label: 'Price: High to Low' },
+    { value: 'rating', label: 'Customer Rating' },
+    { value: 'newest', label: 'Newest First' },
+    { value: 'bestseller', label: 'Best Sellers' }
+  ];
 
   return (
     <Card variant="glass" className="animate-fade-in-left">
@@ -164,7 +179,34 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
           </div>
         </div>
 
-        {/* Availability */}
+        {/* Categories */}
+        <div className="border-t border-white/10 pt-6">
+          <h4 className="text-base font-semibold text-[var(--text-primary)] mb-4 flex items-center space-x-2">
+            <div className="w-6 h-6 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 rounded-lg flex items-center justify-center">
+              <svg className="w-3 h-3 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+              </svg>
+            </div>
+            <span>Categories</span>
+          </h4>
+          
+          <div className="space-y-2 max-h-48 overflow-y-auto">
+            {categories.map((category) => (
+              <label key={category} className="group flex items-center cursor-pointer py-1 px-2 rounded-lg hover:bg-white/5 transition-all duration-300">
+                <input
+                  type="checkbox"
+                  checked={(filters as any).category === category}
+                  onChange={(e) => onFilterChange({ category: e.target.checked ? category : undefined } as any)}
+                  className="sr-only"
+                />
+                <div className="w-4 h-4 border-2 border-white/30 rounded group-hover:border-[var(--accent-electric)] transition-all duration-300 group-hover:scale-110 mr-3"></div>
+                <span className="text-sm text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors duration-300 font-medium">{category}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* Availability & Features */}
         <div className="border-t border-white/10 pt-6">
           <h4 className="text-base font-semibold text-[var(--text-primary)] mb-4 flex items-center space-x-2">
             <div className="w-6 h-6 bg-gradient-to-br from-green-500/20 to-emerald-500/20 rounded-lg flex items-center justify-center">
@@ -172,19 +214,78 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <span>Availability</span>
+            <span>Features</span>
           </h4>
           
-          <label className="group flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              checked={(filters as any).inStock || false}
-              onChange={(e) => onFilterChange({ inStock: e.target.checked || undefined } as any)}
-              className="sr-only"
-            />
-            <div className="w-5 h-5 border-2 border-white/30 rounded group-hover:border-[var(--accent-electric)] transition-all duration-300 mr-3"></div>
-            <span className="text-sm text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors duration-300">In Stock Only</span>
-          </label>
+          <div className="space-y-3">
+            <label className="group flex items-center cursor-pointer">
+              <input
+                type="checkbox"
+                checked={(filters as any).inStock || false}
+                onChange={(e) => onFilterChange({ inStock: e.target.checked || undefined } as any)}
+                className="sr-only"
+              />
+              <div className="w-5 h-5 border-2 border-white/30 rounded group-hover:border-[var(--accent-electric)] transition-all duration-300 mr-3"></div>
+              <span className="text-sm text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors duration-300">In Stock Only</span>
+            </label>
+
+            <label className="group flex items-center cursor-pointer">
+              <input
+                type="checkbox"
+                checked={(filters as any).freeShipping || false}
+                onChange={(e) => onFilterChange({ freeShipping: e.target.checked || undefined } as any)}
+                className="sr-only"
+              />
+              <div className="w-5 h-5 border-2 border-white/30 rounded group-hover:border-[var(--accent-electric)] transition-all duration-300 mr-3"></div>
+              <span className="text-sm text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors duration-300">Free Shipping</span>
+            </label>
+
+            <label className="group flex items-center cursor-pointer">
+              <input
+                type="checkbox"
+                checked={(filters as any).onSale || false}
+                onChange={(e) => onFilterChange({ onSale: e.target.checked || undefined } as any)}
+                className="sr-only"
+              />
+              <div className="w-5 h-5 border-2 border-white/30 rounded group-hover:border-[var(--accent-electric)] transition-all duration-300 mr-3"></div>
+              <span className="text-sm text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors duration-300">On Sale</span>
+            </label>
+
+            <label className="group flex items-center cursor-pointer">
+              <input
+                type="checkbox"
+                checked={(filters as any).newArrival || false}
+                onChange={(e) => onFilterChange({ newArrival: e.target.checked || undefined } as any)}
+                className="sr-only"
+              />
+              <div className="w-5 h-5 border-2 border-white/30 rounded group-hover:border-[var(--accent-electric)] transition-all duration-300 mr-3"></div>
+              <span className="text-sm text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors duration-300">New Arrivals</span>
+            </label>
+          </div>
+        </div>
+
+        {/* Sort By */}
+        <div className="border-t border-white/10 pt-6">
+          <h4 className="text-base font-semibold text-[var(--text-primary)] mb-4 flex items-center space-x-2">
+            <div className="w-6 h-6 bg-gradient-to-br from-orange-500/20 to-red-500/20 rounded-lg flex items-center justify-center">
+              <svg className="w-3 h-3 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h9m5-4v12m0 0l-4-4m4 4l4-4" />
+              </svg>
+            </div>
+            <span>Sort By</span>
+          </h4>
+          
+          <select 
+            value={(filters as any).sortBy || 'featured'}
+            onChange={(e) => onFilterChange({ sortBy: e.target.value } as any)}
+            className="w-full glass border border-white/20 rounded-lg px-3 py-2 text-sm text-[var(--text-primary)] bg-transparent focus:border-[var(--accent-electric)] focus:outline-none transition-colors duration-300"
+          >
+            {sortOptions.map((option) => (
+              <option key={option.value} value={option.value} className="bg-[var(--bg-secondary)] text-[var(--text-primary)]">
+                {option.label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
     </Card>

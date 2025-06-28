@@ -5,6 +5,7 @@ import { fetchProducts, searchProducts, updateFilters, clearFilters } from '../.
 import { addToCart } from '../../store/slices/cartSlice';
 import { addToWishlist, removeFromWishlist } from '../../store/slices/wishlistSlice';
 import { addToast } from '../../store/slices/uiSlice';
+import { formatPrice } from '../../utils';
 import type { Product, ProductFilter } from '../../types';
 
 const ProductList: React.FC = () => {
@@ -15,7 +16,6 @@ const ProductList: React.FC = () => {
   const { items: wishlistItems } = useAppSelector((state) => state.wishlist);
 
   const [showFilters, setShowFilters] = useState(false);
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [currentPage, setCurrentPage] = useState(1);
 
   const query = searchParams.get('q') || '';
@@ -131,6 +131,7 @@ const ProductList: React.FC = () => {
                 value={(filters as any).minPrice || ''}
                 onChange={(e) => handleFilterChange({ minPrice: e.target.value ? Number(e.target.value) : undefined } as any)}
                 className="input-modern w-full pl-8 pr-3 py-2.5 text-sm transition-all duration-300 hover:border-[var(--accent-electric)]/30"
+                aria-label="Minimum price filter"
               />
               <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[var(--text-secondary)] text-sm pointer-events-none font-medium">$</div>
             </div>
@@ -141,6 +142,7 @@ const ProductList: React.FC = () => {
                 value={(filters as any).maxPrice || ''}
                 onChange={(e) => handleFilterChange({ maxPrice: e.target.value ? Number(e.target.value) : undefined } as any)}
                 className="input-modern w-full pl-8 pr-3 py-2.5 text-sm transition-all duration-300 hover:border-[var(--accent-electric)]/30"
+                aria-label="Maximum price filter"
               />
               <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[var(--text-secondary)] text-sm pointer-events-none font-medium">$</div>
             </div>
@@ -268,14 +270,23 @@ const ProductList: React.FC = () => {
     </div>
   );
 
-  const ProductCard = ({ product }: { product: Product }) => (
-    <div className="group product-card p-0 overflow-hidden animate-fade-in-up hover:scale-[1.02] transition-all duration-500">
+  const ProductCard = React.memo(({ product }: { product: Product }) => (
+    <article 
+      className="group product-card p-0 overflow-hidden animate-fade-in-up hover:scale-[1.02] transition-all duration-500 focus-within:ring-2 focus-within:ring-[var(--accent-electric)] focus-within:ring-offset-2 focus-within:ring-offset-[var(--bg-primary)] rounded-2xl"
+      role="article"
+      aria-label={`${product.name} - ${formatPrice(product.price)} - ${product.rating} stars - ${product.stock > 0 ? 'In stock' : 'Out of stock'}`}
+    >
       <div className="relative overflow-hidden">
-        <Link to={`/products/${product.id}`}>
+        <Link 
+          to={`/products/${product.id}`}
+          className="block focus:outline-none"
+          aria-label={`View details for ${product.name}`}
+        >
           <img
             src={product.images[0] || '/placeholder-product.jpg'}
-            alt={product.name}
+            alt={`${product.name} product image`}
             className="w-full h-56 object-cover group-hover:scale-110 transition-transform duration-700"
+            loading="lazy"
           />
         </Link>
         
@@ -303,13 +314,15 @@ const ProductList: React.FC = () => {
         {/* Premium Wishlist Button */}
         <button
           onClick={() => handleWishlistToggle(product)}
-          className={`absolute top-3 right-3 p-2.5 rounded-full backdrop-blur-md transition-all duration-300 hover:scale-110 ${
+          className={`absolute top-3 right-3 p-2.5 rounded-full backdrop-blur-md transition-all duration-300 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-[var(--accent-electric)] focus:ring-offset-2 focus:ring-offset-transparent ${
             isInWishlist(product.id)
               ? 'bg-gradient-to-r from-pink-500 to-red-500 text-white shadow-lg'
               : 'bg-white/20 text-white hover:bg-white/30 border border-white/30'
           }`}
+          aria-label={isInWishlist(product.id) ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+          title={isInWishlist(product.id) ? 'Remove from wishlist' : 'Add to wishlist'}
         >
-          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
             <path d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" />
           </svg>
         </button>
@@ -317,7 +330,10 @@ const ProductList: React.FC = () => {
 
       <div className="p-5 space-y-4">
         <div className="space-y-2">
-          <Link to={`/products/${product.id}`}>
+          <Link 
+            to={`/products/${product.id}`}
+            className="focus:outline-none focus:ring-2 focus:ring-[var(--accent-electric)] focus:ring-offset-2 focus:ring-offset-[var(--bg-primary)] rounded"
+          >
             <h3 className="font-bold text-[var(--text-primary)] text-lg leading-tight hover:text-[var(--accent-electric)] transition-colors duration-300 line-clamp-2 group-hover:text-gradient">
               {product.name}
             </h3>
@@ -347,20 +363,21 @@ const ProductList: React.FC = () => {
           </div>
           
           <div className="flex items-center space-x-2">
-            <div className="flex">
+            <div className="flex" role="img" aria-label={`Rating: ${product.rating} out of 5 stars`}>
               {[...Array(5)].map((_, i) => (
                 <svg
                   key={i}
                   className={`w-3 h-3 ${i < Math.floor(product.rating) ? 'text-yellow-400' : 'text-white/20'}`}
                   fill="currentColor"
                   viewBox="0 0 20 20"
+                  aria-hidden="true"
                 >
                   <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                 </svg>
               ))}
             </div>
             <span className="text-xs text-[var(--text-secondary)] font-medium">
-              ({product.reviewCount})
+              ({product.reviewCount} reviews)
             </span>
           </div>
         </div>
@@ -368,19 +385,26 @@ const ProductList: React.FC = () => {
         <button
           onClick={() => handleAddToCart(product)}
           disabled={product.stock === 0 || isInCart(product.id)}
-          className={`w-full py-3 px-4 rounded-xl font-semibold transition-all duration-300 hover:scale-105 ${
+          className={`w-full py-3 px-4 rounded-xl font-semibold transition-all duration-300 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[var(--accent-electric)] focus:ring-offset-2 focus:ring-offset-[var(--bg-primary)] ${
             product.stock === 0
               ? 'bg-white/10 text-[var(--text-secondary)] cursor-not-allowed border border-white/20'
               : isInCart(product.id)
               ? 'bg-gradient-to-r from-green-500 to-emerald-500 text-white shadow-lg'
               : 'btn-primary-gradient text-white shadow-lg hover:shadow-xl'
           }`}
+          aria-label={
+            product.stock === 0 
+              ? `${product.name} is out of stock` 
+              : isInCart(product.id) 
+              ? `${product.name} is already in cart` 
+              : `Add ${product.name} to cart for ${formatPrice(product.price)}`
+          }
         >
           {product.stock === 0 ? 'Out of Stock' : isInCart(product.id) ? 'Added to Cart ✓' : 'Add to Cart'}
         </button>
       </div>
-    </div>
-  );
+    </article>
+  ));
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[var(--bg-primary)] via-[var(--bg-secondary)] to-[var(--bg-tertiary)]">
@@ -410,56 +434,33 @@ const ProductList: React.FC = () => {
             </div>
             
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              {/* Modern View Mode Toggle */}
-              <div className="flex glass rounded-xl p-1 border border-white/20">
-                <button
-                  onClick={() => setViewMode('grid')}
-                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg font-medium transition-all duration-300 ${
-                    viewMode === 'grid' 
-                      ? 'bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] text-white shadow-lg' 
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/10'
-                  }`}
-                >
-                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-                  </svg>
-                  <span className="hidden sm:block">Grid</span>
-                </button>
-                <button
-                  onClick={() => setViewMode('list')}
-                  className={`flex items-center space-x-2 px-4 py-2 rounded-lg font-medium transition-all duration-300 ${
-                    viewMode === 'list' 
-                      ? 'bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] text-white shadow-lg' 
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/10'
-                  }`}
-                >
-                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 8a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 12a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 16a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" />
-                  </svg>
-                  <span className="hidden sm:block">List</span>
-                </button>
-              </div>
 
               {/* Modern Sort Dropdown */}
-              <div className="relative">
+              <div className="relative group">
                 <select
                   value={filters.sortBy || ''}
                   onChange={(e) => handleFilterChange({ sortBy: e.target.value as any })}
-                  className="input-modern pl-10 pr-10 py-3 text-sm font-medium cursor-pointer appearance-none w-full sm:w-auto"
+                  className="glass border border-white/20 backdrop-blur-xl rounded-xl pl-12 pr-12 py-3 text-sm font-medium cursor-pointer appearance-none w-full sm:w-auto text-[var(--text-primary)] bg-[var(--bg-secondary)]/80 hover:border-[var(--accent-electric)]/50 focus:border-[var(--accent-electric)] focus:outline-none transition-all duration-300 group-hover:scale-105"
                 >
-                  <option value="">Sort by</option>
-                  <option value="name">Name A-Z</option>
-                  <option value="price">Price: Low to High</option>
-                  <option value="rating">Highest Rated</option>
-                  <option value="newest">Newest First</option>
-                  <option value="bestseller">Best Sellers</option>
+                  <option value="" className="bg-[var(--bg-secondary)] text-[var(--text-primary)]">Sort by</option>
+                  <option value="name" className="bg-[var(--bg-secondary)] text-[var(--text-primary)]">Name A-Z</option>
+                  <option value="price" className="bg-[var(--bg-secondary)] text-[var(--text-primary)]">Price: Low to High</option>
+                  <option value="rating" className="bg-[var(--bg-secondary)] text-[var(--text-primary)]">Highest Rated</option>
+                  <option value="newest" className="bg-[var(--bg-secondary)] text-[var(--text-primary)]">Newest First</option>
+                  <option value="bestseller" className="bg-[var(--bg-secondary)] text-[var(--text-primary)]">Best Sellers</option>
                 </select>
-                <svg className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-[var(--text-secondary)] pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h9m5-4v12m0 0l-4-4m4 4l4-4" />
-                </svg>
-                <svg className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-[var(--text-secondary)] pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
+                <div className="absolute left-4 top-1/2 transform -translate-y-1/2 pointer-events-none">
+                  <div className="w-5 h-5 bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                    <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h9m5-4v12m0 0l-4-4m4 4l4-4" />
+                    </svg>
+                  </div>
+                </div>
+                <div className="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-none">
+                  <svg className="w-4 h-4 text-[var(--text-secondary)] group-hover:text-[var(--accent-electric)] transition-colors duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
               </div>
 
               {/* Modern Filter Toggle (Mobile) */}
@@ -517,7 +518,12 @@ const ProductList: React.FC = () => {
               </div>
             ) : (
               <>
-                <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6' : 'space-y-6'}>
+                <div 
+                  className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"
+                  role="main"
+                  aria-label={`${products.length} products found`}
+                  aria-live="polite"
+                >
                   {products.map((product, index) => (
                     <div key={product.id} style={{ animationDelay: `${index * 0.1}s` }}>
                       <ProductCard product={product} />

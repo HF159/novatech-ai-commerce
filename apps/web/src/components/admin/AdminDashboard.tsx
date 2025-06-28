@@ -45,119 +45,229 @@ const AdminDashboard: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Compact Welcome Header */}
-      <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl p-6 text-white">
+    <div className="space-y-8">
+      {/* Enhanced Welcome Header with Real-time Status */}
+      <div className="glass border border-white/20 backdrop-blur-xl rounded-3xl p-8">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold mb-1">Welcome back, Admin! 👋</h1>
-            <p className="text-blue-100">Here's your store overview for {new Date().toLocaleDateString()}</p>
+            <h1 className="text-4xl font-bold text-gradient mb-2">Admin Dashboard 📊</h1>
+            <p className="text-[var(--text-secondary)] text-lg">
+              Real-time overview • Last updated: {new Date().toLocaleTimeString()}
+            </p>
+            <div className="flex items-center space-x-4 mt-4">
+              <div className="flex items-center space-x-2">
+                <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+                <span className="text-sm text-[var(--text-secondary)]">All systems operational</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <div className="w-3 h-3 bg-blue-500 rounded-full animate-pulse"></div>
+                <span className="text-sm text-[var(--text-secondary)]">24 active users</span>
+              </div>
+            </div>
           </div>
-          <div className="hidden md:block">
-            <div className="bg-white/20 rounded-lg p-3">
-              <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-              </svg>
+          <div className="hidden lg:block">
+            <div className="glass rounded-2xl p-6 border border-white/20">
+              <div className="text-center">
+                <div className="text-3xl font-bold text-gradient mb-1">${stats.revenue.thisMonth.toLocaleString()}</div>
+                <div className="text-sm text-[var(--text-secondary)]">Today's Revenue</div>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {/* Revenue Card */}
-        <div className="card-modern p-6 hover:scale-105 transition-all duration-300 animate-fade-in-up">
+      {/* Enhanced KPI Dashboard */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+        {/* Total Sales */}
+        <div className="glass border border-white/20 backdrop-blur-xl rounded-2xl p-6 hover:scale-105 transition-all duration-300 animate-fade-in-up">
           <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-accent-electric to-accent-purple rounded-xl flex items-center justify-center">
-              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="w-14 h-14 bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-2xl flex items-center justify-center shadow-lg">
+              <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
               </svg>
             </div>
-            <div className={`status-${stats.revenue.change >= 0 ? 'success' : 'error'} px-2 py-1 text-xs font-bold rounded-full`}>
+            <div className={`px-3 py-1 rounded-full text-xs font-bold ${stats.revenue.change >= 0 ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
               {formatPercentage(stats.revenue.change)}
             </div>
           </div>
-          <div className="space-y-1">
-            <p className="text-text-muted text-sm font-medium">Total Revenue</p>
-            <p className="text-2xl font-bold text-gradient">{formatPrice(stats.revenue.thisMonth)}</p>
-            <p className="text-xs text-text-muted">
+          <div className="space-y-2">
+            <p className="text-[var(--text-secondary)] text-sm font-medium">Total Sales</p>
+            <p className="text-3xl font-bold text-gradient">{formatPrice(stats.revenue.thisMonth)}</p>
+            <p className="text-xs text-[var(--text-secondary)]">
               vs {formatPrice(stats.revenue.lastMonth)} last month
             </p>
           </div>
         </div>
 
-        {/* Orders Card */}
-        <div className="card-modern p-6 hover:scale-105 transition-all duration-300 animate-fade-in-up" style={{animationDelay: '0.1s'}}>
+        {/* Total Orders */}
+        <div className="glass border border-white/20 backdrop-blur-xl rounded-2xl p-6 hover:scale-105 transition-all duration-300 animate-fade-in-up" style={{animationDelay: '0.1s'}}>
           <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-accent-purple to-accent-pink rounded-xl flex items-center justify-center">
-              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="w-14 h-14 bg-gradient-to-br from-green-500 to-emerald-600 rounded-2xl flex items-center justify-center shadow-lg">
+              <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l-1 12H6L5 9z" />
               </svg>
             </div>
-            <div className={`status-${stats.orders.change >= 0 ? 'success' : 'error'} px-2 py-1 text-xs font-bold rounded-full`}>
+            <div className={`px-3 py-1 rounded-full text-xs font-bold ${stats.orders.change >= 0 ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
               {formatPercentage(stats.orders.change)}
             </div>
           </div>
-          <div className="space-y-1">
-            <p className="text-text-muted text-sm font-medium">Total Orders</p>
-            <p className="text-2xl font-bold text-text-primary">{stats.orders.thisMonth.toLocaleString()}</p>
-            <p className="text-xs text-text-muted">
+          <div className="space-y-2">
+            <p className="text-[var(--text-secondary)] text-sm font-medium">Total Orders</p>
+            <p className="text-3xl font-bold text-[var(--text-primary)]">{stats.orders.thisMonth.toLocaleString()}</p>
+            <p className="text-xs text-[var(--text-secondary)]">
               vs {stats.orders.lastMonth.toLocaleString()} last month
             </p>
           </div>
         </div>
 
-        {/* Customers Card */}
-        <div className="card-modern p-6 hover:scale-105 transition-all duration-300 animate-fade-in-up" style={{animationDelay: '0.2s'}}>
+        {/* Total Customers */}
+        <div className="glass border border-white/20 backdrop-blur-xl rounded-2xl p-6 hover:scale-105 transition-all duration-300 animate-fade-in-up" style={{animationDelay: '0.2s'}}>
           <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-accent-pink to-accent-orange rounded-xl flex items-center justify-center">
-              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="w-14 h-14 bg-gradient-to-br from-purple-500 to-pink-600 rounded-2xl flex items-center justify-center shadow-lg">
+              <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
               </svg>
             </div>
-            <div className={`status-${stats.customers.change >= 0 ? 'success' : 'error'} px-2 py-1 text-xs font-bold rounded-full`}>
+            <div className={`px-3 py-1 rounded-full text-xs font-bold ${stats.customers.change >= 0 ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
               {formatPercentage(stats.customers.change)}
             </div>
           </div>
-          <div className="space-y-1">
-            <p className="text-text-muted text-sm font-medium">Total Customers</p>
-            <p className="text-2xl font-bold text-text-primary">{stats.customers.total.toLocaleString()}</p>
-            <p className="text-xs text-text-muted">
+          <div className="space-y-2">
+            <p className="text-[var(--text-secondary)] text-sm font-medium">Total Customers</p>
+            <p className="text-3xl font-bold text-[var(--text-primary)]">{stats.customers.total.toLocaleString()}</p>
+            <p className="text-xs text-[var(--text-secondary)]">
               +{stats.customers.new} new this month
             </p>
           </div>
         </div>
 
-        {/* Products Card */}
-        <div className="card-modern p-6 hover:scale-105 transition-all duration-300 animate-fade-in-up" style={{animationDelay: '0.3s'}}>
+        {/* Conversion Rate */}
+        <div className="glass border border-white/20 backdrop-blur-xl rounded-2xl p-6 hover:scale-105 transition-all duration-300 animate-fade-in-up" style={{animationDelay: '0.3s'}}>
           <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-accent-orange to-accent-electric rounded-xl flex items-center justify-center">
-              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            <div className="w-14 h-14 bg-gradient-to-br from-orange-500 to-red-600 rounded-2xl flex items-center justify-center shadow-lg">
+              <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
               </svg>
             </div>
-            <div className={`status-${stats.products.outOfStock > 0 ? 'warning' : 'success'} px-2 py-1 text-xs font-bold rounded-full`}>
-              {stats.products.outOfStock > 0 ? `${stats.products.outOfStock} OOS` : 'All Good'}
+            <div className="px-3 py-1 rounded-full text-xs font-bold bg-green-500/20 text-green-400">
+              +2.4%
             </div>
           </div>
-          <div className="space-y-1">
-            <p className="text-text-muted text-sm font-medium">Total Products</p>
-            <p className="text-2xl font-bold text-text-primary">{stats.products.total.toLocaleString()}</p>
-            <p className="text-xs text-text-muted">
-              {stats.products.lowStock} low stock alerts
+          <div className="space-y-2">
+            <p className="text-[var(--text-secondary)] text-sm font-medium">Conversion Rate</p>
+            <p className="text-3xl font-bold text-[var(--text-primary)]">3.47%</p>
+            <p className="text-xs text-[var(--text-secondary)]">
+              vs 3.39% last month
             </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Secondary KPIs */}
+      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="glass border border-white/20 backdrop-blur-xl rounded-xl p-4 text-center">
+          <div className="text-2xl font-bold text-[var(--text-primary)]">89.3%</div>
+          <div className="text-xs text-[var(--text-secondary)]">Customer Satisfaction</div>
+        </div>
+        <div className="glass border border-white/20 backdrop-blur-xl rounded-xl p-4 text-center">
+          <div className="text-2xl font-bold text-[var(--text-primary)]">2.4s</div>
+          <div className="text-xs text-[var(--text-secondary)]">Avg. Load Time</div>
+        </div>
+        <div className="glass border border-white/20 backdrop-blur-xl rounded-xl p-4 text-center">
+          <div className="text-2xl font-bold text-[var(--text-primary)]">${(stats.revenue.thisMonth / stats.orders.thisMonth).toFixed(0)}</div>
+          <div className="text-xs text-[var(--text-secondary)]">Avg. Order Value</div>
+        </div>
+        <div className="glass border border-white/20 backdrop-blur-xl rounded-xl p-4 text-center">
+          <div className="text-2xl font-bold text-[var(--text-primary)]">{stats.products.lowStock}</div>
+          <div className="text-xs text-[var(--text-secondary)]">Low Stock Items</div>
+        </div>
+        <div className="glass border border-white/20 backdrop-blur-xl rounded-xl p-4 text-center">
+          <div className="text-2xl font-bold text-[var(--text-primary)]">24</div>
+          <div className="text-xs text-[var(--text-secondary)]">Active Users</div>
+        </div>
+        <div className="glass border border-white/20 backdrop-blur-xl rounded-xl p-4 text-center">
+          <div className="text-2xl font-bold text-[var(--text-primary)]">99.9%</div>
+          <div className="text-xs text-[var(--text-secondary)]">Uptime</div>
+        </div>
+      </div>
+
+      {/* Low Stock Alerts & Recent Activity */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Low Stock Alerts */}
+        <div className="glass border border-white/20 backdrop-blur-xl rounded-2xl p-6">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-xl font-bold text-[var(--text-primary)]">Low Stock Alerts</h3>
+            <div className="px-3 py-1 bg-red-500/20 text-red-400 rounded-full text-xs font-bold">
+              {stats.products.lowStock} Items
+            </div>
+          </div>
+          <div className="space-y-4">
+            {[
+              { name: 'iPhone 15 Pro', stock: 3, threshold: 10, category: 'Smartphones' },
+              { name: 'MacBook Pro M3', stock: 1, threshold: 5, category: 'Laptops' },
+              { name: 'Sony WH-1000XM5', stock: 7, threshold: 15, category: 'Audio' },
+            ].map((item, index) => (
+              <div key={index} className="flex items-center justify-between p-3 glass rounded-xl">
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-[var(--text-primary)] truncate">{item.name}</p>
+                  <p className="text-xs text-[var(--text-secondary)]">{item.category}</p>
+                </div>
+                <div className="text-right">
+                  <div className={`text-sm font-bold ${item.stock <= 3 ? 'text-red-400' : 'text-yellow-400'}`}>
+                    {item.stock} left
+                  </div>
+                  <div className="text-xs text-[var(--text-secondary)]">Min: {item.threshold}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Recent Orders */}
+        <div className="lg:col-span-2 glass border border-white/20 backdrop-blur-xl rounded-2xl p-6">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-xl font-bold text-[var(--text-primary)]">Recent Orders</h3>
+            <button className="text-sm text-[var(--accent-electric)] hover:text-[var(--accent-purple)] font-medium">
+              View All
+            </button>
+          </div>
+          <div className="space-y-4">
+            {stats.recentOrders.slice(0, 4).map((order) => (
+              <div key={order.id} className="flex items-center justify-between p-4 glass rounded-xl">
+                <div className="flex items-center space-x-4">
+                  <div className="w-10 h-10 bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-xl flex items-center justify-center text-white font-bold text-sm">
+                    #{order.id.slice(-2)}
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-[var(--text-primary)]">Customer #{order.userId}</p>
+                    <p className="text-xs text-[var(--text-secondary)]">{new Date(order.createdAt).toLocaleDateString()}</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-sm font-bold text-[var(--text-primary)]">{formatPrice(order.total)}</div>
+                  <div className={`text-xs px-2 py-1 rounded-full ${
+                    order.status === 'delivered' ? 'bg-green-500/20 text-green-400' :
+                    order.status === 'processing' ? 'bg-blue-500/20 text-blue-400' :
+                    order.status === 'shipped' ? 'bg-yellow-500/20 text-yellow-400' :
+                    'bg-gray-500/20 text-gray-400'
+                  }`}>
+                    {order.status}
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Sales Chart */}
-        <div className="card-modern p-8">
+        {/* Revenue Graph */}
+        <div className="glass border border-white/20 backdrop-blur-xl rounded-2xl p-8">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-xl font-bold text-headline text-text-primary">Sales Overview</h3>
+            <h3 className="text-xl font-bold text-[var(--text-primary)]">Revenue Graph</h3>
             <div className="flex items-center space-x-2">
-              <select className="input-modern text-sm">
+              <select className="glass border border-white/20 rounded-lg px-3 py-2 text-sm text-[var(--text-primary)]">
                 <option>Last 7 days</option>
                 <option>Last 30 days</option>
                 <option>Last 3 months</option>
@@ -165,7 +275,7 @@ const AdminDashboard: React.FC = () => {
             </div>
           </div>
           
-          {/* Simple Bar Chart */}
+          {/* Enhanced Bar Chart */}
           <div className="space-y-4">
             {[
               { day: 'Mon', amount: 12400, percentage: 85 },
@@ -177,14 +287,14 @@ const AdminDashboard: React.FC = () => {
               { day: 'Sun', amount: 13700, percentage: 82 }
             ].map((data, index) => (
               <div key={data.day} className="flex items-center space-x-4 animate-fade-in-up" style={{animationDelay: `${index * 0.1}s`}}>
-                <div className="w-8 text-sm font-medium text-text-muted">{data.day}</div>
-                <div className="flex-1 relative h-8 bg-border-secondary rounded-full overflow-hidden">
+                <div className="w-10 text-sm font-medium text-[var(--text-secondary)]">{data.day}</div>
+                <div className="flex-1 relative h-8 bg-white/10 rounded-full overflow-hidden">
                   <div 
-                    className="h-full bg-gradient-to-r from-accent-electric to-accent-purple rounded-full transition-all duration-1000 ease-out"
+                    className="h-full bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-full transition-all duration-1000 ease-out"
                     style={{ width: `${data.percentage}%` }}
                   ></div>
                 </div>
-                <div className="w-20 text-sm font-medium text-text-primary text-right">
+                <div className="w-20 text-sm font-medium text-[var(--text-primary)] text-right">
                   {formatPrice(data.amount)}
                 </div>
               </div>
@@ -193,33 +303,35 @@ const AdminDashboard: React.FC = () => {
         </div>
 
         {/* Top Products */}
-        <div className="card-modern p-8">
+        <div className="glass border border-white/20 backdrop-blur-xl rounded-2xl p-8">
           <div className="flex items-center justify-between mb-6">
-            <h3 className="text-xl font-bold text-headline text-text-primary">Top Products</h3>
-            <button className="btn-secondary text-xs py-2 px-4">View All</button>
+            <h3 className="text-xl font-bold text-[var(--text-primary)]">Top Products</h3>
+            <button className="text-sm text-[var(--accent-electric)] hover:text-[var(--accent-purple)] font-medium">
+              View All
+            </button>
           </div>
           
           <div className="space-y-4">
             {stats.topProducts.map((product, index) => (
-              <div key={product.id} className="flex items-center space-x-4 p-4 glass rounded-xl animate-fade-in-up" style={{animationDelay: `${index * 0.1}s`}}>
+              <div key={product.id} className="flex items-center space-x-4 p-4 glass rounded-xl animate-fade-in-up border border-white/10" style={{animationDelay: `${index * 0.1}s`}}>
                 <div className="flex-shrink-0">
-                  <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${
-                    index === 0 ? 'from-accent-electric to-accent-purple' :
-                    index === 1 ? 'from-accent-purple to-accent-pink' :
-                    index === 2 ? 'from-accent-pink to-accent-orange' :
-                    'from-accent-orange to-accent-electric'
-                  } flex items-center justify-center text-white font-bold text-sm`}>
+                  <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${
+                    index === 0 ? 'from-[var(--accent-electric)] to-[var(--accent-purple)]' :
+                    index === 1 ? 'from-[var(--accent-purple)] to-pink-500' :
+                    index === 2 ? 'from-pink-500 to-orange-500' :
+                    'from-orange-500 to-[var(--accent-electric)]'
+                  } flex items-center justify-center text-white font-bold text-sm shadow-lg`}>
                     #{index + 1}
                   </div>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-text-primary truncate">{product.name}</p>
-                  <p className="text-xs text-text-muted">{product.sales} sales • {formatPrice(product.revenue)}</p>
+                  <p className="text-sm font-medium text-[var(--text-primary)] truncate">{product.name}</p>
+                  <p className="text-xs text-[var(--text-secondary)]">{product.sales} sales • {formatPrice(product.revenue)}</p>
                 </div>
                 <div className="flex-shrink-0">
                   <div className="text-right">
-                    <p className="text-sm font-bold text-accent-electric">{product.sales}</p>
-                    <p className="text-xs text-text-muted">sold</p>
+                    <p className="text-sm font-bold text-[var(--accent-electric)]">{product.sales}</p>
+                    <p className="text-xs text-[var(--text-secondary)]">sold</p>
                   </div>
                 </div>
               </div>
@@ -228,85 +340,53 @@ const AdminDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Recent Orders */}
-      <div className="card-modern p-8">
+      {/* Traffic & Conversion Rates */}
+      <div className="glass border border-white/20 backdrop-blur-xl rounded-2xl p-8">
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-xl font-bold text-headline text-text-primary">Recent Orders</h3>
-          <button className="btn-primary text-sm py-2 px-4">Manage Orders</button>
+          <h3 className="text-xl font-bold text-[var(--text-primary)]">Traffic & Conversion Rates</h3>
+          <div className="flex items-center space-x-2">
+            <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+            <span className="text-xs text-[var(--text-secondary)]">Live Data</span>
+          </div>
         </div>
         
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-border-primary">
-                <th className="text-left py-3 px-4 text-sm font-medium text-text-muted">Order ID</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-text-muted">Customer</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-text-muted">Date</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-text-muted">Status</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-text-muted">Total</th>
-                <th className="text-left py-3 px-4 text-sm font-medium text-text-muted">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stats.recentOrders.slice(0, 5).map((order, index) => (
-                <tr key={order.id} className="border-b border-border-secondary hover:bg-bg-glass transition-colors animate-fade-in-up" style={{animationDelay: `${index * 0.1}s`}}>
-                  <td className="py-4 px-4">
-                    <span className="text-sm font-medium text-accent-electric">#{order.id}</span>
-                  </td>
-                  <td className="py-4 px-4">
-                    <span className="text-sm text-text-primary">Customer #{order.userId}</span>
-                  </td>
-                  <td className="py-4 px-4">
-                    <span className="text-sm text-text-muted">
-                      {new Date(order.createdAt).toLocaleDateString()}
-                    </span>
-                  </td>
-                  <td className="py-4 px-4">
-                    <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-                      order.status === 'delivered' ? 'status-success' :
-                      order.status === 'processing' ? 'status-info' :
-                      order.status === 'shipped' ? 'status-warning' :
-                      'status-error'
-                    }`}>
-                      {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
-                    </span>
-                  </td>
-                  <td className="py-4 px-4">
-                    <span className="text-sm font-medium text-text-primary">
-                      {formatPrice(order.total)}
-                    </span>
-                  </td>
-                  <td className="py-4 px-4">
-                    <button className="text-accent-electric hover:text-accent-purple transition-colors text-sm font-medium">
-                      View Details
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          {[
+            { label: 'Page Views', value: '45.2K', change: '+12.5%', positive: true },
+            { label: 'Unique Visitors', value: '12.8K', change: '+8.3%', positive: true },
+            { label: 'Bounce Rate', value: '34.2%', change: '-2.1%', positive: true },
+            { label: 'Session Duration', value: '4m 32s', change: '+15.7%', positive: true },
+          ].map((metric, index) => (
+            <div key={index} className="text-center p-4 glass rounded-xl border border-white/10">
+              <div className="text-2xl font-bold text-[var(--text-primary)] mb-1">{metric.value}</div>
+              <div className="text-xs text-[var(--text-secondary)] mb-2">{metric.label}</div>
+              <div className={`text-xs font-medium ${metric.positive ? 'text-green-400' : 'text-red-400'}`}>
+                {metric.change}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
       {/* Quick Actions */}
-      <div className="card-modern p-8">
-        <h3 className="text-xl font-bold text-headline text-text-primary mb-6">Quick Actions</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="glass border border-white/20 backdrop-blur-xl rounded-2xl p-8">
+        <h3 className="text-xl font-bold text-[var(--text-primary)] mb-6">Quick Actions</h3>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
           {[
-            { title: 'Add Product', icon: '➕', color: 'from-accent-electric to-accent-purple' },
-            { title: 'View Orders', icon: '📦', color: 'from-accent-purple to-accent-pink' },
-            { title: 'Manage Users', icon: '👥', color: 'from-accent-pink to-accent-orange' },
-            { title: 'Analytics', icon: '📊', color: 'from-accent-orange to-accent-electric' }
+            { title: 'Add Product', icon: '📦', href: '/admin/products', color: 'from-[var(--accent-electric)] to-[var(--accent-purple)]' },
+            { title: 'View Orders', icon: '🛒', href: '/admin/orders', color: 'from-green-500 to-emerald-600' },
+            { title: 'Manage Users', icon: '👥', href: '/admin/users', color: 'from-purple-500 to-pink-600' },
+            { title: 'Analytics', icon: '📊', href: '/admin/analytics', color: 'from-orange-500 to-red-600' }
           ].map((action, index) => (
             <button
               key={action.title}
-              className="p-6 card-modern hover:scale-105 transition-all duration-300 text-center animate-fade-in-up"
+              className="p-6 glass border border-white/10 rounded-xl hover:scale-105 transition-all duration-300 text-center animate-fade-in-up group"
               style={{animationDelay: `${index * 0.1}s`}}
             >
-              <div className={`w-12 h-12 mx-auto mb-3 rounded-xl bg-gradient-to-br ${action.color} flex items-center justify-center text-2xl`}>
+              <div className={`w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br ${action.color} flex items-center justify-center text-3xl shadow-lg group-hover:rotate-12 transition-transform duration-300`}>
                 {action.icon}
               </div>
-              <p className="text-sm font-medium text-text-primary">{action.title}</p>
+              <p className="text-sm font-medium text-[var(--text-primary)]">{action.title}</p>
             </button>
           ))}
         </div>

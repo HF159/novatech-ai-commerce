@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { logout } from '../../store/slices/authSlice';
+import EnhancedSearch from '../search/EnhancedSearch';
 
 const Header: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -10,18 +11,10 @@ const Header: React.FC = () => {
   const { items: cartItems } = useAppSelector((state) => state.cart);
   const { items: wishlistItems } = useAppSelector((state) => state.wishlist);
   
-  const [searchQuery, setSearchQuery] = useState('');
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showMobileSearch, setShowMobileSearch] = useState(false);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/products?q=${encodeURIComponent(searchQuery.trim())}`);
-      setSearchQuery('');
-    }
-  };
 
   const handleLogout = () => {
     dispatch(logout());
@@ -147,28 +140,15 @@ const Header: React.FC = () => {
             </Link>
           </div>
 
-          {/* Desktop Search Bar - Simple Clean Design */}
-          <div className="hidden md:flex flex-1 max-w-xl mx-6">
-            <form onSubmit={handleSearch} className="relative w-full">
-              <div className="relative bg-white/10 border border-white/20 rounded-lg">
-                <svg className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-[var(--text-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search products..."
-                  className="w-full py-2.5 pl-10 pr-20 bg-transparent text-[var(--text-primary)] placeholder-[var(--text-secondary)] text-sm focus:outline-none focus:ring-1 focus:ring-[var(--accent-electric)]"
-                />
-                <button
-                  type="submit"
-                  className="absolute right-2 top-1/2 transform -translate-y-1/2 px-3 py-1.5 bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] text-white text-xs font-medium rounded"
-                >
-                  Search
-                </button>
-              </div>
-            </form>
+          {/* Desktop Enhanced Search */}
+          <div className="hidden md:flex flex-1 max-w-2xl mx-8">
+            <EnhancedSearch
+              placeholder="Search for products, brands, or categories..."
+              className="w-full"
+              onSearch={(query) => {
+                navigate(`/products?q=${encodeURIComponent(query)}`);
+              }}
+            />
           </div>
 
           {/* Mobile Search Button */}
@@ -215,30 +195,18 @@ const Header: React.FC = () => {
           </div>
         </div>
 
-        {/* Mobile Search Bar - Simple */}
+        {/* Mobile Enhanced Search */}
         {showMobileSearch && (
-          <div className="md:hidden px-4 py-3 border-t border-white/10">
-            <form onSubmit={handleSearch} className="relative">
-              <div className="relative bg-white/10 border border-white/20 rounded-lg">
-                <svg className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-[var(--text-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search products..."
-                  className="w-full py-3 pl-10 pr-16 bg-transparent text-[var(--text-primary)] placeholder-[var(--text-secondary)] text-sm focus:outline-none focus:ring-1 focus:ring-[var(--accent-electric)]"
-                  autoFocus
-                />
-                <button
-                  type="submit"
-                  className="absolute right-2 top-1/2 transform -translate-y-1/2 px-3 py-1.5 bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] text-white text-xs font-medium rounded"
-                >
-                  Go
-                </button>
-              </div>
-            </form>
+          <div className="md:hidden px-4 py-4 border-t border-white/10 animate-fade-in-up">
+            <EnhancedSearch
+              placeholder="Search products..."
+              className="w-full"
+              autoFocus
+              onSearch={(query) => {
+                navigate(`/products?q=${encodeURIComponent(query)}`);
+              }}
+              onClose={() => setShowMobileSearch(false)}
+            />
           </div>
         )}
 
