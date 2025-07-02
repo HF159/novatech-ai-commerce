@@ -349,25 +349,25 @@ const ProductList: React.FC = () => {
             {product.salePrice ? (
               <div className="flex items-baseline space-x-2">
                 <span className="text-xl font-bold bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] bg-clip-text text-transparent">
-                  ${product.salePrice.toFixed(2)}
+                  ${(Number(product.salePrice) || 0).toFixed(2)}
                 </span>
                 <span className="text-sm text-[var(--text-secondary)] line-through">
-                  ${product.price.toFixed(2)}
+                  ${(Number(product.price) || 0).toFixed(2)}
                 </span>
               </div>
             ) : (
               <span className="text-xl font-bold text-[var(--text-primary)]">
-                ${product.price.toFixed(2)}
+                ${(Number(product.price) || 0).toFixed(2)}
               </span>
             )}
           </div>
           
           <div className="flex items-center space-x-2">
-            <div className="flex" role="img" aria-label={`Rating: ${product.rating} out of 5 stars`}>
+            <div className="flex" role="img" aria-label={`Rating: ${Number(product.rating) || 0} out of 5 stars`}>
               {[...Array(5)].map((_, i) => (
                 <svg
                   key={i}
-                  className={`w-3 h-3 ${i < Math.floor(product.rating) ? 'text-yellow-400' : 'text-white/20'}`}
+                  className={`w-3 h-3 ${i < Math.floor(Number(product.rating) || 0) ? 'text-yellow-400' : 'text-white/20'}`}
                   fill="currentColor"
                   viewBox="0 0 20 20"
                   aria-hidden="true"

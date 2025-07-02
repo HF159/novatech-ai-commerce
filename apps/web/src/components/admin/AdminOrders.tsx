@@ -1,15 +1,18 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAppDispatch } from '../../store';
 import { addToast } from '../../store/slices/uiSlice';
-import { orders } from '../../data/dummyData';
-import { Card, Button, Input } from '../shared';
+import { Card, Button, Input, LoadingSpinner } from '../shared';
 import { formatPrice } from '../../utils';
+import { adminService } from '../../services/adminService';
 
 type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
 
 const AdminOrders: React.FC = () => {
   const dispatch = useAppDispatch();
   
+  const [orders, setOrders] = useState<any[]>([]);
+  const [totalOrders, setTotalOrders] = useState(0);
+  const [loadingOrders, setLoadingOrders] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<OrderStatus | ''>('');
   const [sortBy, setSortBy] = useState('createdAt');
@@ -20,56 +23,52 @@ const AdminOrders: React.FC = () => {
   const [showOrderModal, setShowOrderModal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Filter and sort orders
-  const filteredOrders = orders
-    .filter(order => {
-      const matchesSearch = 
-        order.id.includes(searchTerm) ||
-        (order as any).customerEmail?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (order.shippingAddress as any)?.firstName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (order.shippingAddress as any)?.lastName?.toLowerCase().includes(searchTerm.toLowerCase());
-      
-      const matchesStatus = statusFilter === '' || order.status === statusFilter;
-      
-      return matchesSearch && matchesStatus;
-    })
-    .sort((a, b) => {
-      let aValue: any = (a as any)[sortBy];
-      let bValue: any = (b as any)[sortBy];
-      
-      if (sortBy === 'createdAt') {
-        aValue = new Date(aValue as string).getTime();
-        bValue = new Date(bValue as string).getTime();
-      }
-      
-      if (typeof aValue === 'string') aValue = aValue.toLowerCase();
-      if (typeof bValue === 'string') bValue = bValue.toLowerCase();
-      
-      if (sortOrder === 'asc') {
-        return aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
-      } else {
-        return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
-      }
-    });
+  useEffect(() => {
+    fetchAdminOrders();
+  }, [currentPage, searchTerm, statusFilter, sortBy, sortOrder]);
+
+  const fetchAdminOrders = async () => {
+    setLoadingOrders(true);
+    try {
+      const response = await adminService.getOrders({
+        page: currentPage,
+        limit: itemsPerPage,
+        search: searchTerm,
+        status: statusFilter || undefined
+      });
+      setOrders(response.orders);
+      setTotalOrders(response.total);
+    } catch (error) {
+      console.error('Failed to fetch admin orders:', error);
+      dispatch(addToast({
+        type: 'error',
+        title: 'Error',
+        message: 'Failed to load orders. Please try again.',
+      }));
+    } finally {
+      setLoadingOrders(false);
+    }
+  };
+
+  // Filter and sort orders (handled by backend)
+  const filteredOrders = orders;
 
   // Pagination
-  const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
+  const totalPages = Math.ceil(totalOrders / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedOrders = filteredOrders.slice(startIndex, startIndex + itemsPerPage);
+  const paginatedOrders = filteredOrders.slice(0, itemsPerPage);
 
   // Statistics
-  const totalOrders = orders.length;
   const pendingOrders = orders.filter(o => o.status === 'pending').length;
   const processingOrders = orders.filter(o => o.status === 'processing').length;
   const shippedOrders = orders.filter(o => o.status === 'shipped').length;
   const deliveredOrders = orders.filter(o => o.status === 'delivered').length;
-  const totalRevenue = orders.reduce((sum, order) => sum + order.total, 0);
+  const totalRevenue = orders.reduce((sum, order) => sum + (Number(order.total) || 0), 0);
 
   const handleStatusUpdate = async (orderId: string, newStatus: OrderStatus) => {
     setIsLoading(true);
     try {
-      // In a real app, this would make an API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await adminService.updateOrderStatus(orderId, newStatus);
       
       dispatch(addToast({
         type: 'success',
@@ -81,6 +80,9 @@ const AdminOrders: React.FC = () => {
       if (selectedOrder && selectedOrder.id === orderId) {
         setSelectedOrder({ ...selectedOrder, status: newStatus });
       }
+      
+      // Refresh orders list
+      fetchAdminOrders();
     } catch (error) {
       dispatch(addToast({
         type: 'error',
@@ -106,6 +108,14 @@ const AdminOrders: React.FC = () => {
   const formatCurrency = (amount: number) => {
     return formatPrice(amount);
   };
+
+  if (loadingOrders) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <LoadingSpinner size="lg" message="Loading orders..." />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">

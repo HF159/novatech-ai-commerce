@@ -1,372 +1,182 @@
 import { api } from './api';
 import type { Product, ProductResponse, ProductSearchParams, Category } from '../types';
-import { 
-  getAllProducts, 
-  getFeaturedProducts as getDummyFeaturedProducts, 
-  getProductById as getDummyProductById, 
-  getProductsByCategory,
-  categories as dummyCategories 
-} from '../data/dummyData';
-
-// Use dummy data for development - easy to switch to real API later
-const USE_DUMMY_DATA = true;
 
 class ProductService {
   async getProducts(params?: ProductSearchParams): Promise<ProductResponse> {
-    if (USE_DUMMY_DATA) {
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 500));
+    try {
+      // Build query parameters for Laravel API
+      const queryParams: any = {};
       
-      let products = getAllProducts();
-      
-      // Apply filters if provided
-      if (params?.filter?.category) {
-        products = getProductsByCategory(params.filter.category);
-      }
-      
-      if (params?.query) {
-        const query = params.query.toLowerCase();
-        products = products.filter(p => 
-          p.name.toLowerCase().includes(query) ||
-          p.description.toLowerCase().includes(query) ||
-          p.tags?.some(tag => tag.toLowerCase().includes(query))
-        );
-      }
-      
-      if (params?.filter?.minPrice !== undefined || params?.filter?.maxPrice !== undefined) {
-        products = products.filter(p => {
-          const price = p.salePrice || p.price;
-          return (!params.filter!.minPrice || price >= params.filter!.minPrice) &&
-                 (!params.filter!.maxPrice || price <= params.filter!.maxPrice);
-        });
-      }
-      
-      if (params?.filter?.rating !== undefined) {
-        products = products.filter(p => p.rating >= params.filter!.rating!);
-      }
-      
-      if (params?.filter?.inStock) {
-        products = products.filter(p => p.stock > 0);
-      }
-      
-      // Apply sorting
-      // TODO: implement sorting
-      /*
+      if (params?.page) queryParams.page = params.page;
+      if (params?.limit) queryParams.per_page = params.limit;
+      if (params?.query) queryParams.search = params.query;
+      if (params?.filter?.category) queryParams.category_id = params.filter.category;
+      if (params?.filter?.minPrice) queryParams.min_price = params.filter.minPrice;
+      if (params?.filter?.maxPrice) queryParams.max_price = params.filter.maxPrice;
+      if (params?.filter?.inStock) queryParams.in_stock = params.filter.inStock;
       if (params?.sort) {
+        // Map React sort format to Laravel format
         switch (params.sort) {
           case 'price_asc':
-            products.sort((a, b) => (a.salePrice || a.price) - (b.salePrice || b.price));
+            queryParams.sort_by = 'price';
+            queryParams.sort_direction = 'asc';
             break;
           case 'price_desc':
-            products.sort((a, b) => (b.salePrice || b.price) - (a.salePrice || a.price));
+            queryParams.sort_by = 'price';
+            queryParams.sort_direction = 'desc';
             break;
           case 'rating':
-            products.sort((a, b) => b.rating - a.rating);
+            queryParams.sort_by = 'average_rating';
+            queryParams.sort_direction = 'desc';
             break;
           case 'newest':
-            products.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+            queryParams.sort_by = 'created_at';
+            queryParams.sort_direction = 'desc';
             break;
           case 'name':
-            products.sort((a, b) => a.name.localeCompare(b.name));
+            queryParams.sort_by = 'name';
+            queryParams.sort_direction = 'asc';
             break;
         }
       }
-      */
+
+      const response = await api.get('/products', { params: queryParams });
       
-      // Pagination
-      const page = params?.page || 1;
-      const limit = params?.limit || 12;
-      const startIndex = (page - 1) * limit;
-      const endIndex = startIndex + limit;
-      
+      // Transform Laravel response to match React types
       return {
-        products: products.slice(startIndex, endIndex),
-        total: products.length,
-        page,
-        limit,
-        totalPages: Math.ceil(products.length / limit),
-        hasNextPage: endIndex < products.length,
-        hasPrevPage: page > 1
+        products: (response.data.data || response.data).map(this.transformLaravelProduct),
+        total: response.data.meta?.total || response.data.length,
+        page: response.data.meta?.current_page || 1,
+        limit: response.data.meta?.per_page || 15,
+        totalPages: response.data.meta?.last_page || 1,
+        hasNextPage: response.data.meta ? response.data.meta.current_page < response.data.meta.last_page : false,
+        hasPrevPage: response.data.meta ? response.data.meta.current_page > 1 : false
       };
-    }
-    
-    try {
-      const response = await api.get('/products', { params });
-      return response.data;
-    } catch (error) {
-      // Fallback to mock data
-      return this.getMockProducts(params);
+    } catch (error: any) {
+      console.error('Failed to fetch products:', error);
+      throw error;
     }
   }
 
   async getProductById(id: string): Promise<Product> {
-    if (USE_DUMMY_DATA) {
-      await new Promise(resolve => setTimeout(resolve, 300));
-      const product = getDummyProductById(id);
-      if (!product) {
-        throw new Error('Product not found');
-      }
-      return product;
-    }
-    
     try {
       const response = await api.get(`/products/${id}`);
-      return response.data;
-    } catch (error) {
-      // Fallback to mock data
-      return this.getMockProductById(id);
+      return this.transformLaravelProduct(response.data.data || response.data);
+    } catch (error: any) {
+      console.error('Failed to fetch product:', error);
+      throw error;
     }
   }
 
   async searchProducts(params: ProductSearchParams): Promise<ProductResponse> {
-    return this.getProducts(params);
+    try {
+      const response = await api.get('/products/search', { 
+        params: { 
+          q: params.query,
+          ...params.filter 
+        } 
+      });
+      
+      return {
+        products: (response.data.data || response.data).map(this.transformLaravelProduct),
+        total: response.data.meta?.total || response.data.length,
+        page: response.data.meta?.current_page || 1,
+        limit: response.data.meta?.per_page || 15,
+        totalPages: response.data.meta?.last_page || 1,
+        hasNextPage: response.data.meta ? response.data.meta.current_page < response.data.meta.last_page : false,
+        hasPrevPage: response.data.meta ? response.data.meta.current_page > 1 : false
+      };
+    } catch (error: any) {
+      console.error('Product search failed:', error);
+      throw error;
+    }
   }
 
   async getFeaturedProducts(): Promise<Product[]> {
-    if (USE_DUMMY_DATA) {
-      await new Promise(resolve => setTimeout(resolve, 400));
-      return getDummyFeaturedProducts();
-    }
-    
     try {
       const response = await api.get('/products/featured');
-      return response.data;
-    } catch (error) {
-      // Fallback to mock data
-      return this.getMockFeaturedProducts();
+      return (response.data.data || response.data).map(this.transformLaravelProduct);
+    } catch (error: any) {
+      console.error('Failed to fetch featured products:', error);
+      throw error;
     }
   }
 
   async getCategories(): Promise<Category[]> {
-    if (USE_DUMMY_DATA) {
-      await new Promise(resolve => setTimeout(resolve, 200));
-      return dummyCategories.map(cat => ({
-        ...cat,
-        level: 1,
-        productCount: Math.floor(Math.random() * 50) + 10,
-        isActive: true,
-        sortOrder: 1
-      }));
-    }
-    
     try {
       const response = await api.get('/categories');
-      return response.data;
-    } catch (error) {
-      // Fallback to mock data
-      return this.getMockCategories();
+      return (response.data.data || response.data).map(this.transformLaravelCategory);
+    } catch (error: any) {
+      console.error('Failed to fetch categories:', error);
+      throw error;
     }
   }
 
   async getBestSellers(): Promise<Product[]> {
-    if (USE_DUMMY_DATA) {
-      await new Promise(resolve => setTimeout(resolve, 300));
-      return getAllProducts()
-        .sort((a, b) => b.reviewCount - a.reviewCount)
-        .slice(0, 8);
-    }
-    
     try {
-      const response = await api.get('/products/bestsellers');
-      return response.data;
-    } catch (error) {
-      return this.getMockBestSellers();
+      // Laravel doesn't have bestsellers endpoint, use featured instead
+      const response = await api.get('/products/featured');
+      return (response.data.data || response.data).map(this.transformLaravelProduct);
+    } catch (error: any) {
+      console.error('Failed to fetch best sellers:', error);
+      throw error;
     }
   }
 
   async getRelatedProducts(productId: string): Promise<Product[]> {
-    if (USE_DUMMY_DATA) {
-      await new Promise(resolve => setTimeout(resolve, 300));
-      const product = getDummyProductById(productId);
-      if (!product) return [];
-      
-      return getAllProducts()
-        .filter(p => p.id !== productId && p.category === product.category)
-        .slice(0, 4);
-    }
-    
     try {
       const response = await api.get(`/products/${productId}/related`);
-      return response.data;
-    } catch (error) {
-      return this.getMockRelatedProducts(productId);
+      return (response.data.data || response.data).map(this.transformLaravelProduct);
+    } catch (error: any) {
+      console.error('Failed to fetch related products:', error);
+      throw error;
     }
   }
 
-  // Mock data methods for development
-  private getMockProducts(params?: ProductSearchParams): ProductResponse {
-    const mockProducts: Product[] = [
-      {
-        id: '1',
-        name: 'Wireless Bluetooth Headphones',
-        description: 'Premium wireless headphones with noise cancellation',
-        price: 199.99,
-        salePrice: 149.99,
-        images: ['/images/headphones-1.jpg', '/images/headphones-2.jpg'],
-        category: 'Electronics',
-        subcategory: 'Audio',
-        brand: 'SoundMax',
-        stock: 50,
-        rating: 4.5,
-        reviewCount: 128,
-        tags: ['wireless', 'bluetooth', 'noise-cancellation'],
-        specifications: {
-          'Battery Life': '30 hours',
-          'Driver Size': '40mm',
-          'Frequency Response': '20Hz - 20kHz',
-        },
-        sku: 'WBH-001',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        featured: true,
-        onSale: true,
-        discount: 25,
-        shippingInfo: {
-          freeShipping: true,
-          estimatedDelivery: '2-3 business days',
-        }
-      },
-      {
-        id: '2',
-        name: 'Smart Fitness Watch',
-        description: 'Track your fitness goals with this advanced smartwatch',
-        price: 299.99,
-        images: ['/images/watch-1.jpg'],
-        category: 'Electronics',
-        subcategory: 'Wearables',
-        brand: 'FitTech',
-        stock: 25,
-        rating: 4.2,
-        reviewCount: 89,
-        tags: ['fitness', 'smartwatch', 'health'],
-        specifications: {
-          'Display': '1.4" AMOLED',
-          'Battery Life': '7 days',
-          'Water Resistance': '5ATM',
-        },
-        sku: 'SFW-002',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        featured: true,
-        shippingInfo: {
-          freeShipping: true,
-          estimatedDelivery: '1-2 business days',
-        }
-      },
-    ];
-
-    const filteredProducts = this.filterMockProducts(mockProducts, params);
-    
+  // Transform Laravel product data to React types
+  private transformLaravelProduct = (laravelProduct: any): Product => {
     return {
-      products: filteredProducts,
-      total: filteredProducts.length,
-      page: params?.page || 1,
-      limit: params?.limit || 20,
-      totalPages: Math.ceil(filteredProducts.length / (params?.limit || 20)),
-      hasNextPage: false,
-      hasPrevPage: false,
+      id: laravelProduct.id.toString(),
+      name: laravelProduct.name,
+      description: laravelProduct.description || laravelProduct.short_description || '',
+      price: parseFloat(laravelProduct.price),
+      salePrice: laravelProduct.sale_price ? parseFloat(laravelProduct.sale_price) : undefined,
+      images: Array.isArray(laravelProduct.images) ? laravelProduct.images : [laravelProduct.main_image || '/images/placeholder-product.jpg'],
+      category: laravelProduct.category?.name || 'Electronics',
+      subcategory: laravelProduct.category?.name || 'General',
+      brand: laravelProduct.brand || 'Unknown',
+      stock: laravelProduct.stock_quantity || 0,
+      rating: laravelProduct.average_rating || 4.0,
+      reviewCount: laravelProduct.reviews_count || 0,
+      tags: laravelProduct.tags || ['electronics'],
+      specifications: laravelProduct.specifications || {},
+      sku: laravelProduct.sku || '',
+      createdAt: laravelProduct.created_at,
+      updatedAt: laravelProduct.updated_at,
+      featured: laravelProduct.featured || false,
+      onSale: !!laravelProduct.sale_price,
+      discount: laravelProduct.discount_percentage || 0,
+      shippingInfo: {
+        freeShipping: true,
+        estimatedDelivery: '2-3 business days',
+      }
     };
-  }
+  };
 
-  private getMockProductById(id: string): Product {
-    const mockProducts = this.getMockProducts().products;
-    const product = mockProducts.find(p => p.id === id);
-    if (!product) {
-      throw new Error('Product not found');
-    }
-    return product;
-  }
-
-  private getMockFeaturedProducts(): Product[] {
-    return this.getMockProducts().products.filter(p => p.featured);
-  }
-
-  private getMockBestSellers(): Product[] {
-    return this.getMockProducts().products.filter(p => (p as any).bestSeller);
-  }
-
-  private getMockRelatedProducts(productId: string): Product[] {
-    const allProducts = this.getMockProducts().products;
-    return allProducts.filter(p => p.id !== productId).slice(0, 4);
-  }
-
-  private getMockCategories(): Category[] {
-    return [
-      {
-        id: '1',
-        name: 'Electronics',
-        slug: 'electronics',
-        description: 'Electronic devices and gadgets',
-        level: 1,
-        productCount: 150,
-        isActive: true,
-        sortOrder: 1,
-      },
-      {
-        id: '2',
-        name: 'Audio',
-        slug: 'audio',
-        parentId: '1',
-        level: 2,
-        productCount: 45,
-        isActive: true,
-        sortOrder: 1,
-      },
-      {
-        id: '3',
-        name: 'Wearables',
-        slug: 'wearables',
-        parentId: '1',
-        level: 2,
-        productCount: 25,
-        isActive: true,
-        sortOrder: 2,
-      },
-    ];
-  }
-
-  private filterMockProducts(products: Product[], params?: ProductSearchParams): Product[] {
-    let filtered = [...products];
-
-    if (params?.query) {
-      const query = params.query.toLowerCase();
-      filtered = filtered.filter(p => 
-        p.name.toLowerCase().includes(query) ||
-        p.description.toLowerCase().includes(query) ||
-        p.tags?.some(tag => tag.toLowerCase().includes(query))
-      );
-    }
-
-    if (params?.filter) {
-      const { filter } = params;
-      
-      if (filter.category) {
-        filtered = filtered.filter(p => p.category === filter.category);
-      }
-      
-      if (filter.brand) {
-        filtered = filtered.filter(p => p.brand === filter.brand);
-      }
-      
-      if (filter.minPrice !== undefined) {
-        filtered = filtered.filter(p => (p.salePrice || p.price) >= filter.minPrice!);
-      }
-      
-      if (filter.maxPrice !== undefined) {
-        filtered = filtered.filter(p => (p.salePrice || p.price) <= filter.maxPrice!);
-      }
-      
-      if (filter.rating !== undefined) {
-        filtered = filtered.filter(p => p.rating >= filter.rating!);
-      }
-      
-      if (filter.inStock) {
-        filtered = filtered.filter(p => p.stock > 0);
-      }
-    }
-
-    return filtered;
-  }
+  // Transform Laravel category data to React types
+  private transformLaravelCategory = (laravelCategory: any): Category => {
+    return {
+      id: laravelCategory.id.toString(),
+      name: laravelCategory.name,
+      slug: laravelCategory.slug,
+      description: laravelCategory.description,
+      parentId: laravelCategory.parent_id?.toString(),
+      level: 1,
+      productCount: laravelCategory.products_count || 0,
+      isActive: laravelCategory.is_active !== false,
+      sortOrder: 1,
+    };
+  };
 }
 
 export const productService = new ProductService();

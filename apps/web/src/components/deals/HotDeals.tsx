@@ -4,7 +4,7 @@ import { useAppDispatch } from '../../store';
 import { addToCart } from '../../store/slices/cartSlice';
 import { addToWishlist } from '../../store/slices/wishlistSlice';
 import { addToast } from '../../store/slices/uiSlice';
-import { products } from '../../data/dummyData';
+// Note: This component needs to be updated to fetch deals from the Laravel backend
 import { formatPrice } from '../../utils';
 
 interface Deal {
@@ -31,7 +31,7 @@ const HotDeals: React.FC = () => {
 
   // Generate hot deals from products with random discounts
   const hotDeals: Deal[] = useMemo(() => {
-    return products.map((product, index) => {
+    return [].map((product, index) => {
       const discountPercentage = [20, 30, 40, 50, 60, 70][index % 6];
       const originalPrice = product.price;
       const salePrice = originalPrice * (1 - discountPercentage / 100);

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Card, Button, Input } from '../shared';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { addToast } from '../../store/slices/uiSlice';
-import { orders } from '../../data/dummyData';
+// Note: This component needs to be updated to fetch orders from the Laravel backend
 import { formatPrice } from '../../utils';
 
 interface ProfileInfo {
@@ -63,10 +63,8 @@ const UserProfile: React.FC = () => {
   });
 
   // Get user's orders
-  const userOrders = orders.filter(order => order.userId === user?.id).slice(0, 5);
-  const totalSpent = orders
-    .filter(order => order.userId === user?.id)
-    .reduce((sum, order) => sum + order.total, 0);
+  const userOrders = []; // TODO: Fetch from Laravel backend
+  const totalSpent = 0; // TODO: Calculate from Laravel backend
 
   const handleSaveProfile = async () => {
     setIsLoading(true);

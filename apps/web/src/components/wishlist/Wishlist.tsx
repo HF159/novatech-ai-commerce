@@ -245,15 +245,15 @@ const Wishlist: React.FC = () => {
                   {item.product.salePrice ? (
                     <>
                       <span className="text-lg font-bold text-red-600">
-                        ${item.product.salePrice.toFixed(2)}
+                        ${(Number(item.product.salePrice) || 0).toFixed(2)}
                       </span>
                       <span className="text-sm text-gray-500 line-through">
-                        ${item.product.price.toFixed(2)}
+                        ${(Number(item.product.price) || 0).toFixed(2)}
                       </span>
                     </>
                   ) : (
                     <span className="text-lg font-bold text-gray-800">
-                      ${item.product.price.toFixed(2)}
+                      ${(Number(item.product.price) || 0).toFixed(2)}
                     </span>
                   )}
                 </div>
@@ -263,7 +263,7 @@ const Wishlist: React.FC = () => {
                     {[...Array(5)].map((_, i) => (
                       <svg
                         key={i}
-                        className={`w-4 h-4 ${i < Math.floor(item.product.rating) ? 'text-yellow-400' : 'text-gray-300'}`}
+                        className={`w-4 h-4 ${i < Math.floor(Number(item.product.rating) || 0) ? 'text-yellow-400' : 'text-gray-300'}`}
                         fill="currentColor"
                         viewBox="0 0 20 20"
                       >
@@ -272,7 +272,7 @@ const Wishlist: React.FC = () => {
                     ))}
                   </div>
                   <span className="text-sm text-gray-600 ml-1">
-                    {item.product.rating.toFixed(1)}
+                    {(Number(item.product.rating) || 0).toFixed(1)}
                   </span>
                 </div>
               </div>
@@ -365,7 +365,7 @@ const Wishlist: React.FC = () => {
               </div>
               <div className="text-3xl font-bold text-gradient mb-2">
                 ${items.reduce((total, item) => {
-                  const price = item.product.salePrice || item.product.price;
+                  const price = Number(item.product.salePrice) || Number(item.product.price) || 0;
                   return total + price;
                 }, 0).toFixed(2)}
               </div>

@@ -199,15 +199,15 @@ const Cart: React.FC = () => {
                               {item.product.salePrice ? (
                                 <>
                                   <span className="text-2xl font-bold text-gradient">
-                                    ${item.product.salePrice.toFixed(2)}
+                                    ${(Number(item.product.salePrice) || 0).toFixed(2)}
                                   </span>
                                   <span className="text-sm text-[var(--text-secondary)] line-through">
-                                    ${item.product.price.toFixed(2)}
+                                    ${(Number(item.product.price) || 0).toFixed(2)}
                                   </span>
                                 </>
                               ) : (
                                 <span className="text-2xl font-bold text-[var(--text-primary)]">
-                                  ${item.product.price.toFixed(2)}
+                                  ${(Number(item.product.price) || 0).toFixed(2)}
                                 </span>
                               )}
                             </div>
@@ -253,7 +253,7 @@ const Cart: React.FC = () => {
                           <div className="text-right">
                             <div className="text-sm text-[var(--text-secondary)] mb-1">Item Total</div>
                             <div className="text-2xl font-bold text-gradient">
-                              ${calculateItemTotal(item).toFixed(2)}
+                              ${(Number(calculateItemTotal(item)) || 0).toFixed(2)}
                             </div>
                           </div>
                         </div>
@@ -315,7 +315,7 @@ const Cart: React.FC = () => {
                 <div className="space-y-4">
                   <div className="flex justify-between items-center py-3">
                     <span className="text-[var(--text-secondary)] font-medium">Subtotal ({itemCount} items)</span>
-                    <span className="font-bold text-[var(--text-primary)] text-lg">${total.toFixed(2)}</span>
+                    <span className="font-bold text-[var(--text-primary)] text-lg">${(Number(total) || 0).toFixed(2)}</span>
                   </div>
 
                   <div className="flex justify-between items-center py-3">
@@ -329,7 +329,7 @@ const Cart: React.FC = () => {
                           <span>Free</span>
                         </span>
                       ) : (
-                        <span className="text-[var(--text-primary)]">${shippingCost.toFixed(2)}</span>
+                        <span className="text-[var(--text-primary)]">${(Number(shippingCost) || 0).toFixed(2)}</span>
                       )}
                     </span>
                   </div>
@@ -341,7 +341,7 @@ const Cart: React.FC = () => {
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                         <span className="text-sm font-medium">
-                          Add ${(50 - total).toFixed(2)} more for free shipping
+                          Add ${(Number(50 - total) || 0).toFixed(2)} more for free shipping
                         </span>
                       </div>
                     </div>
@@ -349,14 +349,14 @@ const Cart: React.FC = () => {
 
                   <div className="flex justify-between items-center py-3">
                     <span className="text-[var(--text-secondary)] font-medium">Tax (8%)</span>
-                    <span className="font-bold text-[var(--text-primary)] text-lg">${tax.toFixed(2)}</span>
+                    <span className="font-bold text-[var(--text-primary)] text-lg">${(Number(tax) || 0).toFixed(2)}</span>
                   </div>
                 </div>
 
                 <div className="border-t border-white/20 pt-6">
                   <div className="flex justify-between items-center">
                     <span className="text-xl font-bold text-[var(--text-primary)]">Total</span>
-                    <span className="text-3xl font-bold text-gradient">${finalTotal.toFixed(2)}</span>
+                    <span className="text-3xl font-bold text-gradient">${(Number(finalTotal) || 0).toFixed(2)}</span>
                   </div>
                 </div>
               </div>

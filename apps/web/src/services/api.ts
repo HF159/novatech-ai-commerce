@@ -1,13 +1,16 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+// Laravel backend URL - matches Laravel default configuration
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
+    'Accept': 'application/json',
   },
+  withCredentials: false, // Set to true if using session-based auth
 });
 
 api.interceptors.request.use(
@@ -31,21 +34,13 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
-      try {
-        const refreshToken = localStorage.getItem('refreshToken');
-        if (refreshToken) {
-          const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
-            refreshToken,
-          });
-          
-          const { token } = response.data;
-          localStorage.setItem('token', token);
-          
-          return api(originalRequest);
-        }
-      } catch (refreshError) {
-        localStorage.removeItem('token');
-        localStorage.removeItem('refreshToken');
+      // Laravel Sanctum doesn't use refresh tokens by default
+      // If token is invalid, clear storage and redirect to login
+      localStorage.removeItem('token');
+      localStorage.removeItem('userEmail');
+      
+      // Only redirect if not already on login page
+      if (window.location.pathname !== '/login') {
         window.location.href = '/login';
       }
     }

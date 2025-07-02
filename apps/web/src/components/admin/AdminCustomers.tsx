@@ -1,13 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAppDispatch } from '../../store';
 import { addToast } from '../../store/slices/uiSlice';
-import { users, orders } from '../../data/dummyData';
-import { Card, Button } from '../shared';
+import { Card, Button, LoadingSpinner } from '../shared';
 import { formatPrice } from '../../utils';
+import { adminService } from '../../services/adminService';
 
 const AdminCustomers: React.FC = () => {
   const dispatch = useAppDispatch();
   
+  const [customers, setCustomers] = useState<any[]>([]);
+  const [totalCustomers, setTotalCustomers] = useState(0);
+  const [loadingCustomers, setLoadingCustomers] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState('createdAt');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
@@ -16,63 +19,47 @@ const AdminCustomers: React.FC = () => {
   const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
   const [showCustomerModal, setShowCustomerModal] = useState(false);
 
+  useEffect(() => {
+    fetchAdminCustomers();
+  }, [currentPage, searchTerm, sortBy, sortOrder]);
+
+  const fetchAdminCustomers = async () => {
+    setLoadingCustomers(true);
+    try {
+      const response = await adminService.getCustomers({
+        page: currentPage,
+        limit: itemsPerPage,
+        search: searchTerm
+      });
+      setCustomers(response.customers);
+      setTotalCustomers(response.total);
+    } catch (error) {
+      console.error('Failed to fetch admin customers:', error);
+      dispatch(addToast({
+        type: 'error',
+        title: 'Error',
+        message: 'Failed to load customers. Please try again.',
+      }));
+    } finally {
+      setLoadingCustomers(false);
+    }
+  };
+
   // Get customer data with order statistics
-  const customersWithStats = users.map(user => {
-    const customerOrders = orders.filter(order => order.userId === user.id);
-    const totalSpent = customerOrders.reduce((sum, order) => sum + order.total, 0);
-    const lastOrderDate = customerOrders.length > 0 
-      ? new Date(Math.max(...customerOrders.map(order => new Date(order.createdAt).getTime())))
-      : null;
+  const customersWithStats = customers;
 
-    return {
-      ...user,
-      orderCount: customerOrders.length,
-      totalSpent,
-      lastOrderDate,
-      avgOrderValue: customerOrders.length > 0 ? totalSpent / customerOrders.length : 0,
-      orders: customerOrders.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    };
-  });
-
-  // Filter and sort customers
-  const filteredCustomers = customersWithStats
-    .filter(customer => {
-      const matchesSearch = 
-        customer.firstName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        customer.lastName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        customer.email.toLowerCase().includes(searchTerm.toLowerCase());
-      
-      return matchesSearch;
-    })
-    .sort((a, b) => {
-      let aValue = a[sortBy as keyof typeof a];
-      let bValue = b[sortBy as keyof typeof b];
-      
-      if (sortBy === 'createdAt' || sortBy === 'lastOrderDate') {
-        aValue = aValue ? new Date(aValue as string).getTime() : 0;
-        bValue = bValue ? new Date(bValue as string).getTime() : 0;
-      }
-      
-      if (typeof aValue === 'string') aValue = aValue.toLowerCase();
-      if (typeof bValue === 'string') bValue = bValue.toLowerCase();
-      
-      if (sortOrder === 'asc') {
-        return (aValue || 0) < (bValue || 0) ? -1 : (aValue || 0) > (bValue || 0) ? 1 : 0;
-      } else {
-        return (aValue || 0) > (bValue || 0) ? -1 : (aValue || 0) < (bValue || 0) ? 1 : 0;
-      }
-    });
+  // Filter and sort customers (handled by backend)
+  const filteredCustomers = customers;
 
   // Pagination
-  const totalPages = Math.ceil(filteredCustomers.length / itemsPerPage);
+  const totalPages = Math.ceil(totalCustomers / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedCustomers = filteredCustomers.slice(startIndex, startIndex + itemsPerPage);
+  const paginatedCustomers = filteredCustomers.slice(0, itemsPerPage);
 
   // Statistics
-  const totalCustomers = users.length;
-  const activeCustomers = customersWithStats.filter(c => c.orderCount > 0).length;
-  const totalRevenue = customersWithStats.reduce((sum, customer) => sum + customer.totalSpent, 0);
-  const avgOrderValue = totalRevenue / orders.length;
+  const activeCustomers = customers.filter(c => c.status === 'active').length;
+  const totalRevenue = customers.reduce((sum, customer) => sum + (Number(customer.totalSpent) || 0), 0);
+  const avgOrderValue = totalRevenue / (activeCustomers || 1);
 
   const handleViewCustomer = (customer: any) => {
     setSelectedCustomer(customer);
@@ -103,6 +90,14 @@ const AdminCustomers: React.FC = () => {
     return { label: 'New', color: 'bg-border-secondary text-text-muted' };
   };
 
+  if (loadingCustomers) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <LoadingSpinner size="lg" message="Loading customers..." />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-8">
       {/* Premium Header */}
@@ -123,7 +118,7 @@ const AdminCustomers: React.FC = () => {
                 <span>•</span>
                 <span className="text-green-400">Active: {activeCustomers}</span>
                 <span>•</span>
-                <span className="text-[var(--accent-electric)]">LTV: {formatCurrency(totalRevenue / activeCustomers || 0)}</span>
+                <span className="text-[var(--accent-electric)]">LTV: {formatCurrency(avgOrderValue)}</span>
               </div>
             </div>
           </div>

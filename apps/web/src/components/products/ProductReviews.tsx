@@ -415,7 +415,7 @@ const ProductReviews: React.FC<ProductReviewsProps> = ({ productId }) => {
               <div className="flex items-center space-x-2">
                 <StarRating rating={Math.round(stats.average)} />
                 <span className="text-xl font-semibold text-[var(--text-primary)]">
-                  {stats.average.toFixed(1)}
+                  {(Number(stats.average) || 0).toFixed(1)}
                 </span>
                 <span className="text-[var(--text-secondary)]">
                   ({stats.total} review{stats.total !== 1 ? 's' : ''})

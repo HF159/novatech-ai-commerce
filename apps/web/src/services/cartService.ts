@@ -2,132 +2,114 @@ import { api } from './api';
 import type { CartItem, Product } from '../types';
 
 class CartService {
-  private readonly CART_STORAGE_KEY = 'cart';
-
   async getCart(): Promise<CartItem[]> {
     try {
       const response = await api.get('/cart');
-      return response.data;
-    } catch (error) {
-      // Fallback to localStorage
-      return this.getCartFromStorage();
+      // Transform Laravel cart response
+      return (response.data.data || response.data.items || response.data).map(this.transformLaravelCartItem);
+    } catch (error: any) {
+      console.error('Failed to fetch cart:', error);
+      throw error;
     }
   }
 
   async addToCart(product: Product, quantity: number = 1): Promise<CartItem> {
-    const cartItem: CartItem = {
-      product,
-      quantity,
-      addedAt: new Date(),
-    };
-
     try {
-      const response = await api.post('/cart/items', {
-        productId: product.id,
+      const response = await api.post('/cart', {
+        product_id: product.id,
         quantity,
       });
-      return response.data;
-    } catch (error) {
-      // Fallback to localStorage
-      return this.addToCartStorage(cartItem);
+      return this.transformLaravelCartItem(response.data.data || response.data.cart_item || response.data);
+    } catch (error: any) {
+      console.error('Failed to add to cart:', error);
+      throw error;
     }
   }
 
   async updateQuantity(productId: string, quantity: number): Promise<CartItem> {
     try {
-      const response = await api.put(`/cart/items/${productId}`, { quantity });
-      return response.data;
-    } catch (error) {
-      // Fallback to localStorage
-      return this.updateQuantityStorage(productId, quantity);
+      // Find cart item ID - this would need to be stored or fetched
+      const cart = await this.getCart();
+      const cartItem = cart.find(item => item.product.id === productId);
+      if (!cartItem) {
+        throw new Error('Cart item not found');
+      }
+      
+      const response = await api.put(`/cart/${cartItem.id || productId}`, { quantity });
+      return this.transformLaravelCartItem(response.data.data || response.data.cart_item || response.data);
+    } catch (error: any) {
+      console.error('Failed to update cart quantity:', error);
+      throw error;
     }
   }
 
   async removeFromCart(productId: string): Promise<void> {
     try {
-      await api.delete(`/cart/items/${productId}`);
-    } catch (error) {
-      // Fallback to localStorage
-      this.removeFromCartStorage(productId);
+      // Find cart item ID first
+      const cart = await this.getCart();
+      const cartItem = cart.find(item => item.product.id === productId);
+      if (cartItem && cartItem.id) {
+        await api.delete(`/cart/${cartItem.id}`);
+      }
+    } catch (error: any) {
+      console.error('Failed to remove from cart:', error);
+      throw error;
     }
   }
 
   async clearCart(): Promise<void> {
     try {
       await api.delete('/cart');
-    } catch (error) {
-      // Fallback to localStorage
-      this.clearCartStorage();
+    } catch (error: any) {
+      console.error('Failed to clear cart:', error);
+      throw error;
     }
   }
 
   async syncCart(cartItems: CartItem[]): Promise<CartItem[]> {
     try {
       const response = await api.post('/cart/sync', { items: cartItems });
-      return response.data;
-    } catch (error) {
-      // If sync fails, return the local cart
-      return cartItems;
+      return response.data.map(this.transformLaravelCartItem);
+    } catch (error: any) {
+      console.error('Failed to sync cart:', error);
+      throw error;
     }
   }
 
-  // localStorage fallback methods
-  private getCartFromStorage(): CartItem[] {
-    try {
-      const cart = localStorage.getItem(this.CART_STORAGE_KEY);
-      return cart ? JSON.parse(cart) : [];
-    } catch (error) {
-      console.error('Error parsing cart from localStorage:', error);
-      return [];
-    }
-  }
-
-  private saveCartToStorage(cartItems: CartItem[]): void {
-    try {
-      localStorage.setItem(this.CART_STORAGE_KEY, JSON.stringify(cartItems));
-    } catch (error) {
-      console.error('Error saving cart to localStorage:', error);
-    }
-  }
-
-  private addToCartStorage(cartItem: CartItem): CartItem {
-    const cart = this.getCartFromStorage();
-    const existingItemIndex = cart.findIndex(
-      item => item.product.id === cartItem.product.id
-    );
-
-    if (existingItemIndex > -1) {
-      cart[existingItemIndex].quantity += cartItem.quantity;
-    } else {
-      cart.push(cartItem);
-    }
-
-    this.saveCartToStorage(cart);
-    return cartItem;
-  }
-
-  private updateQuantityStorage(productId: string, quantity: number): CartItem {
-    const cart = this.getCartFromStorage();
-    const itemIndex = cart.findIndex(item => item.product.id === productId);
-
-    if (itemIndex === -1) {
-      throw new Error('Product not found in cart');
-    }
-
-    cart[itemIndex].quantity = quantity;
-    this.saveCartToStorage(cart);
-    return cart[itemIndex];
-  }
-
-  private removeFromCartStorage(productId: string): void {
-    const cart = this.getCartFromStorage();
-    const filteredCart = cart.filter(item => item.product.id !== productId);
-    this.saveCartToStorage(filteredCart);
-  }
-
-  private clearCartStorage(): void {
-    localStorage.removeItem(this.CART_STORAGE_KEY);
-  }
+  // Transform Laravel cart item to React types
+  private transformLaravelCartItem = (laravelCartItem: any): CartItem => {
+    return {
+      id: laravelCartItem.id?.toString(),
+      product: {
+        id: laravelCartItem.product.id.toString(),
+        name: laravelCartItem.product.name,
+        description: laravelCartItem.product.description || '',
+        price: parseFloat(laravelCartItem.product.price),
+        salePrice: laravelCartItem.product.sale_price ? parseFloat(laravelCartItem.product.sale_price) : undefined,
+        images: Array.isArray(laravelCartItem.product.images) ? laravelCartItem.product.images : ['/images/placeholder-product.jpg'],
+        category: laravelCartItem.product.category?.name || 'Electronics',
+        subcategory: laravelCartItem.product.category?.name || 'General',
+        brand: laravelCartItem.product.brand || 'Unknown',
+        stock: laravelCartItem.product.stock_quantity || 0,
+        rating: laravelCartItem.product.average_rating || 4.0,
+        reviewCount: laravelCartItem.product.reviews_count || 0,
+        tags: laravelCartItem.product.tags || ['electronics'],
+        specifications: laravelCartItem.product.specifications || {},
+        sku: laravelCartItem.product.sku || '',
+        createdAt: laravelCartItem.product.created_at,
+        updatedAt: laravelCartItem.product.updated_at,
+        featured: laravelCartItem.product.featured || false,
+        onSale: !!laravelCartItem.product.sale_price,
+        discount: laravelCartItem.product.discount_percentage || 0,
+        shippingInfo: {
+          freeShipping: true,
+          estimatedDelivery: '2-3 business days',
+        }
+      },
+      quantity: laravelCartItem.quantity,
+      addedAt: new Date(laravelCartItem.created_at || Date.now()),
+    };
+  };
 
   // Utility methods
   getCartTotal(cartItems: CartItem[]): number {

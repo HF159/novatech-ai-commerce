@@ -176,7 +176,7 @@ const AdminMarketing: React.FC = () => {
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-[var(--text-secondary)]">CTR:</span>
-                    <span className="text-[var(--accent-electric)] font-medium">{((banner.clicks / banner.views) * 100).toFixed(1)}%</span>
+                    <span className="text-[var(--accent-electric)] font-medium">{(((Number(banner.clicks) || 0) / (Number(banner.views) || 1)) * 100).toFixed(1)}%</span>
                   </div>
                 </div>
               </div>
@@ -254,7 +254,7 @@ We're excited to share some exclusive deals..."></textarea>
                       <div className="text-[var(--text-secondary)]">Clicked</div>
                     </div>
                     <div className="text-center">
-                      <div className="font-medium text-[var(--accent-electric)]">{((campaign.clicked / campaign.sent) * 100).toFixed(1)}%</div>
+                      <div className="font-medium text-[var(--accent-electric)]">{(((Number(campaign.clicked) || 0) / (Number(campaign.sent) || 1)) * 100).toFixed(1)}%</div>
                       <div className="text-[var(--text-secondary)]">CTR</div>
                     </div>
                   </div>

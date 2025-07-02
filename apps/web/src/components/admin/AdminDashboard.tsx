@@ -1,23 +1,38 @@
 import React, { useEffect, useState } from 'react';
-import { analyticsData } from '../../data/dummyData';
 import { LoadingSpinner, Card } from '../shared';
 import { formatPrice } from '../../utils';
+import { adminService } from '../../services/adminService';
 
 const AdminDashboard: React.FC = () => {
-  const [stats] = useState(analyticsData);
+  const [stats, setStats] = useState({
+    revenue: { thisMonth: 0, lastMonth: 0, change: 0 },
+    orders: { thisMonth: 0, lastMonth: 0, change: 0 },
+    customers: { total: 0, new: 0, change: 0 },
+    products: { total: 0, lowStock: 0, outOfStock: 0 },
+    recentOrders: [],
+    topProducts: []
+  });
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Simulate loading
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1000);
-    return () => clearTimeout(timer);
+    const fetchDashboardData = async () => {
+      setIsLoading(true);
+      try {
+        const dashboardStats = await adminService.getDashboardStats();
+        setStats(dashboardStats);
+      } catch (error) {
+        console.error('Failed to fetch dashboard data:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchDashboardData();
   }, []);
 
   const formatPercentage = (value: number) => {
     const sign = value >= 0 ? '+' : '';
-    return `${sign}${value.toFixed(1)}%`;
+    return `${sign}${(Number(value) || 0).toFixed(1)}%`;
   };
 
   if (isLoading) {
@@ -174,7 +189,7 @@ const AdminDashboard: React.FC = () => {
           <div className="text-xs text-[var(--text-secondary)]">Avg. Load Time</div>
         </div>
         <div className="glass border border-white/20 backdrop-blur-xl rounded-xl p-4 text-center">
-          <div className="text-2xl font-bold text-[var(--text-primary)]">${(stats.revenue.thisMonth / stats.orders.thisMonth).toFixed(0)}</div>
+          <div className="text-2xl font-bold text-[var(--text-primary)]">${((Number(stats.revenue.thisMonth) || 0) / (Number(stats.orders.thisMonth) || 1)).toFixed(0)}</div>
           <div className="text-xs text-[var(--text-secondary)]">Avg. Order Value</div>
         </div>
         <div className="glass border border-white/20 backdrop-blur-xl rounded-xl p-4 text-center">

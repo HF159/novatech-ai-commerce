@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { fetchProducts } from '../../store/slices/productsSlice';
 import { addToast } from '../../store/slices/uiSlice';
-import { products } from '../../data/dummyData';
 import { LoadingSpinner, Card, Button, Input } from '../shared';
 import { formatPrice } from '../../utils';
+import { adminService } from '../../services/adminService';
+import type { Product } from '../../types';
 
 interface ProductFormData {
   name: string;
@@ -23,6 +24,10 @@ interface ProductFormData {
 const AdminProducts: React.FC = () => {
   const dispatch = useAppDispatch();
   const { isLoading } = useAppSelector((state) => state.products);
+  
+  const [products, setProducts] = useState<Product[]>([]);
+  const [totalProducts, setTotalProducts] = useState(0);
+  const [loadingProducts, setLoadingProducts] = useState(true);
   
   const [showModal, setShowModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any | null>(null);
@@ -54,33 +59,37 @@ const AdminProducts: React.FC = () => {
   const [newSpecValue, setNewSpecValue] = useState('');
 
   useEffect(() => {
-    dispatch(fetchProducts());
-  }, [dispatch]);
+    fetchAdminProducts();
+  }, [currentPage, searchTerm, selectedCategory, sortBy, sortOrder]);
+
+  const fetchAdminProducts = async () => {
+    setLoadingProducts(true);
+    try {
+      const response = await adminService.getProducts({
+        page: currentPage,
+        limit: itemsPerPage,
+        search: searchTerm,
+        category: selectedCategory
+      });
+      setProducts(response.products);
+      setTotalProducts(response.total);
+    } catch (error) {
+      console.error('Failed to fetch admin products:', error);
+      dispatch(addToast({
+        type: 'error',
+        title: 'Error',
+        message: 'Failed to load products. Please try again.',
+      }));
+    } finally {
+      setLoadingProducts(false);
+    }
+  };
 
   // Get unique categories from products
-  const categories = Array.from(new Set(products.map(p => p.category)));
+  const categories = [...new Set(products.map(p => p.category).filter(Boolean))];
 
-  // Filter and sort products
-  const filteredProducts = products
-    .filter(product => {
-      const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                           product.description.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesCategory = selectedCategory === '' || product.category === selectedCategory;
-      return matchesSearch && matchesCategory;
-    })
-    .sort((a, b) => {
-      let aValue: any = (a as any)[sortBy];
-      let bValue: any = (b as any)[sortBy];
-      
-      if (typeof aValue === 'string') aValue = aValue.toLowerCase();
-      if (typeof bValue === 'string') bValue = bValue.toLowerCase();
-      
-      if (sortOrder === 'asc') {
-        return aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
-      } else {
-        return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
-      }
-    });
+  // Filter and sort products (handled by backend)
+  const filteredProducts = products;
 
   // Pagination
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
@@ -134,16 +143,24 @@ const AdminProducts: React.FC = () => {
     e.preventDefault();
     
     try {
-      // In a real app, this would make API calls
-      dispatch(addToast({
-        type: 'success',
-        title: editingProduct ? 'Product Updated' : 'Product Created',
-        message: `${formData.name} has been ${editingProduct ? 'updated' : 'created'} successfully.`,
-      }));
+      if (editingProduct) {
+        await adminService.updateProduct(editingProduct.id, formData);
+        dispatch(addToast({
+          type: 'success',
+          title: 'Product Updated',
+          message: `${formData.name} has been updated successfully.`,
+        }));
+      } else {
+        await adminService.createProduct(formData);
+        dispatch(addToast({
+          type: 'success',
+          title: 'Product Created',
+          message: `${formData.name} has been created successfully.`,
+        }));
+      }
       
       handleCloseModal();
-      // Refresh products
-      dispatch(fetchProducts());
+      fetchAdminProducts();
     } catch (error) {
       dispatch(addToast({
         type: 'error',
@@ -153,15 +170,16 @@ const AdminProducts: React.FC = () => {
     }
   };
 
-  const handleDelete = async (_productId: string) => {
+  const handleDelete = async (productId: string) => {
     if (window.confirm('Are you sure you want to delete this product?')) {
       try {
-        // In a real app, this would make an API call to delete the product
+        await adminService.deleteProduct(productId);
         dispatch(addToast({
           type: 'success',
           title: 'Product Deleted',
           message: 'Product has been deleted successfully.',
         }));
+        fetchAdminProducts();
       } catch (error) {
         dispatch(addToast({
           type: 'error',
@@ -254,12 +272,14 @@ const AdminProducts: React.FC = () => {
     
     if (window.confirm(`Delete ${selectedProducts.length} selected products?`)) {
       try {
+        await Promise.all(selectedProducts.map(id => adminService.deleteProduct(id)));
         dispatch(addToast({
           type: 'success',
           title: 'Products Deleted',
           message: `${selectedProducts.length} products have been deleted successfully.`,
         }));
         setSelectedProducts([]);
+        fetchAdminProducts();
       } catch (error) {
         dispatch(addToast({
           type: 'error',
@@ -270,7 +290,7 @@ const AdminProducts: React.FC = () => {
     }
   };
 
-  if (isLoading) {
+  if (loadingProducts) {
     return (
       <div className="flex justify-center items-center h-64">
         <LoadingSpinner size="lg" message="Loading products..." />
@@ -294,11 +314,11 @@ const AdminProducts: React.FC = () => {
                 Products Management
               </h1>
               <div className="flex items-center space-x-4 text-sm text-[var(--text-secondary)]">
-                <span>Total: {products.length} products</span>
+                <span>Total: {totalProducts} products</span>
                 <span>•</span>
-                <span className="text-orange-400">Low Stock: {products.filter(p => p.stock < 10).length}</span>
+                <span className="text-orange-400">Low Stock: {products.filter(p => (Number(p.stock) || 0) < 10).length}</span>
                 <span>•</span>
-                <span className="text-red-400">Out of Stock: {products.filter(p => p.stock === 0).length}</span>
+                <span className="text-red-400">Out of Stock: {products.filter(p => (Number(p.stock) || 0) === 0).length}</span>
               </div>
             </div>
           </div>

@@ -270,7 +270,7 @@ const ProductDetail: React.FC = () => {
                 ))}
               </div>
               <span className="text-gray-600">
-                {currentProduct.rating.toFixed(1)} ({currentProduct.reviewCount} reviews)
+                {(Number(currentProduct.rating) || 0).toFixed(1)} ({currentProduct.reviewCount || 0} reviews)
               </span>
             </div>
 
@@ -278,15 +278,15 @@ const ProductDetail: React.FC = () => {
             <div className="mb-6">
               <div className="flex items-center space-x-3">
                 <span className="text-3xl font-bold text-gray-900">
-                  ${currentPrice.toFixed(2)}
+                  ${(Number(currentPrice) || 0).toFixed(2)}
                 </span>
                 {currentProduct.salePrice && (
                   <>
                     <span className="text-xl text-gray-500 line-through">
-                      ${currentProduct.price.toFixed(2)}
+                      ${(Number(currentProduct.price) || 0).toFixed(2)}
                     </span>
                     <span className="bg-red-100 text-red-800 text-sm px-2 py-1 rounded">
-                      Save ${savings.toFixed(2)}
+                      Save ${(Number(savings) || 0).toFixed(2)}
                     </span>
                   </>
                 )}

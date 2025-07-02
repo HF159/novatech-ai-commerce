@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Card, Button } from '../shared';
-import { orders } from '../../data/dummyData';
+// Note: This component needs to be updated to fetch orders from the Laravel backend
 import { formatPrice } from '../../utils';
 
 const AdminAnalytics: React.FC = () => {
@@ -13,7 +13,7 @@ const AdminAnalytics: React.FC = () => {
     const days = daysMap[timeRange as keyof typeof daysMap];
     const startDate = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
 
-    const filteredOrders = orders.filter(order => new Date(order.createdAt) >= startDate);
+    const filteredOrders = []; // TODO: Fetch from Laravel backend
     
     const totalRevenue = filteredOrders.reduce((sum, order) => sum + order.total, 0);
     const totalOrders = filteredOrders.length;
