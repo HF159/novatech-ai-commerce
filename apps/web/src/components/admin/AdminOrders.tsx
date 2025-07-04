@@ -603,7 +603,7 @@ const AdminOrders: React.FC = () => {
                           alt={item.productName || item.name}
                           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                           onError={(e) => {
-                            (e.target as HTMLImageElement).src = 'https://via.placeholder.com/64x64?text=No+Image';
+                            (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=64&h=64&fit=crop';
                           }}
                         />
                       </div>

@@ -10,7 +10,7 @@ export const api = axios.create({
     'Content-Type': 'application/json',
     'Accept': 'application/json',
   },
-  withCredentials: false, // Set to true if using session-based auth
+  withCredentials: true, // Enable for Laravel Sanctum CSRF protection
 });
 
 api.interceptors.request.use(
@@ -18,6 +18,11 @@ api.interceptors.request.use(
     const token = localStorage.getItem('token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+    }
+    // Add CSRF token for Laravel Sanctum
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+    if (csrfToken) {
+      config.headers['X-CSRF-TOKEN'] = csrfToken;
     }
     return config;
   },

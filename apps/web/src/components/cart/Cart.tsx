@@ -52,13 +52,13 @@ const Cart: React.FC = () => {
   };
 
   const calculateItemTotal = (item: CartItem) => {
-    const price = item.product.salePrice || item.product.price;
+    const price = Number(item.product.salePrice) || Number(item.product.price) || 0;
     return price * item.quantity;
   };
 
-  const shippingCost = total > 50 ? 0 : 9.99;
-  const tax = total * 0.08; // 8% tax
-  const finalTotal = total + shippingCost + tax;
+  const shippingCost = (Number(total) || 0) > 50 ? 0 : 9.99;
+  const tax = (Number(total) || 0) * 0.08; // 8% tax
+  const finalTotal = (Number(total) || 0) + shippingCost + tax;
 
   if (isLoading) {
     return (
@@ -170,7 +170,7 @@ const Cart: React.FC = () => {
                   {items.map((item, index) => (
                     <div key={item.product.id} className="group glass rounded-2xl p-6 border border-white/10 hover:border-[var(--accent-electric)]/30 transition-all duration-300 animate-fade-in-up" style={{animationDelay: `${index * 0.1}s`}}>
                       <div className="flex items-start space-x-6">
-                        <Link to={`/products/${item.product.id}`} className="group/image flex-shrink-0">
+                        <Link to={`/products/${item.product.slug}`} className="group/image flex-shrink-0">
                           <div className="relative overflow-hidden rounded-2xl">
                             <img
                               src={item.product.images[0] || '/placeholder-product.jpg'}
@@ -184,7 +184,7 @@ const Cart: React.FC = () => {
                         <div className="flex-1 min-w-0 space-y-4">
                           <div>
                             <Link
-                              to={`/products/${item.product.id}`}
+                              to={`/products/${item.product.slug}`}
                               className="text-xl font-bold text-[var(--text-primary)] hover:text-[var(--accent-electric)] transition-colors duration-300 line-clamp-2 leading-tight"
                             >
                               {item.product.name}

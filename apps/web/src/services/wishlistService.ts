@@ -9,7 +9,7 @@ class WishlistService {
       return {
         items: data.map(this.transformLaravelWishlistItem),
         count: data.length,
-        updatedAt: new Date(),
+        updatedAt: new Date().toISOString(),
       };
     } catch (error: any) {
       console.error('Failed to fetch wishlist:', error);
@@ -90,7 +90,7 @@ class WishlistService {
           estimatedDelivery: '2-3 business days',
         }
       },
-      addedAt: new Date(laravelWishlistItem.created_at || Date.now()),
+      addedAt: laravelWishlistItem.created_at || new Date().toISOString(),
     };
   };
 

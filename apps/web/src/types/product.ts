@@ -1,6 +1,7 @@
 export interface Product {
   id: string;
   name: string;
+  slug: string;
   description: string;
   price: number;
   originalPrice?: number;
@@ -25,6 +26,9 @@ export interface Product {
     freeShipping?: boolean;
     estimatedDelivery?: string;
   };
+  // Dashboard stats (optional - for admin dashboard)
+  sales?: number;
+  revenue?: number;
 }
 
 export interface CartItem {
@@ -32,7 +36,7 @@ export interface CartItem {
   product: Product;
   quantity: number;
   selectedVariant?: string;
-  addedAt: Date;
+  addedAt: string;
 }
 
 export interface Category {
@@ -58,8 +62,8 @@ export interface Deal {
   originalPrice: number;
   dealPrice: number;
   discount: number;
-  startDate: Date;
-  endDate: Date;
+  startDate: string;
+  endDate: string;
   isActive: boolean;
   maxQuantity?: number;
   usedQuantity?: number;
@@ -84,6 +88,8 @@ export interface ProductSearchParams {
   filter?: ProductFilter;
   page?: number;
   limit?: number;
+  sort?: 'price' | 'rating' | 'name' | 'newest' | 'bestseller';
+  sortOrder?: 'asc' | 'desc';
 }
 
 export interface ProductResponse {

@@ -1,5 +1,5 @@
 import { api } from './api';
-import type { User, LoginRequest, RegisterRequest, AuthResponse } from '../types';
+import type { User, LoginRequest, RegisterRequest, AuthResponse, ApiError } from '../types';
 
 class AuthService {
   async login(credentials: LoginRequest): Promise<AuthResponse> {
@@ -16,9 +16,14 @@ class AuthService {
         refreshToken: '', // Laravel Sanctum doesn't use refresh tokens by default
         expiresIn: 3600, // Default expiration
       };
-    } catch (error: any) {
-      console.error('Login failed:', error);
-      throw error;
+    } catch (error: unknown) {
+      const apiError: ApiError = {
+        message: 'Login failed',
+        status: (error as any)?.response?.status || 500,
+        errors: (error as any)?.response?.data?.errors || {}
+      };
+      console.error('Login failed:', apiError);
+      throw apiError;
     }
   }
 
@@ -38,9 +43,14 @@ class AuthService {
         refreshToken: '',
         expiresIn: 3600,
       };
-    } catch (error: any) {
-      console.error('Registration failed:', error);
-      throw error;
+    } catch (error: unknown) {
+      const apiError: ApiError = {
+        message: 'Registration failed',
+        status: (error as any)?.response?.status || 500,
+        errors: (error as any)?.response?.data?.errors || {}
+      };
+      console.error('Registration failed:', apiError);
+      throw apiError;
     }
   }
 
@@ -92,13 +102,18 @@ class AuthService {
             allowDirectMessages: true,
           },
         },
-        createdAt: new Date(laravelUser.created_at),
-        updatedAt: new Date(laravelUser.updated_at),
+        createdAt: laravelUser.created_at,
+        updatedAt: laravelUser.updated_at,
         twoFactorEnabled: false,
       };
-    } catch (error: any) {
-      console.error('Failed to get current user:', error);
-      throw new Error('Failed to get current user');
+    } catch (error: unknown) {
+      const apiError: ApiError = {
+        message: 'Failed to get current user',
+        status: (error as any)?.response?.status || 500,
+        errors: (error as any)?.response?.data?.errors || {}
+      };
+      console.error('Failed to get current user:', apiError);
+      throw apiError;
     }
   }
 
@@ -115,9 +130,14 @@ class AuthService {
   async forgotPassword(email: string): Promise<void> {
     try {
       await api.post('/auth/forgot-password', { email });
-    } catch (error: any) {
-      console.error('Forgot password failed:', error);
-      throw error;
+    } catch (error: unknown) {
+      const apiError: ApiError = {
+        message: 'Forgot password failed',
+        status: (error as any)?.response?.status || 500,
+        errors: (error as any)?.response?.data?.errors || {}
+      };
+      console.error('Forgot password failed:', apiError);
+      throw apiError;
     }
   }
 
@@ -129,22 +149,61 @@ class AuthService {
         password, 
         password_confirmation: password 
       });
-    } catch (error: any) {
-      console.error('Password reset failed:', error);
-      throw error;
+    } catch (error: unknown) {
+      const apiError: ApiError = {
+        message: 'Password reset failed',
+        status: (error as any)?.response?.status || 500,
+        errors: (error as any)?.response?.data?.errors || {}
+      };
+      console.error('Password reset failed:', apiError);
+      throw apiError;
     }
   }
 
-  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  async changePassword(passwordData: {
+    currentPassword: string;
+    newPassword: string;
+  }): Promise<void> {
     try {
       await api.put('/auth/password', { 
-        current_password: currentPassword, 
-        password: newPassword,
-        password_confirmation: newPassword
+        current_password: passwordData.currentPassword, 
+        password: passwordData.newPassword,
+        password_confirmation: passwordData.newPassword
       });
-    } catch (error: any) {
-      console.error('Password change failed:', error);
-      throw error;
+    } catch (error: unknown) {
+      const apiError: ApiError = {
+        message: 'Password change failed',
+        status: (error as any)?.response?.status || 500,
+        errors: (error as any)?.response?.data?.errors || {}
+      };
+      console.error('Password change failed:', apiError);
+      throw apiError;
+    }
+  }
+
+  async updateProfile(profileData: {
+    firstName: string;
+    lastName: string;
+    phone?: string;
+    dateOfBirth?: string;
+    gender?: string;
+  }): Promise<User> {
+    try {
+      const response = await api.put('/auth/profile', {
+        name: `${profileData.firstName} ${profileData.lastName}`,
+        phone: profileData.phone,
+        date_of_birth: profileData.dateOfBirth,
+        gender: profileData.gender
+      });
+      return response.data;
+    } catch (error: unknown) {
+      const apiError: ApiError = {
+        message: 'Profile update failed',
+        status: (error as any)?.response?.status || 500,
+        errors: (error as any)?.response?.data?.errors || {}
+      };
+      console.error('Profile update failed:', apiError);
+      throw apiError;
     }
   }
 }

@@ -19,7 +19,7 @@ const Login: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [formErrors, setFormErrors] = useState<{[key: string]: string}>({});
 
-  const from = (location.state as any)?.from?.pathname || '/';
+  const from = (location.state as { from: { pathname: string } } | null)?.from?.pathname || '/';
 
   useEffect(() => {
     if (isAuthenticated) {

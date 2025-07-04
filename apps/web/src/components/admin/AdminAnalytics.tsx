@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Card, Button } from '../shared';
 // Note: This component needs to be updated to fetch orders from the Laravel backend
 import { formatPrice } from '../../utils';
+import type { Order } from '../../types';
 
 const AdminAnalytics: React.FC = () => {
   const [timeRange, setTimeRange] = useState('7d');
@@ -13,22 +14,22 @@ const AdminAnalytics: React.FC = () => {
     const days = daysMap[timeRange as keyof typeof daysMap];
     const startDate = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
 
-    const filteredOrders = []; // TODO: Fetch from Laravel backend
+    const filteredOrders: Order[] = []; // TODO: Fetch from Laravel backend
     
-    const totalRevenue = filteredOrders.reduce((sum, order) => sum + order.total, 0);
+    const totalRevenue = filteredOrders.reduce((sum: number, order: Order) => sum + order.total, 0);
     const totalOrders = filteredOrders.length;
     const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
-    const uniqueCustomers = new Set(filteredOrders.map(order => order.userId)).size;
+    const uniqueCustomers = new Set(filteredOrders.map((order: Order) => order.userId)).size;
 
     // Revenue by day
-    const revenueByDay = [];
+    const revenueByDay: Array<{ date: string; revenue: number; orders: number }> = [];
     for (let i = 0; i < days; i++) {
       const date = new Date(startDate.getTime() + i * 24 * 60 * 60 * 1000);
-      const dayOrders = filteredOrders.filter(order => {
+      const dayOrders = filteredOrders.filter((order: Order) => {
         const orderDate = new Date(order.createdAt);
         return orderDate.toDateString() === date.toDateString();
       });
-      const dayRevenue = dayOrders.reduce((sum, order) => sum + order.total, 0);
+      const dayRevenue = dayOrders.reduce((sum: number, order: Order) => sum + order.total, 0);
       revenueByDay.push({
         date: date.toLocaleDateString(),
         revenue: dayRevenue,
@@ -38,8 +39,8 @@ const AdminAnalytics: React.FC = () => {
 
     // Top products
     const productSales: Record<string, { quantity: number; revenue: number; name: string }> = {};
-    filteredOrders.forEach(order => {
-      order.items.forEach(item => {
+    filteredOrders.forEach((order: Order) => {
+      order.items.forEach((item) => {
         const productId = item.productId || `item-${Math.random()}`;
         if (!productSales[productId]) {
           productSales[productId] = { quantity: 0, revenue: 0, name: item.productName || 'Unknown Product' };
@@ -50,7 +51,7 @@ const AdminAnalytics: React.FC = () => {
     });
 
     const topProducts = Object.entries(productSales)
-      .map(([id, data]: [string, any]) => ({ id, ...data }))
+      .map(([id, data]: [string, { quantity: number; revenue: number; name: string }]) => ({ id, ...data }))
       .sort((a, b) => b.revenue - a.revenue)
       .slice(0, 5);
 

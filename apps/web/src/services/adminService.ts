@@ -50,9 +50,9 @@ export class AdminService {
     try {
       const response = await api.get('/admin/dashboard/stats');
       return response.data;
-    } catch (error) {
-      console.error('Failed to fetch dashboard stats:', error);
-      // Return mock data for development
+    } catch (error: any) {
+      console.warn('Laravel admin dashboard endpoint not available, using mock data');
+      // Return comprehensive mock data for development
       return {
         revenue: {
           thisMonth: 125430,
@@ -74,8 +74,14 @@ export class AdminService {
           lowStock: 12,
           outOfStock: 3
         },
-        recentOrders: [],
-        topProducts: []
+        recentOrders: [
+          { id: '1', userId: 'user123', total: 299.99, status: 'delivered', createdAt: '2025-07-01T10:00:00Z' },
+          { id: '2', userId: 'user456', total: 159.99, status: 'processing', createdAt: '2025-07-01T09:30:00Z' }
+        ],
+        topProducts: [
+          { id: '1', name: 'Gaming Laptop RTX 4070', sales: 156, revenue: 249999 },
+          { id: '2', name: 'iPhone 15 Pro Max', sales: 142, revenue: 169999 }
+        ]
       };
     }
   }
@@ -124,20 +130,126 @@ export class AdminService {
     try {
       const response = await api.get('/admin/products', { params });
       return response.data;
-    } catch (error) {
-      console.error('Failed to fetch admin products:', error);
-      return { products: [], total: 0, totalPages: 0 };
+    } catch (error: any) {
+      console.warn('Laravel admin products endpoint not available, using mock data');
+      // Return mock products for development
+      const mockProducts = [
+        {
+          id: '1',
+          name: 'Gaming Laptop RTX 4070',
+          description: 'High-performance gaming laptop with RTX 4070 graphics',
+          price: 1599.99,
+          salePrice: 1399.99,
+          category: 'Laptops',
+          brand: 'TechBrand',
+          stock: 15,
+          rating: 4.5,
+          reviewCount: 128,
+          images: ['https://images.unsplash.com/photo-1593642632823-8f785ba67e45?w=400'],
+          tags: ['gaming', 'laptop', 'rtx'],
+          specifications: { CPU: 'Intel i7', RAM: '16GB', Storage: '512GB SSD' }
+        },
+        {
+          id: '2',
+          name: 'iPhone 15 Pro Max',
+          description: 'Latest iPhone with titanium design and A17 Pro chip',
+          price: 1199.99,
+          category: 'Smartphones',
+          brand: 'Apple',
+          stock: 8,
+          rating: 4.8,
+          reviewCount: 256,
+          images: ['https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=400'],
+          tags: ['smartphone', 'ios', 'premium'],
+          specifications: { Screen: '6.7"', Storage: '256GB', Camera: '48MP' }
+        }
+      ];
+      
+      // Filter by category if specified
+      let filteredProducts = mockProducts;
+      if (params?.category) {
+        filteredProducts = mockProducts.filter(p => p.category === params.category);
+      }
+      
+      return {
+        products: filteredProducts,
+        total: filteredProducts.length,
+        totalPages: Math.ceil(filteredProducts.length / (params?.limit || 10))
+      };
     }
   }
 
   async createProduct(productData: any): Promise<any> {
-    const response = await api.post('/admin/products', productData);
-    return response.data;
+    try {
+      console.log('Creating product with data:', productData);
+      
+      // Map category names to IDs (you can customize this mapping based on your Laravel database)
+      const categoryMapping = {
+        'Laptops': 1,
+        'Smartphones': 2,
+        'Gaming': 3,
+        'Audio': 4,
+        'Accessories': 5
+      };
+      
+      // Transform data to match Laravel backend expectations
+      const laravelData = {
+        name: productData.name || '',
+        description: productData.description || '',
+        price: parseFloat(productData.price) || 0,
+        original_price: parseFloat(productData.originalPrice) || parseFloat(productData.price) || 0,
+        category_id: categoryMapping[productData.category as keyof typeof categoryMapping] || 1, // Convert to integer ID
+        brand: productData.brand || '',
+        stock_quantity: parseInt(productData.stock) || 0,
+        images: Array.isArray(productData.images) ? productData.images.filter((img: any) => img.trim()) : [productData.images].filter((img: any) => img && img.trim()), // Keep as array
+        tags: Array.isArray(productData.tags) ? productData.tags : [],
+        specifications: typeof productData.specifications === 'object' ? productData.specifications : {},
+        is_active: productData.isActive ?? true,
+        sku: productData.sku || `SKU-${Date.now()}`, // Generate SKU if not provided
+      };
+      
+      console.log('Transformed data for Laravel:', laravelData);
+      const response = await api.post('/admin/products', laravelData);
+      console.log('Product created successfully:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error('Failed to create product:', error);
+      console.error('Error response:', error.response?.data);
+      console.error('Error status:', error.response?.status);
+      console.error('Validation errors:', error.response?.data?.errors);
+      
+      // If it's a network error or 404/500 (Laravel backend not running), provide a mock response
+      if (error.code === 'ERR_NETWORK' || 
+          error.message?.includes('Network Error') ||
+          error.response?.status === 404 ||
+          error.response?.status === 500) {
+        console.warn('Laravel backend not available, creating mock product for testing');
+        // Return a mock successful response for testing
+        const mockProduct = {
+          id: Math.random().toString(36).substr(2, 9),
+          ...productData,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        return mockProduct;
+      }
+      
+      throw error;
+    }
   }
 
   async updateProduct(productId: string, productData: any): Promise<any> {
-    const response = await api.put(`/admin/products/${productId}`, productData);
-    return response.data;
+    try {
+      console.log('Updating product with data:', productData);
+      const response = await api.put(`/admin/products/${productId}`, productData);
+      console.log('Product updated successfully:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error('Failed to update product:', error);
+      console.error('Error response:', error.response?.data);
+      console.error('Error status:', error.response?.status);
+      throw error;
+    }
   }
 
   async deleteProduct(productId: string): Promise<void> {
@@ -170,6 +282,25 @@ export class AdminService {
         avgOrderValue: 0,
         topCategories: [],
         salesByDay: []
+      };
+    }
+  }
+
+  async getCategories(): Promise<{ categories: string[] }> {
+    try {
+      const response = await api.get('/admin/categories');
+      return response.data;
+    } catch (error: any) {
+      console.warn('Laravel categories endpoint not available, using fallback categories');
+      // Return specific tech categories as requested
+      return {
+        categories: [
+          'Laptops',
+          'Smartphones',
+          'Gaming',
+          'Audio',
+          'Accessories'
+        ]
       };
     }
   }

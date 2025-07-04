@@ -8,7 +8,7 @@ import { addToast } from '../../store/slices/uiSlice';
 import ProductReviews from './ProductReviews';
 
 const ProductDetail: React.FC = () => {
-  const { id } = useParams<{ id: string }>();
+  const { slug } = useParams<{ slug: string }>();
   const dispatch = useAppDispatch();
   const { currentProduct, isLoading } = useAppSelector((state) => state.products);
   const { items: cartItems } = useAppSelector((state) => state.cart);
@@ -18,10 +18,10 @@ const ProductDetail: React.FC = () => {
   const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
-    if (id) {
-      dispatch(fetchProductById(id));
+    if (slug) {
+      dispatch(fetchProductById(slug));
     }
-  }, [dispatch, id]);
+  }, [dispatch, slug]);
 
   useEffect(() => {
     if (currentProduct) {

@@ -2,9 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { LoadingSpinner, Card } from '../shared';
 import { formatPrice } from '../../utils';
 import { adminService } from '../../services/adminService';
+import type { DashboardStats, Product, Order } from '../../types';
 
 const AdminDashboard: React.FC = () => {
-  const [stats, setStats] = useState({
+  const [stats, setStats] = useState<{
+    revenue: { thisMonth: number; lastMonth: number; change: number };
+    orders: { thisMonth: number; lastMonth: number; change: number };
+    customers: { total: number; new: number; change: number };
+    products: { total: number; lowStock: number; outOfStock: number };
+    recentOrders: Order[];
+    topProducts: Product[];
+  }>({
     revenue: { thisMonth: 0, lastMonth: 0, change: 0 },
     orders: { thisMonth: 0, lastMonth: 0, change: 0 },
     customers: { total: 0, new: 0, change: 0 },
@@ -341,7 +349,7 @@ const AdminDashboard: React.FC = () => {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-[var(--text-primary)] truncate">{product.name}</p>
-                  <p className="text-xs text-[var(--text-secondary)]">{product.sales} sales • {formatPrice(product.revenue)}</p>
+                  <p className="text-xs text-[var(--text-secondary)]">{product.sales} sales • {formatPrice(product.revenue || 0)}</p>
                 </div>
                 <div className="flex-shrink-0">
                   <div className="text-right">

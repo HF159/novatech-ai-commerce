@@ -107,7 +107,7 @@ class CartService {
         }
       },
       quantity: laravelCartItem.quantity,
-      addedAt: new Date(laravelCartItem.created_at || Date.now()),
+      addedAt: laravelCartItem.created_at || new Date().toISOString(),
     };
   };
 

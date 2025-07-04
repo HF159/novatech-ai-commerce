@@ -28,6 +28,7 @@ const AdminProducts: React.FC = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [totalProducts, setTotalProducts] = useState(0);
   const [loadingProducts, setLoadingProducts] = useState(true);
+  const [categories, setCategories] = useState<string[]>([]);
   
   const [showModal, setShowModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any | null>(null);
@@ -48,7 +49,7 @@ const AdminProducts: React.FC = () => {
     category: '',
     brand: '',
     stock: 0,
-    images: [''],
+    images: ['https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400'],
     tags: [],
     specifications: {},
     isActive: true,
@@ -57,10 +58,16 @@ const AdminProducts: React.FC = () => {
   const [newTag, setNewTag] = useState('');
   const [newSpecKey, setNewSpecKey] = useState('');
   const [newSpecValue, setNewSpecValue] = useState('');
+  const [validationErrors, setValidationErrors] = useState<any>(null);
+  const [showErrorModal, setShowErrorModal] = useState(false);
 
   useEffect(() => {
     fetchAdminProducts();
   }, [currentPage, searchTerm, selectedCategory, sortBy, sortOrder]);
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
 
   const fetchAdminProducts = async () => {
     setLoadingProducts(true);
@@ -85,8 +92,24 @@ const AdminProducts: React.FC = () => {
     }
   };
 
-  // Get unique categories from products
-  const categories = [...new Set(products.map(p => p.category).filter(Boolean))];
+  const fetchCategories = async () => {
+    try {
+      const response = await adminService.getCategories();
+      setCategories(response.categories || []);
+    } catch (error) {
+      console.error('Failed to fetch categories:', error);
+      // Fallback to specific tech categories as requested
+      setCategories([
+        'Laptops',
+        'Smartphones',
+        'Gaming',
+        'Audio',
+        'Accessories'
+      ]);
+    }
+  };
+
+  // Categories are now fetched from backend or use fallback
 
   // Filter and sort products (handled by backend)
   const filteredProducts = products;
@@ -122,7 +145,7 @@ const AdminProducts: React.FC = () => {
         category: '',
         brand: '',
         stock: 0,
-        images: [''],
+        images: ['https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400'],
         tags: [],
         specifications: {},
         isActive: true,
@@ -161,11 +184,49 @@ const AdminProducts: React.FC = () => {
       
       handleCloseModal();
       fetchAdminProducts();
-    } catch (error) {
+    } catch (error: any) {
+      console.error('Product save error:', error);
+      
+      let errorMessage = 'Failed to save product. Please try again.';
+      
+      // More specific error messages based on the response
+      if (error.response?.data?.errors) {
+        // Show detailed Laravel validation errors
+        const errors = error.response.data.errors;
+        setValidationErrors(errors);
+        setShowErrorModal(true);
+        
+        const errorMessages = [];
+        for (const [field, messages] of Object.entries(errors)) {
+          const fieldMessages = Array.isArray(messages) ? messages : [messages];
+          errorMessages.push(`${field}: ${fieldMessages.join(', ')}`);
+        }
+        
+        errorMessage = `Validation failed. Click to see details.`;
+        
+        // Also show in console in a readable format
+        console.group('📋 Laravel Validation Errors:');
+        for (const [field, messages] of Object.entries(errors)) {
+          const fieldMessages = Array.isArray(messages) ? messages : [messages];
+          console.error(`❌ ${field}:`, fieldMessages);
+        }
+        console.groupEnd();
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.response?.status === 422) {
+        errorMessage = 'Validation failed. Please check your input fields.';
+      } else if (error.response?.status === 401) {
+        errorMessage = 'You are not authorized to perform this action.';
+      } else if (error.response?.status === 500) {
+        errorMessage = 'Server error. Please contact support.';
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
       dispatch(addToast({
         type: 'error',
         title: 'Error',
-        message: 'Failed to save product. Please try again.',
+        message: errorMessage,
       }));
     }
   };
@@ -240,7 +301,7 @@ const AdminProducts: React.FC = () => {
   const handleAddImage = () => {
     setFormData(prev => ({
       ...prev,
-      images: [...prev.images, '']
+      images: [...prev.images, 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400']
     }));
   };
 
@@ -528,7 +589,7 @@ const AdminProducts: React.FC = () => {
                             alt={product.name}
                             className="w-full h-full object-cover"
                             onError={(e) => {
-                              (e.target as HTMLImageElement).src = 'https://via.placeholder.com/48x48?text=No+Image';
+                              (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=48&h=48&fit=crop';
                             }}
                           />
                         </div>
@@ -633,7 +694,7 @@ const AdminProducts: React.FC = () => {
                     alt={product.name}
                     className="w-full h-48 object-cover rounded-xl"
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = 'https://via.placeholder.com/300x200?text=No+Image';
+                      (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300&h=200&fit=crop';
                     }}
                   />
                   <div className={`absolute top-3 right-3 px-3 py-1 text-xs font-bold rounded-full glass backdrop-blur-xl border border-white/20 ${
@@ -1041,6 +1102,66 @@ const AdminProducts: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Validation Errors Modal */}
+      {showErrorModal && validationErrors && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="bg-[var(--bg-card)] border border-red-500/30 rounded-2xl p-6 max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-xl font-bold text-red-400 flex items-center">
+                <svg className="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Laravel Validation Errors
+              </h3>
+              <button
+                onClick={() => {
+                  setShowErrorModal(false);
+                  setValidationErrors(null);
+                }}
+                className="p-2 glass rounded-xl border border-white/20 text-[var(--text-secondary)] hover:text-red-400 transition-colors"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            
+            <div className="space-y-4">
+              {Object.entries(validationErrors).map(([field, messages]) => {
+                const fieldMessages = Array.isArray(messages) ? messages : [messages];
+                return (
+                  <div key={field} className="glass p-4 rounded-xl border border-red-500/20">
+                    <div className="font-semibold text-red-400 mb-2 capitalize">
+                      {field.replace(/_/g, ' ')}:
+                    </div>
+                    <ul className="space-y-1">
+                      {fieldMessages.map((message, index) => (
+                        <li key={index} className="text-[var(--text-secondary)] text-sm flex items-start">
+                          <span className="text-red-400 mr-2">•</span>
+                          {message}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+            
+            <div className="mt-6 flex justify-end">
+              <button
+                onClick={() => {
+                  setShowErrorModal(false);
+                  setValidationErrors(null);
+                }}
+                className="btn-primary px-6 py-2"
+              >
+                Got it
+              </button>
+            </div>
           </div>
         </div>
       )}

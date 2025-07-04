@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { Card, Button, Input } from '../shared';
+import React, { useState, useEffect } from 'react';
+import { Card, Button, Input, LoadingSpinner } from '../shared';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { addToast } from '../../store/slices/uiSlice';
-// Note: This component needs to be updated to fetch orders from the Laravel backend
 import { formatPrice } from '../../utils';
+import { authService } from '../../services/authService';
 
 interface ProfileInfo {
   firstName: string;
@@ -44,7 +44,7 @@ const UserProfile: React.FC = () => {
     phone: user?.phone || '+1 (555) 123-4567',
     dateOfBirth: '1990-01-01',
     gender: 'male',
-    avatar: user?.avatar || 'https://via.placeholder.com/150x150?text=User'
+    avatar: user?.avatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop'
   });
 
   const [securitySettings, setSecuritySettings] = useState<SecuritySettings>({
@@ -62,14 +62,40 @@ const UserProfile: React.FC = () => {
     newsletter: false
   });
 
-  // Get user's orders
-  const userOrders = []; // TODO: Fetch from Laravel backend
-  const totalSpent = 0; // TODO: Calculate from Laravel backend
+  const [userOrders, setUserOrders] = useState<any[]>([]);
+  const [totalSpent, setTotalSpent] = useState(0);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+
+  useEffect(() => {
+    fetchUserOrders();
+  }, []);
+
+  const fetchUserOrders = async () => {
+    setLoadingOrders(true);
+    try {
+      // TODO: Implement getUserOrders in authService when Laravel backend endpoint is ready
+      // const orders = await authService.getUserOrders();
+      // setUserOrders(orders);
+      // setTotalSpent(orders.reduce((sum, order) => sum + (Number(order.total) || 0), 0));
+      setUserOrders([]);
+      setTotalSpent(0);
+    } catch (error) {
+      console.error('Failed to fetch user orders:', error);
+    } finally {
+      setLoadingOrders(false);
+    }
+  };
 
   const handleSaveProfile = async () => {
     setIsLoading(true);
     try {
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await authService.updateProfile({
+        firstName: profileInfo.firstName,
+        lastName: profileInfo.lastName,
+        phone: profileInfo.phone,
+        dateOfBirth: profileInfo.dateOfBirth,
+        gender: profileInfo.gender
+      });
       
       dispatch(addToast({
         type: 'success',
@@ -99,25 +125,50 @@ const UserProfile: React.FC = () => {
 
     setIsLoading(true);
     try {
+      await authService.changePassword({
+        currentPassword: securitySettings.currentPassword,
+        newPassword: securitySettings.newPassword
+      });
+      
+      dispatch(addToast({
+        type: 'success',
+        title: 'Password Updated',
+        message: 'Your password has been updated successfully.',
+      }));
+      
+      setSecuritySettings({
+        ...securitySettings,
+        currentPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+      });
+    } catch (error) {
+      dispatch(addToast({
+        type: 'error',
+        title: 'Error',
+        message: 'Failed to update password. Please try again.',
+      }));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSaveNotifications = async () => {
+    setIsLoading(true);
+    try {
+      // Simulate API call
       await new Promise(resolve => setTimeout(resolve, 1000));
       
       dispatch(addToast({
         type: 'success',
-        title: 'Security Updated',
-        message: 'Your security settings have been updated successfully.',
-      }));
-      
-      setSecuritySettings(prev => ({
-        ...prev,
-        currentPassword: '',
-        newPassword: '',
-        confirmPassword: ''
+        title: 'Notifications Updated',
+        message: 'Your notification preferences have been updated successfully.',
       }));
     } catch (error) {
       dispatch(addToast({
         type: 'error',
         title: 'Error',
-        message: 'Failed to update security settings. Please try again.',
+        message: 'Failed to update notification preferences. Please try again.',
       }));
     } finally {
       setIsLoading(false);
@@ -144,7 +195,7 @@ const UserProfile: React.FC = () => {
                   alt="Profile"
                   className="w-full h-full object-cover"
                   onError={(e) => {
-                    (e.target as HTMLImageElement).src = 'https://via.placeholder.com/64x64?text=User';
+                    (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=64&h=64&fit=crop';
                   }}
                 />
               </div>
@@ -213,7 +264,7 @@ const UserProfile: React.FC = () => {
                         alt="Profile"
                         className="w-24 h-24 rounded-2xl object-cover"
                         onError={(e) => {
-                          (e.target as HTMLImageElement).src = 'https://via.placeholder.com/96x96?text=User';
+                          (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&fit=crop';
                         }}
                       />
                       <button className="absolute -bottom-2 -right-2 w-8 h-8 bg-[var(--accent-electric)] rounded-full flex items-center justify-center text-white shadow-lg hover:scale-110 transition-transform">
@@ -356,7 +407,7 @@ const UserProfile: React.FC = () => {
                       </div>
                       
                       <div className="space-y-2">
-                        {order.items.slice(0, 3).map((item, index) => (
+                        {order.items.slice(0, 3).map((item: any, index: number) => (
                           <div key={index} className="flex items-center space-x-3 text-sm">
                             <span className="w-2 h-2 bg-[var(--accent-electric)] rounded-full"></span>
                             <span className="text-[var(--text-primary)]">{item.productName}</span>

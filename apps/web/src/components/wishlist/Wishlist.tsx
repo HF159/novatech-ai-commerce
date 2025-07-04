@@ -182,7 +182,7 @@ const Wishlist: React.FC = () => {
         {items.map((item) => (
           <div key={item.product.id} className="group relative bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
             <div className="relative">
-              <Link to={`/products/${item.product.id}`}>
+              <Link to={`/products/${item.product.slug}`}>
                 <img
                   src={item.product.images[0] || '/placeholder-product.jpg'}
                   alt={item.product.name}
@@ -230,7 +230,7 @@ const Wishlist: React.FC = () => {
             </div>
 
             <div className="p-4">
-              <Link to={`/products/${item.product.id}`}>
+              <Link to={`/products/${item.product.slug}`}>
                 <h3 className="font-semibold text-gray-800 mb-2 hover:text-blue-600 line-clamp-2">
                   {item.product.name}
                 </h3>

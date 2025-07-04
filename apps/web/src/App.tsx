@@ -27,6 +27,7 @@ import LoadingSpinner from './components/shared/LoadingSpinner';
 import Unauthorized from './components/shared/Unauthorized';
 import StockNotifications from './components/shared/StockNotifications';
 import ScrollToTop from './components/shared/ScrollToTop';
+import ProtectedRoute from './components/shared/ProtectedRoute';
 
 function AppContent() {
   const dispatch = useAppDispatch();
@@ -52,16 +53,46 @@ function AppContent() {
               {/* Public Routes */}
               <Route path="/" element={<Home />} />
               <Route path="/products" element={<ProductList />} />
-              <Route path="/products/:id" element={<ProductDetail />} />
-              <Route path="/cart" element={<Cart />} />
-              <Route path="/wishlist" element={<Wishlist />} />
+              <Route path="/products/:slug" element={<ProductDetail />} />
               <Route path="/deals" element={<HotDeals />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
-              <Route path="/profile" element={<UserProfile />} />
+              
+              {/* Protected Routes */}
+              <Route 
+                path="/cart" 
+                element={
+                  <ProtectedRoute>
+                    <Cart />
+                  </ProtectedRoute>
+                } 
+              />
+              <Route 
+                path="/wishlist" 
+                element={
+                  <ProtectedRoute>
+                    <Wishlist />
+                  </ProtectedRoute>
+                } 
+              />
+              <Route 
+                path="/profile" 
+                element={
+                  <ProtectedRoute>
+                    <UserProfile />
+                  </ProtectedRoute>
+                } 
+              />
               
               {/* Admin Routes */}
-              <Route path="/admin/*" element={<AdminLayout />} />
+              <Route 
+                path="/admin/*" 
+                element={
+                  <ProtectedRoute requiredRoles={['admin']}>
+                    <AdminLayout />
+                  </ProtectedRoute>
+                } 
+              />
               
               {/* Utility Routes */}
               <Route path="/unauthorized" element={<Unauthorized />} />

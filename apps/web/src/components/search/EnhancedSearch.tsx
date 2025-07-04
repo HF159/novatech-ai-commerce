@@ -103,7 +103,7 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
       )
       .slice(0, 5)
       .map(product => ({
-        id: `product-${product.id}`,
+        id: `product-${product.slug}`,
         type: 'product' as const,
         title: product.name,
         subtitle: `${product.brand} • ${product.category}`,

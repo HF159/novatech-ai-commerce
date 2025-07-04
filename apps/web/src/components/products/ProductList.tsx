@@ -278,7 +278,7 @@ const ProductList: React.FC = () => {
     >
       <div className="relative overflow-hidden">
         <Link 
-          to={`/products/${product.id}`}
+          to={`/products/${product.slug}`}
           className="block focus:outline-none"
           aria-label={`View details for ${product.name}`}
         >
@@ -331,7 +331,7 @@ const ProductList: React.FC = () => {
       <div className="p-5 space-y-4">
         <div className="space-y-2">
           <Link 
-            to={`/products/${product.id}`}
+            to={`/products/${product.slug}`}
             className="focus:outline-none focus:ring-2 focus:ring-[var(--accent-electric)] focus:ring-offset-2 focus:ring-offset-[var(--bg-primary)] rounded"
           >
             <h3 className="font-bold text-[var(--text-primary)] text-lg leading-tight hover:text-[var(--accent-electric)] transition-colors duration-300 line-clamp-2 group-hover:text-gradient">

@@ -44,9 +44,9 @@ export const fetchProducts = createAsyncThunk(
 
 export const fetchProductById = createAsyncThunk(
   'products/fetchProductById',
-  async (id: string, { rejectWithValue }) => {
+  async (slug: string, { rejectWithValue }) => {
     try {
-      const product = await productService.getProductById(id);
+      const product = await productService.getProductById(slug);
       return product;
     } catch (error: any) {
       return rejectWithValue(error.message || 'Failed to fetch product');

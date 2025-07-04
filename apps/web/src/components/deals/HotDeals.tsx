@@ -4,6 +4,7 @@ import { useAppDispatch } from '../../store';
 import { addToCart } from '../../store/slices/cartSlice';
 import { addToWishlist } from '../../store/slices/wishlistSlice';
 import { addToast } from '../../store/slices/uiSlice';
+import type { Product } from '../../types/product';
 // Note: This component needs to be updated to fetch deals from the Laravel backend
 import { formatPrice } from '../../utils';
 
@@ -31,7 +32,7 @@ const HotDeals: React.FC = () => {
 
   // Generate hot deals from products with random discounts
   const hotDeals: Deal[] = useMemo(() => {
-    return [].map((product, index) => {
+    return ([] as Product[]).map((product, index) => {
       const discountPercentage = [20, 30, 40, 50, 60, 70][index % 6];
       const originalPrice = product.price;
       const salePrice = originalPrice * (1 - discountPercentage / 100);
@@ -208,7 +209,7 @@ const HotDeals: React.FC = () => {
                       alt={deal.product.name}
                       className="w-full h-48 object-cover rounded-xl"
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src = 'https://via.placeholder.com/300x200?text=Product';
+                        (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300&h=200&fit=crop';
                       }}
                     />
                     <div className="absolute top-3 left-3 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full">
@@ -306,7 +307,7 @@ const HotDeals: React.FC = () => {
                       alt={deal.product.name}
                       className="w-full h-48 object-cover rounded-xl"
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src = 'https://via.placeholder.com/300x200?text=Product';
+                        (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300&h=200&fit=crop';
                       }}
                     />
                     <div className="absolute top-3 right-3 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full">
@@ -362,7 +363,7 @@ const HotDeals: React.FC = () => {
                         alt={deal.product.name}
                         className="w-24 h-24 object-cover rounded-xl"
                         onError={(e) => {
-                          (e.target as HTMLImageElement).src = 'https://via.placeholder.com/96x96?text=Product';
+                          (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=96&h=96&fit=crop';
                         }}
                       />
                       <div className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full">
@@ -424,7 +425,7 @@ const HotDeals: React.FC = () => {
                     alt={deal.product.name}
                     className="w-full h-32 object-cover rounded-xl"
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src = 'https://via.placeholder.com/300x150?text=Product';
+                      (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300&h=150&fit=crop';
                     }}
                   />
                   <div className="absolute top-2 right-2 bg-orange-500 text-white text-xs font-bold px-2 py-1 rounded-full">

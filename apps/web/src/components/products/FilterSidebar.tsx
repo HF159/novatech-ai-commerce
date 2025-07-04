@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, Input, Button } from '../shared';
-import type { ProductFilter } from '../../types';
+import { productService } from '../../services/productService';
+import type { ProductFilter, Category } from '../../types';
 
 interface FilterSidebarProps {
   filters: ProductFilter;
@@ -13,6 +14,34 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
   onFilterChange,
   onClearFilters
 }) => {
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loadingCategories, setLoadingCategories] = useState(true);
+
+  // Fetch categories from backend
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        setLoadingCategories(true);
+        const fetchedCategories = await productService.getCategories();
+        setCategories(fetchedCategories);
+      } catch (error) {
+        console.error('Failed to fetch categories:', error);
+        // Fallback to hardcoded categories if API fails
+        setCategories([
+          { id: '1', name: 'Laptops', slug: 'laptops', description: '', level: 0, productCount: 0, isActive: true, sortOrder: 1 },
+          { id: '2', name: 'Smartphones', slug: 'smartphones', description: '', level: 0, productCount: 0, isActive: true, sortOrder: 2 },
+          { id: '3', name: 'Gaming', slug: 'gaming', description: '', level: 0, productCount: 0, isActive: true, sortOrder: 3 },
+          { id: '4', name: 'Audio', slug: 'audio', description: '', level: 0, productCount: 0, isActive: true, sortOrder: 4 },
+          { id: '5', name: 'Accessories', slug: 'accessories', description: '', level: 0, productCount: 0, isActive: true, sortOrder: 5 },
+        ]);
+      } finally {
+        setLoadingCategories(false);
+      }
+    };
+
+    fetchCategories();
+  }, []);
+
   const priceRanges = [
     { label: 'Under $25', min: 0, max: 25 },
     { label: '$25 - $50', min: 25, max: 50 },
@@ -22,11 +51,6 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
   ];
 
   const brands = ['Apple', 'Samsung', 'Google', 'Microsoft', 'Sony', 'Dell', 'HP', 'Lenovo', 'ASUS', 'Logitech'];
-  
-  const categories = [
-    'Smartphones', 'Laptops', 'Tablets', 'Headphones', 'Smart Watches', 
-    'Gaming', 'Accessories', 'Audio', 'Cameras', 'Smart Home'
-  ];
 
 
   const sortOptions = [
@@ -191,18 +215,27 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
           </h4>
           
           <div className="space-y-2 max-h-48 overflow-y-auto">
-            {categories.map((category) => (
-              <label key={category} className="group flex items-center cursor-pointer py-1 px-2 rounded-lg hover:bg-white/5 transition-all duration-300">
-                <input
-                  type="checkbox"
-                  checked={(filters as any).category === category}
-                  onChange={(e) => onFilterChange({ category: e.target.checked ? category : undefined } as any)}
-                  className="sr-only"
-                />
-                <div className="w-4 h-4 border-2 border-white/30 rounded group-hover:border-[var(--accent-electric)] transition-all duration-300 group-hover:scale-110 mr-3"></div>
-                <span className="text-sm text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors duration-300 font-medium">{category}</span>
-              </label>
-            ))}
+            {loadingCategories ? (
+              <div className="text-sm text-[var(--text-secondary)] py-2">Loading categories...</div>
+            ) : (
+              categories.map((category) => (
+                <label key={category.id} className="group flex items-center cursor-pointer py-1 px-2 rounded-lg hover:bg-white/5 transition-all duration-300">
+                  <input
+                    type="checkbox"
+                    checked={(filters as any).category === category.name}
+                    onChange={(e) => onFilterChange({ category: e.target.checked ? category.name : undefined } as any)}
+                    className="sr-only"
+                  />
+                  <div className="w-4 h-4 border-2 border-white/30 rounded group-hover:border-[var(--accent-electric)] transition-all duration-300 group-hover:scale-110 mr-3"></div>
+                  <span className="text-sm text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors duration-300 font-medium">
+                    {category.name}
+                    {category.productCount > 0 && (
+                      <span className="ml-2 text-xs text-[var(--text-tertiary)]">({category.productCount})</span>
+                    )}
+                  </span>
+                </label>
+              ))
+            )}
           </div>
         </div>
 

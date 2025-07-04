@@ -234,7 +234,7 @@ const Home: React.FC = () => {
                 className="group product-card p-6 animate-fade-in-up hover:shadow-glow transition-all duration-500"
                 style={{animationDelay: `${index * 0.1}s`}}
               >
-                <Link to={`/products/${product.id}`} className="block">
+                <Link to={`/products/${product.slug}`} className="block">
                   <div className="relative mb-6 overflow-hidden rounded-2xl">
                     <img
                       src={product.images[0] || '/placeholder-product.jpg'}
@@ -437,7 +437,7 @@ const Home: React.FC = () => {
                 className="group relative overflow-hidden rounded-3xl animate-fade-in-up"
                 style={{animationDelay: `${index * 0.2}s`}}
               >
-                <Link to={`/products/${product.id}`}>
+                <Link to={`/products/${product.slug}`}>
                   <div className="relative h-80">
                     <img
                       src={product.images[0] || '/placeholder-product.jpg'}

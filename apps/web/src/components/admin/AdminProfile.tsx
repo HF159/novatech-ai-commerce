@@ -50,7 +50,7 @@ const AdminProfile: React.FC = () => {
     email: user?.email || 'admin@example.com',
     phone: '+1 (555) 123-4567',
     role: user?.roles?.[0]?.name || 'admin',
-    avatar: 'https://via.placeholder.com/150x150?text=Admin'
+    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop'
   });
 
   const [securitySettings, setSecuritySettings] = useState<SecuritySettings>({
@@ -224,7 +224,7 @@ const AdminProfile: React.FC = () => {
                       alt="Profile"
                       className="w-24 h-24 rounded-2xl object-cover"
                       onError={(e) => {
-                        (e.target as HTMLImageElement).src = 'https://via.placeholder.com/96x96?text=Admin';
+                        (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=96&h=96&fit=crop';
                       }}
                     />
                     <button className="absolute -bottom-2 -right-2 w-8 h-8 bg-[var(--accent-electric)] rounded-full flex items-center justify-center text-white shadow-lg hover:scale-110 transition-transform">
