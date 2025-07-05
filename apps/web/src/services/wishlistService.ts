@@ -19,13 +19,51 @@ class WishlistService {
 
   async addToWishlist(product: Product): Promise<WishlistItem> {
     try {
+      console.log('Adding to wishlist:', { product_id: product.id });
       const response = await api.post('/wishlist', {
         product_id: product.id,
       });
-      return this.transformLaravelWishlistItem(response.data.data || response.data);
+      console.log('Wishlist API response:', response.data);
+      
+      // Handle different response structures from Laravel
+      let wishlistData;
+      if (response.data.wishlist_item) {
+        // Laravel returns: {message: '...', wishlist_item: {...}}
+        wishlistData = response.data.wishlist_item;
+      } else if (response.data.data) {
+        // Laravel returns: {data: {...}}
+        wishlistData = response.data.data;
+      } else {
+        // Direct wishlist item data
+        wishlistData = response.data;
+      }
+      
+      if (!wishlistData) {
+        throw new Error('No wishlist data returned from API');
+      }
+      
+      console.log('Processing wishlist data:', wishlistData);
+      return this.transformLaravelWishlistItem(wishlistData);
     } catch (error: any) {
+      const errorMessage = error?.response?.data?.message || error.message;
+      
+      // Handle "already in wishlist" case gracefully
+      if (errorMessage?.includes('already in your wishlist')) {
+        console.warn('Product already in wishlist, treating as success');
+        // Return a fallback item to indicate it's in the wishlist
+        const fallbackWishlistItem: WishlistItem = {
+          id: `existing-${product.id}`,
+          product: product,
+          addedAt: new Date().toISOString()
+        };
+        return fallbackWishlistItem;
+      }
+      
       console.error('Failed to add to wishlist:', error);
-      throw error;
+      console.error('Error details:', error?.response?.data);
+      
+      // For other errors, still throw
+      throw new Error(`Wishlist API failed: ${errorMessage}`);
     }
   }
 
@@ -62,11 +100,23 @@ class WishlistService {
 
   // Transform Laravel wishlist item to React types
   private transformLaravelWishlistItem = (laravelWishlistItem: any): WishlistItem => {
+    if (!laravelWishlistItem) {
+      console.error('Wishlist item data is missing:', laravelWishlistItem);
+      throw new Error('Wishlist item data is missing');
+    }
+    
+    if (!laravelWishlistItem.product) {
+      console.error('Product data is missing from wishlist item:', laravelWishlistItem);
+      console.error('Available keys:', Object.keys(laravelWishlistItem));
+      throw new Error('Product data is missing from wishlist item');
+    }
+    
     return {
       id: laravelWishlistItem.id?.toString(),
       product: {
-        id: laravelWishlistItem.product.id.toString(),
+        id: laravelWishlistItem.product.id?.toString() || '0',
         name: laravelWishlistItem.product.name,
+        slug: laravelWishlistItem.product.slug || '',
         description: laravelWishlistItem.product.description || '',
         price: parseFloat(laravelWishlistItem.product.price),
         salePrice: laravelWishlistItem.product.sale_price ? parseFloat(laravelWishlistItem.product.sale_price) : undefined,
@@ -82,7 +132,6 @@ class WishlistService {
         sku: laravelWishlistItem.product.sku || '',
         createdAt: laravelWishlistItem.product.created_at,
         updatedAt: laravelWishlistItem.product.updated_at,
-        featured: laravelWishlistItem.product.featured || false,
         onSale: !!laravelWishlistItem.product.sale_price,
         discount: laravelWishlistItem.product.discount_percentage || 0,
         shippingInfo: {

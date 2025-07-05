@@ -18,7 +18,6 @@ export interface Product {
   sku: string;
   createdAt: string;
   updatedAt: string;
-  featured?: boolean;
   onSale?: boolean;
   discount?: number;
   isActive?: boolean;
@@ -79,8 +78,11 @@ export interface ProductFilter {
   rating?: number;
   inStock?: boolean;
   tags?: string[];
-  sortBy?: 'price' | 'rating' | 'name' | 'newest' | 'bestseller';
+  sortBy?: 'price' | 'rating' | 'name' | 'newest' | 'bestseller' | 'price-low' | 'price-high';
   sortOrder?: 'asc' | 'desc';
+  freeShipping?: boolean;
+  onSale?: boolean;
+  newArrival?: boolean;
 }
 
 export interface ProductSearchParams {

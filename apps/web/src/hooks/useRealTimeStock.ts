@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 
 interface StockUpdate {
   productId: string;
@@ -87,6 +87,15 @@ export const useRealTimeStock = (productIds: string[] = []) => {
     return notification;
   }, [stockData]);
 
+  // Memoize mock product names to prevent recreation
+  const mockProductNames = useMemo((): Record<string, string> => ({
+    '1': 'iPhone 15 Pro',
+    '2': 'MacBook Pro M3',
+    '3': 'AirPods Pro',
+    '4': 'iPad Air',
+    '5': 'Apple Watch Series 9'
+  }), []);
+
   // Simulate WebSocket connection
   useEffect(() => {
     if (productIds.length === 0) return;
@@ -95,15 +104,6 @@ export const useRealTimeStock = (productIds: string[] = []) => {
     
     // Simulate connection establishment
     setIsConnected(true);
-    
-    // Mock product names for demonstration
-    const mockProductNames: Record<string, string> = {
-      '1': 'iPhone 15 Pro',
-      '2': 'MacBook Pro M3',
-      '3': 'AirPods Pro',
-      '4': 'iPad Air',
-      '5': 'Apple Watch Series 9'
-    };
 
     // Simulate real-time stock updates every 5-15 seconds
     interval = setInterval(() => {
@@ -129,7 +129,7 @@ export const useRealTimeStock = (productIds: string[] = []) => {
       if (interval) clearInterval(interval);
       setIsConnected(false);
     };
-  }, [productIds, generateStockUpdate, generateNotification]);
+  }, [productIds, generateStockUpdate, generateNotification, mockProductNames]);
 
   // Initialize stock data for tracked products
   useEffect(() => {

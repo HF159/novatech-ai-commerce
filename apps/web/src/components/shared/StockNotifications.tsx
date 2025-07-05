@@ -16,13 +16,18 @@ const StockNotifications: React.FC<StockNotificationsProps> = ({
 
   // Auto-remove notifications after 8 seconds
   useEffect(() => {
+    const timers: number[] = [];
+    
     notifications.forEach(notification => {
       const timer = setTimeout(() => {
         removeNotification(notification.id);
       }, 8000);
-
-      return () => clearTimeout(timer);
+      timers.push(timer);
     });
+
+    return () => {
+      timers.forEach(timer => clearTimeout(timer));
+    };
   }, [notifications, removeNotification]);
 
   const positionClasses = {
@@ -85,7 +90,7 @@ const StockNotifications: React.FC<StockNotificationsProps> = ({
   if (notifications.length === 0) return null;
 
   return (
-    <div className={`fixed ${positionClasses[position]} z-50 space-y-3 w-80`}>
+    <div className={`fixed ${positionClasses[position]} z-50 space-y-3 w-96 max-w-sm`}>
       {/* Connection Status */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2 text-xs">
@@ -125,10 +130,10 @@ const StockNotifications: React.FC<StockNotificationsProps> = ({
             {getNotificationIcon(notification.type)}
             
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium leading-tight">
+              <p className="text-base font-medium leading-snug break-words whitespace-pre-wrap">
                 {notification.message}
               </p>
-              <p className="text-xs opacity-70 mt-1">
+              <p className="text-sm opacity-70 mt-2">
                 {new Date(notification.timestamp).toLocaleTimeString()}
               </p>
             </div>

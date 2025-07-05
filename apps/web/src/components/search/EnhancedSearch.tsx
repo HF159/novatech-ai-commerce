@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useAppSelector } from '../../store';
@@ -64,8 +64,15 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
     'Gaming Mouse'
   ];
 
-  // Generate search suggestions
-  const generateSuggestions = (searchQuery: string): SearchSuggestion[] => {
+  // Memoize categories and brands to prevent recalculation on every render
+  const categoriesAndBrands = useMemo(() => {
+    const categories = [...new Set(products.map(p => p.category))];
+    const brands = [...new Set(products.map(p => p.brand))];
+    return { categories, brands };
+  }, [products]);
+
+  // Generate search suggestions - memoized to prevent unnecessary recalculations
+  const generateSuggestions = useCallback((searchQuery: string): SearchSuggestion[] => {
     if (!searchQuery.trim()) {
       const suggestions: SearchSuggestion[] = [];
       
@@ -116,7 +123,7 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
     suggestions.push(...matchingProducts);
 
     // Category suggestions
-    const categories = [...new Set(products.map(p => p.category))]
+    const categories = categoriesAndBrands.categories
       .filter(category => category.toLowerCase().includes(lowerQuery))
       .slice(0, 3)
       .map((category, index) => ({
@@ -129,7 +136,7 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
     suggestions.push(...categories);
 
     // Brand suggestions
-    const brands = [...new Set(products.map(p => p.brand))]
+    const brands = categoriesAndBrands.brands
       .filter(brand => brand.toLowerCase().includes(lowerQuery))
       .slice(0, 3)
       .map((brand, index) => ({
@@ -152,7 +159,7 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
     }
 
     return suggestions;
-  };
+  }, [products, categoriesAndBrands, recentSearches, popularSearches]);
 
   // Fetch suggestions when debounced query changes (only if user has interacted)
   useEffect(() => {
@@ -173,7 +180,7 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
     }, 100);
 
     return () => clearTimeout(timer);
-  }, [debouncedQuery, products, hasInteracted]);
+  }, [debouncedQuery, generateSuggestions, hasInteracted]);
 
   // Auto focus input
   useEffect(() => {

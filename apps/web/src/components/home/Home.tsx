@@ -1,14 +1,14 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store';
-import { fetchFeaturedProducts } from '../../store/slices/productsSlice';
+import { fetchProducts } from '../../store/slices/productsSlice';
 
 const Home: React.FC = () => {
   const dispatch = useAppDispatch();
-  const { featuredProducts, isLoading } = useAppSelector((state) => state.products);
+  const { products, isLoading } = useAppSelector((state) => state.products);
 
   useEffect(() => {
-    dispatch(fetchFeaturedProducts());
+    dispatch(fetchProducts({ limit: 8 }));
   }, [dispatch]);
 
   return (
@@ -174,7 +174,7 @@ const Home: React.FC = () => {
                 <div className="w-24 h-24 glass-dark rounded-3xl flex items-center justify-center mx-auto transform group-hover:scale-110 transition-all duration-500">
                   <div className="w-20 h-20 bg-gradient-to-br from-[var(--success)] to-emerald-400 rounded-2xl flex items-center justify-center">
                     <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.25-4.5a8.25 8.25 0 01-16.5 0 8.25 8.25 0 0116.5 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" />
                     </svg>
                   </div>
                 </div>
@@ -206,16 +206,16 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* Featured Products */}
+      {/* Latest Products */}
       <section className="relative py-24">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
             <h2 className="text-4xl md:text-5xl font-bold text-[var(--text-primary)] mb-6">
-              Featured 
+              Latest 
               <span className="bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] bg-clip-text text-transparent"> Products</span>
             </h2>
             <p className="text-xl text-[var(--text-secondary)] max-w-3xl mx-auto">
-              Discover our handpicked selection of premium technology products, carefully curated for the modern innovator.
+              Discover our latest selection of premium technology products, designed for the modern innovator.
             </p>
           </div>
         
@@ -228,7 +228,7 @@ const Home: React.FC = () => {
           </div>
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {featuredProducts.map((product, index) => (
+            {products.slice(0, 4).map((product, index) => (
               <div
                 key={product.id}
                 className="group product-card p-6 animate-fade-in-up hover:shadow-glow transition-all duration-500"
@@ -367,13 +367,12 @@ const Home: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
             {[
               { name: 'Smartphones', icon: '📱', count: '25+', color: 'from-accent-electric to-accent-purple' },
               { name: 'Laptops', icon: '💻', count: '18+', color: 'from-accent-purple to-accent-pink' },
               { name: 'Gaming', icon: '🎮', count: '32+', color: 'from-accent-pink to-accent-orange' },
               { name: 'Audio', icon: '🎧', count: '45+', color: 'from-accent-orange to-accent-electric' },
-              { name: 'Wearables', icon: '⌚', count: '12+', color: 'from-accent-neon to-accent-electric' },
               { name: 'Accessories', icon: '🔌', count: '67+', color: 'from-accent-electric to-accent-neon' }
             ].map((category, index) => (
               <Link
@@ -417,96 +416,6 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      {/* Trending Products Carousel */}
-      <section className="relative py-24">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-headline text-text-primary mb-6">
-              Trending 
-              <span className="text-gradient"> Now</span>
-            </h2>
-            <p className="text-xl text-text-secondary max-w-3xl mx-auto">
-              Discover what's hot in the tech world. These products are flying off our virtual shelves.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {featuredProducts.slice(0, 3).map((product, index) => (
-              <div
-                key={`trending-${product.id}`}
-                className="group relative overflow-hidden rounded-3xl animate-fade-in-up"
-                style={{animationDelay: `${index * 0.2}s`}}
-              >
-                <Link to={`/products/${product.slug}`}>
-                  <div className="relative h-80">
-                    <img
-                      src={product.images[0] || '/placeholder-product.jpg'}
-                      alt={product.name}
-                      className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
-                    
-                    <div className="absolute bottom-6 left-6 right-6">
-                      <div className="space-y-3">
-                        <div className="flex items-center space-x-2">
-                          <span className="text-xs font-medium text-accent-electric bg-accent-electric/20 px-2 py-1 rounded-full">
-                            #{index + 1} Trending
-                          </span>
-                          {product.onSale && (
-                            <span className="text-xs font-medium status-error px-2 py-1 rounded-full">
-                              -{product.discount}% OFF
-                            </span>
-                          )}
-                        </div>
-                        
-                        <h3 className="text-xl font-bold text-white line-clamp-2">
-                          {product.name}
-                        </h3>
-                        
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center space-x-2">
-                            {product.salePrice ? (
-                              <>
-                                <span className="text-2xl font-bold text-accent-electric">
-                                  ${(Number(product.salePrice) || 0).toFixed(2)}
-                                </span>
-                                <span className="text-sm text-gray-400 line-through">
-                                  ${(Number(product.price) || 0).toFixed(2)}
-                                </span>
-                              </>
-                            ) : (
-                              <span className="text-2xl font-bold text-white">
-                                ${(Number(product.price) || 0).toFixed(2)}
-                              </span>
-                            )}
-                          </div>
-                          
-                          <div className="flex items-center space-x-1">
-                            <div className="flex text-accent-electric">
-                              {[...Array(5)].map((_, i) => (
-                                <svg key={i} className={`w-4 h-4 ${i < Math.floor(Number(product.rating) || 0) ? 'fill-current' : 'fill-gray-600'}`} viewBox="0 0 20 20">
-                                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                                </svg>
-                              ))}
-                            </div>
-                            <span className="text-sm text-gray-300 font-medium">
-                              {(Number(product.rating) || 0).toFixed(1)}
-                            </span>
-                          </div>
-                        </div>
-                        
-                        <button className="btn-primary w-full py-3 text-sm font-semibold opacity-0 group-hover:opacity-100 transform translate-y-4 group-hover:translate-y-0 transition-all duration-300">
-                          Shop Now
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </Link>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* Testimonials Section */}
       <section className="relative py-24">

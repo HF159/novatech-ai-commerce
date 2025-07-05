@@ -552,6 +552,15 @@ const AdminOrders: React.FC = () => {
                       <span className="text-[var(--text-primary)] font-medium">{(selectedOrder as any).customerEmail}</span>
                     </div>
                     <div className="flex justify-between items-center p-3 glass rounded-xl">
+                      <span className="text-[var(--text-secondary)]">Payment Method:</span>
+                      <span className="text-[var(--text-primary)] font-medium flex items-center space-x-2">
+                        <svg className="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                        <span>Cash on Delivery</span>
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center p-3 glass rounded-xl">
                       <span className="text-[var(--text-secondary)]">Total Amount:</span>
                       <span className="text-[var(--accent-electric)] font-bold text-lg">{formatCurrency(selectedOrder.total)}</span>
                     </div>

@@ -52,6 +52,8 @@ export const logout = createAsyncThunk(
       await authService.logout();
       localStorage.removeItem('token');
     } catch (error: any) {
+      // Always clear local storage even if API call fails
+      localStorage.removeItem('token');
       return rejectWithValue(error.response?.data?.message || 'Logout failed');
     }
   }
@@ -117,6 +119,13 @@ const authSlice = createSlice({
         state.isAuthenticated = false;
       })
       .addCase(logout.fulfilled, (state) => {
+        state.user = null;
+        state.token = null;
+        state.isAuthenticated = false;
+        state.error = null;
+      })
+      .addCase(logout.rejected, (state) => {
+        // Clear state even if logout API call fails
         state.user = null;
         state.token = null;
         state.isAuthenticated = false;

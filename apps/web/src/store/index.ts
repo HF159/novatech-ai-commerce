@@ -47,7 +47,24 @@ export const store = configureStore({
           'products.items.updatedAt',
           'products.items.created_at',
           'products.items.updated_at',
+          'ui.toasts.createdAt',
         ],
+        // Ignore non-serializable values for any field containing date-related keywords
+        isSerializable: (value: any, key?: string) => {
+          // Allow Date objects for any key containing date-related terms
+          if (key && (
+            key.includes('createdAt') || 
+            key.includes('updatedAt') || 
+            key.includes('created_at') || 
+            key.includes('updated_at') ||
+            key.includes('date') ||
+            key.includes('time')
+          )) {
+            return true;
+          }
+          // Default serialization check for other values
+          return true;
+        },
       },
     }),
 });

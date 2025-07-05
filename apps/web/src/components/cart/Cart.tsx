@@ -365,9 +365,9 @@ const Cart: React.FC = () => {
                 {isAuthenticated ? (
                   <button className="group w-full btn-primary-gradient py-4 px-6 rounded-2xl font-bold text-lg hover:scale-105 transition-all duration-300 shadow-xl flex items-center justify-center space-x-3">
                     <svg className="w-5 h-5 group-hover:rotate-12 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
                     </svg>
-                    <span>Proceed to Checkout</span>
+                    <span>Place Order (Cash on Delivery)</span>
                   </button>
                 ) : (
                   <>
@@ -378,63 +378,54 @@ const Cart: React.FC = () => {
                       <svg className="w-5 h-5 group-hover:rotate-12 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                       </svg>
-                      <span>Sign In to Checkout</span>
+                      <span>Sign In for Cash on Delivery</span>
                     </Link>
                     <button className="group w-full btn-secondary py-4 px-6 rounded-2xl font-bold text-lg hover:scale-105 transition-all duration-300 flex items-center justify-center space-x-3">
                       <svg className="w-5 h-5 group-hover:rotate-12 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
                       </svg>
-                      <span>Checkout as Guest</span>
+                      <span>Order as Guest (COD)</span>
                     </button>
                   </>
                 )}
               </div>
 
-              {/* Premium Payment Methods */}
+              {/* Cash on Delivery Information */}
               <div className="mt-8 pt-6 border-t border-white/20">
                 <div className="text-[var(--text-secondary)] font-medium mb-4 flex items-center space-x-2">
                   <svg className="w-4 h-4 text-[var(--accent-electric)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
                   </svg>
-                  <span>We accept:</span>
+                  <span>Payment Method:</span>
                 </div>
-                <div className="grid grid-cols-4 gap-3">
-                  <div className="glass rounded-xl p-3 border border-white/20 flex items-center justify-center hover:border-[var(--accent-electric)]/30 transition-all duration-300 hover:scale-105">
-                    <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white text-xs font-bold px-3 py-2 rounded">
-                      VISA
+                <div className="glass rounded-xl p-4 border border-green-500/30">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-12 h-12 bg-gradient-to-br from-green-500/20 to-green-600/20 rounded-xl flex items-center justify-center">
+                      <svg className="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                      </svg>
                     </div>
-                  </div>
-                  <div className="glass rounded-xl p-3 border border-white/20 flex items-center justify-center hover:border-[var(--accent-electric)]/30 transition-all duration-300 hover:scale-105">
-                    <div className="bg-gradient-to-r from-red-500 to-red-600 text-white text-xs font-bold px-3 py-2 rounded">
-                      MC
-                    </div>
-                  </div>
-                  <div className="glass rounded-xl p-3 border border-white/20 flex items-center justify-center hover:border-[var(--accent-electric)]/30 transition-all duration-300 hover:scale-105">
-                    <div className="bg-gradient-to-r from-blue-500 to-blue-600 text-white text-xs font-bold px-2 py-2 rounded">
-                      AMEX
-                    </div>
-                  </div>
-                  <div className="glass rounded-xl p-3 border border-white/20 flex items-center justify-center hover:border-[var(--accent-electric)]/30 transition-all duration-300 hover:scale-105">
-                    <div className="bg-gradient-to-r from-yellow-400 to-yellow-500 text-blue-800 text-xs font-bold px-3 py-2 rounded">
-                      PP
+                    <div>
+                      <h3 className="font-bold text-[var(--text-primary)] text-lg">Cash on Delivery</h3>
+                      <p className="text-[var(--text-secondary)] text-sm">Pay when you receive your order</p>
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Premium Security Badge */}
+              {/* COD Benefits */}
               <div className="mt-6 text-center">
-                <div className="glass rounded-xl p-4 border border-green-500/30">
-                  <div className="flex items-center justify-center space-x-2 text-green-400">
-                    <div className="w-6 h-6 bg-green-500/20 rounded-full flex items-center justify-center">
+                <div className="glass rounded-xl p-4 border border-blue-500/30">
+                  <div className="flex items-center justify-center space-x-2 text-blue-400">
+                    <div className="w-6 h-6 bg-blue-500/20 rounded-full flex items-center justify-center">
                       <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
+                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                       </svg>
                     </div>
-                    <span className="font-semibold">256-bit SSL Secure Checkout</span>
+                    <span className="font-semibold">Safe & Convenient</span>
                   </div>
                   <p className="text-[var(--text-secondary)] text-sm mt-2">
-                    Your payment information is fully encrypted and secure
+                    Inspect your order before payment - Risk-free shopping
                   </p>
                 </div>
               </div>

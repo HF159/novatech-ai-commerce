@@ -79,14 +79,17 @@ const AdminCustomers: React.FC = () => {
     }));
   };
 
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount: number | undefined | null) => {
     return formatPrice(amount);
   };
 
   const getCustomerSegment = (customer: any) => {
-    if (customer.totalSpent > 1000) return { label: 'VIP', color: 'status-success' };
-    if (customer.totalSpent > 500) return { label: 'Premium', color: 'status-info' };
-    if (customer.orderCount > 0) return { label: 'Active', color: 'status-warning' };
+    const totalSpent = customer.totalSpent || 0;
+    const orderCount = customer.totalOrders || customer.orderCount || 0;
+    
+    if (totalSpent > 1000) return { label: 'VIP', color: 'status-success' };
+    if (totalSpent > 500) return { label: 'Premium', color: 'status-info' };
+    if (orderCount > 0) return { label: 'Active', color: 'status-warning' };
     return { label: 'New', color: 'bg-border-secondary text-text-muted' };
   };
 
@@ -262,12 +265,12 @@ const AdminCustomers: React.FC = () => {
               <div className="flex items-center space-x-4 mb-4">
                 <div className="w-12 h-12 bg-gradient-to-br from-accent-electric to-accent-purple rounded-full flex items-center justify-center">
                   <span className="text-white font-semibold text-lg">
-                    {customer.firstName.charAt(0)}{customer.lastName.charAt(0)}
+                    {customer.firstName?.charAt(0) || 'U'}{customer.lastName?.charAt(0) || 'U'}
                   </span>
                 </div>
                 <div className="flex-1">
                   <h3 className="font-semibold text-text-primary">
-                    {customer.firstName} {customer.lastName}
+                    {customer.firstName || 'Unknown'} {customer.lastName || 'User'}
                   </h3>
                   <p className="text-sm text-text-muted">{customer.email}</p>
                 </div>
@@ -284,7 +287,7 @@ const AdminCustomers: React.FC = () => {
                 
                 <div className="flex justify-between items-center">
                   <span className="text-sm text-text-muted">Orders:</span>
-                  <span className="text-sm font-medium text-text-primary">{customer.orderCount}</span>
+                  <span className="text-sm font-medium text-text-primary">{customer.totalOrders || customer.orderCount || 0}</span>
                 </div>
                 
                 <div className="flex justify-between items-center">

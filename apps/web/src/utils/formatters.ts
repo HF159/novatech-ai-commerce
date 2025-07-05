@@ -5,7 +5,10 @@
 /**
  * Format price with currency symbol
  */
-export const formatPrice = (price: number, currency = '$'): string => {
+export const formatPrice = (price: number | undefined | null, currency = '$'): string => {
+  if (price === undefined || price === null || isNaN(price)) {
+    return `${currency}0.00`;
+  }
   return `${currency}${price.toFixed(2)}`;
 };
 
@@ -62,7 +65,10 @@ export const getInitials = (name: string): string => {
 /**
  * Format number with thousand separators
  */
-export const formatNumber = (num: number): string => {
+export const formatNumber = (num: number | undefined | null): string => {
+  if (num === undefined || num === null || isNaN(num)) {
+    return '0';
+  }
   return num.toLocaleString();
 };
 

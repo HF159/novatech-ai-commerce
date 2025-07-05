@@ -9,9 +9,14 @@ const ToastContainer: React.FC = () => {
   useEffect(() => {
     toasts.forEach((toast) => {
       if (toast.duration && toast.duration > 0) {
+        // Calculate duration based on message length for better readability
+        const messageLength = (toast.title + (toast.message || '')).length;
+        const baseDuration = toast.duration;
+        const adjustedDuration = Math.max(baseDuration, Math.min(messageLength * 80, 15000)); // Min 80ms per char, max 15s
+        
         const timer = setTimeout(() => {
           dispatch(removeToast(toast.id));
-        }, toast.duration);
+        }, adjustedDuration);
 
         return () => clearTimeout(timer);
       }
@@ -21,16 +26,16 @@ const ToastContainer: React.FC = () => {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed top-4 right-4 z-50 space-y-2">
+    <div className="fixed top-6 right-4 left-4 sm:left-auto sm:right-6 z-50 space-y-3 max-w-lg sm:min-w-80">
       {toasts.map((toast) => (
         <div
           key={toast.id}
           className={`
-            max-w-sm w-full bg-white shadow-lg rounded-lg pointer-events-auto ring-1 ring-black ring-opacity-5 overflow-hidden
-            ${toast.type === 'success' ? 'border-l-4 border-green-500' : ''}
-            ${toast.type === 'error' ? 'border-l-4 border-red-500' : ''}
-            ${toast.type === 'warning' ? 'border-l-4 border-yellow-500' : ''}
-            ${toast.type === 'info' ? 'border-l-4 border-blue-500' : ''}
+            w-full glass backdrop-blur-xl shadow-xl rounded-xl pointer-events-auto border animate-fade-in-right
+            ${toast.type === 'success' ? 'border-l-4 border-green-500 bg-green-50/10' : ''}
+            ${toast.type === 'error' ? 'border-l-4 border-red-500 bg-red-50/10' : ''}
+            ${toast.type === 'warning' ? 'border-l-4 border-yellow-500 bg-yellow-50/10' : ''}
+            ${toast.type === 'info' ? 'border-l-4 border-blue-500 bg-blue-50/10' : ''}
           `}
         >
           <div className="p-4">
@@ -57,15 +62,15 @@ const ToastContainer: React.FC = () => {
                   </svg>
                 )}
               </div>
-              <div className="ml-3 w-0 flex-1 pt-0.5">
-                <p className="text-sm font-medium text-gray-900">{toast.title}</p>
+              <div className="ml-3 flex-1 pt-0.5 min-w-0">
+                <p className="text-base font-semibold text-[var(--text-primary)] break-words">{toast.title}</p>
                 {toast.message && (
-                  <p className="mt-1 text-sm text-gray-500">{toast.message}</p>
+                  <p className="mt-2 text-base text-[var(--text-secondary)] leading-relaxed break-words whitespace-pre-wrap">{toast.message}</p>
                 )}
               </div>
               <div className="ml-4 flex-shrink-0 flex">
                 <button
-                  className="bg-white rounded-md inline-flex text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                  className="rounded-md inline-flex text-[var(--text-secondary)] hover:text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--accent-electric)] transition-colors duration-200"
                   onClick={() => dispatch(removeToast(toast.id))}
                 >
                   <span className="sr-only">Close</span>

@@ -6,8 +6,7 @@ export interface CreateOrderRequest {
   items: CartItem[];
   shippingAddress: OrderAddress;
   billingAddress: OrderAddress;
-  paymentMethod: string;
-  paymentToken?: string;
+  paymentMethod?: string;
 }
 
 export interface OrderResponse {
@@ -31,7 +30,7 @@ class OrderService {
         })),
         shipping_address: this.transformAddressToLaravel(orderData.shippingAddress),
         billing_address: this.transformAddressToLaravel(orderData.billingAddress),
-        payment_method: orderData.paymentMethod,
+        payment_method: orderData.paymentMethod || 'cash_on_delivery',
       });
       
       return this.transformLaravelOrder(response.data.data || response.data.order || response.data);
@@ -123,8 +122,8 @@ class OrderService {
       shipping: parseFloat(laravelOrder.shipping || '0'),
       total: parseFloat(laravelOrder.total_amount || laravelOrder.total),
       status: laravelOrder.status,
-      paymentStatus: laravelOrder.payment_status || 'pending',
-      paymentMethod: laravelOrder.payment_method || 'credit_card',
+      paymentStatus: laravelOrder.payment_status || 'cash_on_delivery',
+      paymentMethod: laravelOrder.payment_method || 'cash_on_delivery',
       shippingAddress: this.transformLaravelAddress(laravelOrder.shipping_address),
       billingAddress: this.transformLaravelAddress(laravelOrder.billing_address || laravelOrder.shipping_address),
       trackingNumber: laravelOrder.tracking_number,
@@ -193,12 +192,14 @@ class OrderService {
     switch (status) {
       case 'pending':
         return 'text-yellow-600';
+      case 'cash_on_delivery':
+        return 'text-blue-600';
       case 'paid':
         return 'text-green-600';
       case 'failed':
         return 'text-red-600';
       case 'refunded':
-        return 'text-blue-600';
+        return 'text-gray-600';
       default:
         return 'text-gray-600';
     }

@@ -56,7 +56,7 @@ The application uses Redux Toolkit with the following slices:
 - Automatic token injection via axios interceptors
 - Token refresh handling for expired sessions with automatic retry logic
 - Base URL configurable via `VITE_API_BASE_URL` environment variable
-- Default API endpoint: `http://localhost:3000/api`
+- Default API endpoint: `http://localhost:8000/api`
 - 10-second timeout configured for all requests
 - Automatic redirect to login on refresh token failure
 
@@ -97,7 +97,7 @@ Domain-specific services in `src/services/`:
 - Run `npx tsc -b` to check TypeScript compilation without testing
 
 ### Environment Variables
-- `VITE_API_BASE_URL`: API base URL (defaults to `http://localhost:3000/api`)
+- `VITE_API_BASE_URL`: API base URL (defaults to `http://localhost:8000/api`)
 - Other environment variables should be prefixed with `VITE_` to be accessible in the client
 
 ### Important Notes

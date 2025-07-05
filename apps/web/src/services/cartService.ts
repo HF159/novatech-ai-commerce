@@ -83,6 +83,7 @@ class CartService {
       product: {
         id: laravelCartItem.product.id.toString(),
         name: laravelCartItem.product.name,
+        slug: laravelCartItem.product.slug || '',
         description: laravelCartItem.product.description || '',
         price: parseFloat(laravelCartItem.product.price),
         salePrice: laravelCartItem.product.sale_price ? parseFloat(laravelCartItem.product.sale_price) : undefined,
@@ -98,7 +99,6 @@ class CartService {
         sku: laravelCartItem.product.sku || '',
         createdAt: laravelCartItem.product.created_at,
         updatedAt: laravelCartItem.product.updated_at,
-        featured: laravelCartItem.product.featured || false,
         onSale: !!laravelCartItem.product.sale_price,
         discount: laravelCartItem.product.discount_percentage || 0,
         shippingInfo: {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { logout } from '../../store/slices/authSlice';
@@ -14,7 +14,33 @@ const Header: React.FC = () => {
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showMobileSearch, setShowMobileSearch] = useState(false);
+  const [showCategoriesMenu, setShowCategoriesMenu] = useState(false);
+  const categoriesRef = useRef<HTMLDivElement>(null);
 
+  // Check if user has admin role (flexible role name checking)
+  const isAdmin = useMemo(() => {
+    if (!user?.roles) return false;
+    
+    const adminRoleNames = ['admin', 'Admin', 'ADMIN', 'administrator', 'Administrator'];
+    const hasAdminRole = user.roles.some(role => 
+      adminRoleNames.includes(role.name) || 
+      role.permissions?.includes('*') ||
+      role.permissions?.includes('admin:*')
+    );
+    
+    // Debug admin role detection in development
+    if (import.meta.env.DEV) {
+      console.log('🔍 Admin Role Debug:', {
+        userRoles: user.roles,
+        hasAdminRole,
+        rolenames: user.roles.map(role => role.name),
+        permissions: user.roles.flatMap(role => role.permissions || []),
+        isAuthenticated
+      });
+    }
+    
+    return hasAdminRole;
+  }, [user, isAuthenticated]);
 
   const handleLogout = () => {
     dispatch(logout());
@@ -22,11 +48,39 @@ const Header: React.FC = () => {
     navigate('/');
   };
 
-  const cartItemsCount = cartItems.reduce((total, item) => total + item.quantity, 0);
-  const wishlistCount = wishlistItems.length;
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (categoriesRef.current && !categoriesRef.current.contains(event.target as Node)) {
+        setShowCategoriesMenu(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  const cartItemsCount = useMemo(() => 
+    cartItems.reduce((total, item) => total + item.quantity, 0), [cartItems]
+  );
+  const wishlistCount = useMemo(() => wishlistItems.length, [wishlistItems]);
 
   return (
-    <header className="glass-dark sticky top-0 z-50 border-b border-white/10">
+    <>
+      {/* Development Admin Debug Info */}
+      {import.meta.env.DEV && isAuthenticated && (
+        <div className="fixed bottom-4 left-4 z-50 bg-black/80 text-white text-xs p-2 rounded-lg border border-white/20">
+          <div>User: {user?.firstName} {user?.lastName || 'Unknown'}</div>
+          <div>Roles: {user?.roles?.map(r => r.name).join(', ') || 'None'}</div>
+          <div className={`font-bold ${isAdmin ? 'text-green-400' : 'text-red-400'}`}>
+            Admin Access: {isAdmin ? '✅ YES' : '❌ NO'}
+          </div>
+        </div>
+      )}
+      
+      <header className="glass-dark sticky top-0 z-50 border-b border-white/10">
       <div className="container mx-auto px-4 lg:px-6">
         {/* Compact Top Bar - Hidden on mobile */}
         <div className="hidden md:flex justify-between items-center py-1.5 text-xs text-[var(--text-secondary)]">
@@ -83,14 +137,24 @@ const Header: React.FC = () => {
                     >
                       Orders
                     </Link>
-                    {user?.roles.some(role => role.name === 'admin') && (
-                      <Link
-                        to="/admin"
-                        className="block px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--accent-electric)] hover:bg-white/5 transition-all duration-300"
-                        onClick={() => setShowUserMenu(false)}
-                      >
-                        Admin Panel
-                      </Link>
+                    {isAdmin && (
+                      <>
+                        <hr className="my-1 border-white/10" />
+                        <Link
+                          to="/admin"
+                          className="block px-3 py-2 text-sm font-semibold bg-gradient-to-r from-purple-500/20 to-blue-500/20 text-purple-300 hover:text-white border border-purple-500/30 hover:border-purple-400 rounded-lg mx-2 my-1 transition-all duration-300 hover:scale-[1.02]"
+                          onClick={() => setShowUserMenu(false)}
+                        >
+                          <div className="flex items-center space-x-2">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <span>🔧 Admin Panel</span>
+                            <span className="ml-auto text-xs bg-purple-500 text-white px-1.5 py-0.5 rounded-full">ADMIN</span>
+                          </div>
+                        </Link>
+                      </>
                     )}
                     <hr className="my-1 border-white/10" />
                     <button
@@ -163,6 +227,22 @@ const Header: React.FC = () => {
 
           {/* Action Buttons */}
           <div className="flex items-center space-x-1">
+            {/* Admin Panel Button - Prominent for Admin Users */}
+            {isAdmin && (
+              <Link
+                to="/admin"
+                className="relative p-2 glass rounded-xl bg-gradient-to-r from-purple-500/20 to-blue-500/20 text-purple-300 hover:text-white border border-purple-500/30 hover:border-purple-400 transition-all duration-300 hover:scale-105 group"
+                title="Admin Panel"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <div className="absolute -top-1 -right-1 bg-gradient-to-r from-purple-500 to-blue-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center font-bold text-[10px]">
+                  A
+                </div>
+              </Link>
+            )}
             {/* Wishlist */}
             <Link
               to="/wishlist"
@@ -210,55 +290,83 @@ const Header: React.FC = () => {
           </div>
         )}
 
-        {/* Desktop Tech Categories Navigation */}
+        {/* Desktop Navigation */}
         <nav className="hidden md:block py-2 border-t border-white/10">
           <div className="flex items-center justify-center space-x-6">
-            <Link
-              to="/products?category=Laptops"
-              className="group flex items-center space-x-1 px-3 py-1.5 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] text-sm font-medium transition-all duration-300"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-              </svg>
-              <span>Laptops</span>
-            </Link>
-            <Link
-              to="/products?category=Smartphones"
-              className="group flex items-center space-x-1 px-3 py-1.5 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] text-sm font-medium transition-all duration-300"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-              </svg>
-              <span>Smartphones</span>
-            </Link>
-            <Link
-              to="/products?category=Gaming"
-              className="group flex items-center space-x-1 px-3 py-1.5 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] text-sm font-medium transition-all duration-300"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h1.01M15 10h1.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span>Gaming</span>
-            </Link>
-            <Link
-              to="/products?category=Audio"
-              className="group flex items-center space-x-1 px-3 py-1.5 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] text-sm font-medium transition-all duration-300"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-              </svg>
-              <span>Audio</span>
-            </Link>
-            <Link
-              to="/products?category=Accessories"
-              className="group flex items-center space-x-1 px-3 py-1.5 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] text-sm font-medium transition-all duration-300"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v14a2 2 0 01-2 2h-4zM7 21h10a2 2 0 002-2v-9a2 2 0 00-2-2H9a2 2 0 00-2 2v9a2 2 0 002 2z" />
-              </svg>
-              <span>Accessories</span>
-            </Link>
+            {/* Categories Dropdown */}
+            <div className="relative" ref={categoriesRef}>
+              <button
+                onClick={() => setShowCategoriesMenu(!showCategoriesMenu)}
+                className="group flex items-center space-x-1 px-3 py-1.5 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] text-sm font-medium transition-all duration-300"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+                <span>Categories</span>
+                <svg className={`w-3 h-3 transition-transform duration-200 ${showCategoriesMenu ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              
+              {/* Categories Dropdown Menu */}
+              {showCategoriesMenu && (
+                <div className="absolute top-full left-0 mt-2 w-48 bg-[var(--bg-secondary)] border border-white/30 rounded-xl py-2 z-50 animate-fade-in-up backdrop-blur-xl shadow-2xl">
+                  <Link
+                    to="/products?category=Laptops"
+                    className="flex items-center space-x-3 px-4 py-2 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] hover:bg-white/5 transition-all duration-300"
+                    onClick={() => setShowCategoriesMenu(false)}
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                    <span>Laptops</span>
+                  </Link>
+                  <Link
+                    to="/products?category=Smartphones"
+                    className="flex items-center space-x-3 px-4 py-2 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] hover:bg-white/5 transition-all duration-300"
+                    onClick={() => setShowCategoriesMenu(false)}
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                    <span>Smartphones</span>
+                  </Link>
+                  <Link
+                    to="/products?category=Gaming"
+                    className="flex items-center space-x-3 px-4 py-2 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] hover:bg-white/5 transition-all duration-300"
+                    onClick={() => setShowCategoriesMenu(false)}
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h1.01M15 10h1.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>Gaming</span>
+                  </Link>
+                  <Link
+                    to="/products?category=Audio"
+                    className="flex items-center space-x-3 px-4 py-2 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] hover:bg-white/5 transition-all duration-300"
+                    onClick={() => setShowCategoriesMenu(false)}
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                    <span>Audio</span>
+                  </Link>
+                  <Link
+                    to="/products?category=Accessories"
+                    className="flex items-center space-x-3 px-4 py-2 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] hover:bg-white/5 transition-all duration-300"
+                    onClick={() => setShowCategoriesMenu(false)}
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v14a2 2 0 01-2 2h-4zM7 21h10a2 2 0 002-2v-9a2 2 0 00-2-2H9a2 2 0 00-2 2v9a2 2 0 002 2z" />
+                    </svg>
+                    <span>Accessories</span>
+                  </Link>
+                </div>
+              )}
+            </div>
+            
             <span className="text-white/20">•</span>
+            
             <Link
               to="/deals"
               className="group flex items-center space-x-1 px-3 py-1.5 bg-gradient-to-r from-red-500/20 to-pink-500/20 text-red-400 hover:text-red-300 text-sm font-medium transition-all duration-300 rounded-lg border border-red-500/30"
@@ -326,17 +434,20 @@ const Header: React.FC = () => {
                       </svg>
                       <span className="text-sm font-medium">Orders</span>
                     </Link>
-                    {user?.roles.some(role => role.name === 'admin') && (
+                    {isAdmin && (
                       <Link
                         to="/admin"
-                        className="flex items-center space-x-3 px-3 py-2 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] hover:bg-white/5 rounded-lg transition-all duration-300"
+                        className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-purple-500/20 to-blue-500/20 text-purple-300 hover:text-white border border-purple-500/30 hover:border-purple-400 rounded-lg mx-2 my-2 transition-all duration-300 hover:scale-[1.02]"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        <span className="text-sm font-medium">Admin Panel</span>
+                        <div className="flex items-center space-x-3">
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                          </svg>
+                          <span className="text-sm font-semibold">🔧 Admin Panel</span>
+                        </div>
+                        <span className="text-xs bg-purple-500 text-white px-2 py-1 rounded-full font-bold">ADMIN</span>
                       </Link>
                     )}
                     <button
@@ -397,6 +508,7 @@ const Header: React.FC = () => {
         )}
       </div>
     </header>
+    </>
   );
 };
 

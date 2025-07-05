@@ -9,9 +9,48 @@ class AuthService {
         password: credentials.password,
       });
       
-      // Laravel returns the response structure from AuthController
+      // Transform Laravel user data to match React User interface
+      const laravelUser = response.data.user;
+      const transformedUser = {
+        id: laravelUser.id.toString(),
+        email: laravelUser.email,
+        username: laravelUser.email, // Laravel doesn't have username, use email
+        firstName: laravelUser.name?.split(' ')[0] || 'User',
+        lastName: laravelUser.name?.split(' ').slice(1).join(' ') || '',
+        phone: laravelUser.phone || '',
+        roles: [{ 
+          id: '1', 
+          name: laravelUser.role, 
+          permissions: laravelUser.role === 'admin' ? ['*'] : ['read:products', 'write:orders'] 
+        }],
+        permissions: laravelUser.role === 'admin' ? ['*'] : ['read:products', 'write:orders'],
+        isActive: true,
+        isVerified: !!laravelUser.email_verified_at,
+        membershipLevel: 'bronze' as const,
+        addresses: [],
+        preferences: {
+          theme: 'light' as const,
+          language: 'en',
+          currency: 'USD',
+          notifications: {
+            email: true,
+            sms: false,
+            push: true,
+            marketing: false,
+          },
+          privacy: {
+            profileVisibility: 'public' as const,
+            showOnlineStatus: true,
+            allowDirectMessages: true,
+          },
+        },
+        createdAt: new Date(laravelUser.created_at),
+        updatedAt: new Date(laravelUser.updated_at),
+        twoFactorEnabled: false,
+      };
+
       return {
-        user: response.data.user,
+        user: transformedUser,
         token: response.data.token,
         refreshToken: '', // Laravel Sanctum doesn't use refresh tokens by default
         expiresIn: 3600, // Default expiration
@@ -37,8 +76,48 @@ class AuthService {
         phone: userData.phone || '',
       });
       
+      // Transform Laravel user data to match React User interface
+      const laravelUser = response.data.user;
+      const transformedUser = {
+        id: laravelUser.id.toString(),
+        email: laravelUser.email,
+        username: laravelUser.email, // Laravel doesn't have username, use email
+        firstName: laravelUser.name?.split(' ')[0] || 'User',
+        lastName: laravelUser.name?.split(' ').slice(1).join(' ') || '',
+        phone: laravelUser.phone || '',
+        roles: [{ 
+          id: '1', 
+          name: laravelUser.role, 
+          permissions: laravelUser.role === 'admin' ? ['*'] : ['read:products', 'write:orders'] 
+        }],
+        permissions: laravelUser.role === 'admin' ? ['*'] : ['read:products', 'write:orders'],
+        isActive: true,
+        isVerified: !!laravelUser.email_verified_at,
+        membershipLevel: 'bronze' as const,
+        addresses: [],
+        preferences: {
+          theme: 'light' as const,
+          language: 'en',
+          currency: 'USD',
+          notifications: {
+            email: true,
+            sms: false,
+            push: true,
+            marketing: false,
+          },
+          privacy: {
+            profileVisibility: 'public' as const,
+            showOnlineStatus: true,
+            allowDirectMessages: true,
+          },
+        },
+        createdAt: new Date(laravelUser.created_at),
+        updatedAt: new Date(laravelUser.updated_at),
+        twoFactorEnabled: false,
+      };
+
       return {
-        user: response.data.user,
+        user: transformedUser,
         token: response.data.token,
         refreshToken: '',
         expiresIn: 3600,
@@ -73,8 +152,8 @@ class AuthService {
         id: laravelUser.id.toString(),
         email: laravelUser.email,
         username: laravelUser.email, // Laravel doesn't have username, use email
-        firstName: laravelUser.name.split(' ')[0] || '',
-        lastName: laravelUser.name.split(' ').slice(1).join(' ') || '',
+        firstName: laravelUser.name?.split(' ')[0] || 'User',
+        lastName: laravelUser.name?.split(' ').slice(1).join(' ') || '',
         phone: laravelUser.phone || '',
         roles: [{ 
           id: '1', 
@@ -102,8 +181,8 @@ class AuthService {
             allowDirectMessages: true,
           },
         },
-        createdAt: laravelUser.created_at,
-        updatedAt: laravelUser.updated_at,
+        createdAt: new Date(laravelUser.created_at),
+        updatedAt: new Date(laravelUser.updated_at),
         twoFactorEnabled: false,
       };
     } catch (error: unknown) {

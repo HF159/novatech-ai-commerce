@@ -1,27 +1,20 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
-import type { Product, ProductResponse, ProductSearchParams, Category } from '../../types';
+import type { Product, ProductResponse, ProductSearchParams, Category, ProductFilter } from '../../types';
 import { productService } from '../../services/productService';
 
 interface ProductsState {
   products: Product[];
-  featuredProducts: Product[];
   categories: Category[];
   currentProduct: Product | null;
   searchResults: ProductResponse | null;
   isLoading: boolean;
   error: string | null;
-  filters: {
-    category?: string;
-    priceRange?: [number, number];
-    rating?: number;
-    sortBy?: string;
-  };
+  filters: ProductFilter;
 }
 
 const initialState: ProductsState = {
   products: [],
-  featuredProducts: [],
   categories: [],
   currentProduct: null,
   searchResults: null,
@@ -54,17 +47,6 @@ export const fetchProductById = createAsyncThunk(
   }
 );
 
-export const fetchFeaturedProducts = createAsyncThunk(
-  'products/fetchFeaturedProducts',
-  async (_, { rejectWithValue }) => {
-    try {
-      const products = await productService.getFeaturedProducts();
-      return products;
-    } catch (error: any) {
-      return rejectWithValue(error.message || 'Failed to fetch featured products');
-    }
-  }
-);
 
 export const fetchCategories = createAsyncThunk(
   'products/fetchCategories',
@@ -100,7 +82,7 @@ const productsSlice = createSlice({
     setCurrentProduct: (state, action: PayloadAction<Product | null>) => {
       state.currentProduct = action.payload;
     },
-    updateFilters: (state, action: PayloadAction<Partial<ProductsState['filters']>>) => {
+    updateFilters: (state, action: PayloadAction<Partial<ProductFilter>>) => {
       state.filters = { ...state.filters, ...action.payload };
     },
     clearFilters: (state) => {
@@ -136,9 +118,6 @@ const productsSlice = createSlice({
       .addCase(fetchProductById.rejected, (state, action) => {
         state.isLoading = false;
         state.error = action.payload as string;
-      })
-      .addCase(fetchFeaturedProducts.fulfilled, (state, action) => {
-        state.featuredProducts = action.payload;
       })
       .addCase(fetchCategories.fulfilled, (state, action) => {
         state.categories = action.payload;

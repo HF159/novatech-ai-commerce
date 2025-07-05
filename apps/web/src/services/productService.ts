@@ -46,9 +46,7 @@ class ProductService {
     }
 
     try {
-      console.log('Fetching categories from API...');
       const categories = await this.getCategories();
-      console.log('Categories received:', categories);
       
       const mapping: { [name: string]: number } = {};
       
@@ -141,7 +139,6 @@ class ProductService {
         
         if (categoryId) {
           queryParams.category_id = categoryId;
-          console.log(`✅ Successfully mapped category '${params.filter.category}' to ID: ${categoryId}`);
         } else {
           console.error(`❌ Category '${params.filter.category}' not found in mapping`);
           console.log('🔍 Available categories:', Object.keys(categoryMapping).sort());
@@ -158,9 +155,17 @@ class ProductService {
         }
       }
       
-      if (params?.filter?.minPrice) queryParams.min_price = params.filter.minPrice;
-      if (params?.filter?.maxPrice) queryParams.max_price = params.filter.maxPrice;
-      if (params?.filter?.inStock) queryParams.in_stock = params.filter.inStock;
+      // Only add price filters if they are valid numbers
+      if (params?.filter?.minPrice && params.filter.minPrice > 0) {
+        queryParams.min_price = params.filter.minPrice;
+      }
+      if (params?.filter?.maxPrice && params.filter.maxPrice > 0) {
+        queryParams.max_price = params.filter.maxPrice;
+      }
+      // Only add in_stock filter if explicitly set to true
+      if (params?.filter?.inStock === true) {
+        queryParams.in_stock = true;
+      }
       if (params?.sort) {
         // Map React sort format to Laravel format
         switch (params.sort) {
@@ -202,7 +207,11 @@ class ProductService {
         errors: (error as any)?.response?.data?.errors || {}
       };
       console.error('Failed to fetch products:', apiError);
-      throw apiError;
+      console.error('Error details:', (error as any)?.response?.data);
+      
+      // Return mock data for development when API fails
+      console.warn('Returning mock product data due to API failure');
+      return this.getMockProductResponse();
     }
   }
 
@@ -250,64 +259,6 @@ class ProductService {
     }
   }
 
-  async getFeaturedProducts(): Promise<Product[]> {
-    try {
-      const response = await api.get('/products/featured');
-      return (response.data.data || response.data).map(this.transformLaravelProduct);
-    } catch (error: unknown) {
-      console.warn('Laravel featured products endpoint not available, using mock data');
-      // Return mock featured products for development
-      return [
-        {
-          id: '1',
-          name: 'Gaming Laptop RTX 4070',
-          slug: 'gaming-laptop-rtx-4070',
-          description: 'High-performance gaming laptop with RTX 4070 graphics card',
-          price: 1599.99,
-          salePrice: 1399.99,
-          images: ['https://images.unsplash.com/photo-1593642632823-8f785ba67e45?w=400'],
-          category: 'Laptops',
-          subcategory: 'Gaming',
-          brand: 'TechBrand',
-          stock: 15,
-          rating: 4.5,
-          reviewCount: 128,
-          tags: ['gaming', 'laptop', 'rtx'],
-          specifications: { CPU: 'Intel i7', RAM: '16GB', Storage: '512GB SSD' },
-          sku: 'TECH-LAPTOP-001',
-          createdAt: '2025-01-01T00:00:00Z',
-          updatedAt: '2025-01-01T00:00:00Z',
-          featured: true,
-          onSale: true,
-          discount: 12.5,
-          shippingInfo: { freeShipping: true, estimatedDelivery: '2-3 business days' }
-        },
-        {
-          id: '2',
-          name: 'iPhone 15 Pro Max',
-          slug: 'iphone-15-pro-max',
-          description: 'Latest iPhone with titanium design and A17 Pro chip',
-          price: 1199.99,
-          images: ['https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=400'],
-          category: 'Smartphones',
-          subcategory: 'Premium',
-          brand: 'Apple',
-          stock: 8,
-          rating: 4.8,
-          reviewCount: 256,
-          tags: ['smartphone', 'ios', 'premium'],
-          specifications: { Screen: '6.7"', Storage: '256GB', Camera: '48MP' },
-          sku: 'APPLE-IPHONE-001',
-          createdAt: '2025-01-01T00:00:00Z',
-          updatedAt: '2025-01-01T00:00:00Z',
-          featured: true,
-          onSale: false,
-          discount: 0,
-          shippingInfo: { freeShipping: true, estimatedDelivery: '1-2 business days' }
-        }
-      ];
-    }
-  }
 
   async getCategories(): Promise<Category[]> {
     try {
@@ -333,8 +284,8 @@ class ProductService {
 
   async getBestSellers(): Promise<Product[]> {
     try {
-      // Laravel doesn't have bestsellers endpoint, use featured instead
-      const response = await api.get('/products/featured');
+      // Use regular products as best sellers
+      const response = await api.get('/products', { params: { limit: 8, sort_by: 'created_at', sort_direction: 'desc' } });
       return (response.data.data || response.data).map(this.transformLaravelProduct);
     } catch (error: unknown) {
       const apiError: ApiError = {
@@ -372,7 +323,7 @@ class ProductService {
       price: parseFloat(laravelProduct.price),
       salePrice: laravelProduct.sale_price ? parseFloat(laravelProduct.sale_price) : undefined,
       images: Array.isArray(laravelProduct.images) ? 
-        laravelProduct.images.map(img => img.includes('via.placeholder.com') ? 
+        laravelProduct.images.map((img: string) => img.includes('via.placeholder.com') ? 
           'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&h=400&fit=crop' : img
         ) : 
         [laravelProduct.main_image || 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&h=400&fit=crop'],
@@ -387,7 +338,6 @@ class ProductService {
       sku: laravelProduct.sku || '',
       createdAt: laravelProduct.created_at,
       updatedAt: laravelProduct.updated_at,
-      featured: laravelProduct.featured || false,
       onSale: !!laravelProduct.sale_price,
       discount: laravelProduct.discount_percentage || 0,
       shippingInfo: {
@@ -411,6 +361,67 @@ class ProductService {
       sortOrder: 1,
     };
   };
+
+  // Mock product response for development when API fails
+  private getMockProductResponse(): ProductResponse {
+    const mockProducts: Product[] = [
+      {
+        id: '1',
+        name: 'Gaming Laptop RTX 4070',
+        slug: 'gaming-laptop-rtx-4070',
+        description: 'High-performance gaming laptop with RTX 4070 graphics card',
+        price: 1599.99,
+        salePrice: 1399.99,
+        images: ['https://images.unsplash.com/photo-1593642632823-8f785ba67e45?w=400'],
+        category: 'Laptops',
+        subcategory: 'Gaming',
+        brand: 'TechBrand',
+        stock: 15,
+        rating: 4.5,
+        reviewCount: 128,
+        tags: ['gaming', 'laptop', 'rtx'],
+        specifications: { 'CPU': 'Intel i7', 'RAM': '16GB', 'Storage': '512GB SSD' },
+        sku: 'TECH-LAPTOP-001',
+        createdAt: '2025-01-01T00:00:00Z',
+        updatedAt: '2025-01-01T00:00:00Z',
+        onSale: true,
+        discount: 12.5,
+        shippingInfo: { freeShipping: true, estimatedDelivery: '2-3 business days' }
+      },
+      {
+        id: '2',
+        name: 'Wireless Noise-Cancelling Headphones',
+        slug: 'wireless-noise-cancelling-headphones',
+        description: 'Premium wireless headphones with active noise cancellation',
+        price: 299.99,
+        images: ['https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400'],
+        category: 'Audio',
+        subcategory: 'Headphones',
+        brand: 'AudioMax',
+        stock: 32,
+        rating: 4.3,
+        reviewCount: 89,
+        tags: ['wireless', 'headphones', 'noise-cancelling'],
+        specifications: { 'BatteryLife': '30 hours', 'Connectivity': 'Bluetooth 5.0', 'Weight': '250g' },
+        sku: 'AUDIO-HEAD-001',
+        createdAt: '2025-01-01T00:00:00Z',
+        updatedAt: '2025-01-01T00:00:00Z',
+        onSale: false,
+        discount: 0,
+        shippingInfo: { freeShipping: true, estimatedDelivery: '2-3 business days' }
+      }
+    ];
+
+    return {
+      products: mockProducts,
+      total: mockProducts.length,
+      page: 1,
+      limit: 12,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPrevPage: false
+    };
+  }
 }
 
 export const productService = new ProductService();

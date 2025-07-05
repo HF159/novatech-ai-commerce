@@ -32,7 +32,7 @@ export interface Order {
   shipping: number;
   total: number;
   status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
-  paymentStatus: 'pending' | 'paid' | 'failed' | 'refunded';
+  paymentStatus: 'pending' | 'cash_on_delivery' | 'paid' | 'failed' | 'refunded';
   paymentMethod: string;
   shippingAddress: OrderAddress;
   billingAddress: OrderAddress;
