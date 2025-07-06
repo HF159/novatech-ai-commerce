@@ -29,6 +29,9 @@ import StockNotifications from './components/shared/StockNotifications';
 import ScrollToTop from './components/shared/ScrollToTop';
 import ProtectedRoute from './components/shared/ProtectedRoute';
 
+// Chat Widget
+import ChatWidget from './components/chat/ChatWidget';
+
 function AppContent() {
   const dispatch = useAppDispatch();
   const { isAuthenticated, token } = useAppSelector((state) => state.auth);
@@ -117,6 +120,9 @@ function AppContent() {
             maxNotifications={3}
           />
         )}
+
+        {/* AI Chat Widget */}
+        <ChatWidget />
       </div>
     </Router>
   );
