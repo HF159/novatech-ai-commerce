@@ -21,7 +21,7 @@ const ChatInput = memo(({
 
   const handleSend = useCallback(async () => {
     const content = message.trim();
-    if (!content || disabled || isSending || !isAuthenticated) return;
+    if (!content || disabled || isSending) return;
 
     setIsSending(true);
     
@@ -55,12 +55,12 @@ const ChatInput = memo(({
     textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`;
   }, []);
 
-  const isDisabled = disabled || isSending || isConnecting || !isAuthenticated;
-  const showSendButton = message.trim().length > 0 && !isDisabled && isAuthenticated;
+  const isDisabled = disabled || isSending || isConnecting;
+  const showSendButton = message.trim().length > 0 && !isDisabled;
 
   return (
     <div className="border-t border-[var(--border-primary)] bg-gradient-to-t from-[var(--bg-card)] to-[var(--bg-card)]/95 backdrop-blur-sm p-5">
-      {/* Login prompt when not authenticated */}
+      {/* Login prompt when not authenticated - optional for enhanced experience */}
       {!isAuthenticated && (
         <div className="mb-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/60 rounded-xl p-4 shadow-sm">
           <div className="flex items-center justify-between">
@@ -70,7 +70,7 @@ const ChatInput = memo(({
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
               </div>
-              <span className="text-sm text-blue-700 font-semibold">Sign in to start chatting</span>
+              <span className="text-sm text-blue-700 font-semibold">Sign in for personalized experience</span>
             </div>
             <button
               onClick={() => window.location.href = '/login'}
@@ -82,74 +82,81 @@ const ChatInput = memo(({
         </div>
       )}
 
-      <div className="flex items-end space-x-3">
-        {/* Message input */}
-        <div className="flex-1 relative">
-          <textarea
-            ref={inputRef}
-            value={message}
-            onChange={handleInputChange}
-            onKeyDown={handleKeyDown}
-            placeholder={!isAuthenticated ? 'Sign in to start chatting...' : placeholder}
-            disabled={isDisabled}
-            rows={1}
+      <form 
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (message.trim()) {
+            handleSend();
+          }
+        }}
+      >
+        <div className="flex items-end space-x-3">
+          {/* Message input */}
+          <div className="flex-1 relative">
+            <textarea
+              ref={inputRef}
+              value={message}
+              onChange={handleInputChange}
+              onKeyDown={handleKeyDown}
+              placeholder={placeholder}
+              disabled={isDisabled}
+              rows={1}
+              className={`
+                w-full resize-none rounded-xl border-2 border-[var(--border-primary)]
+                bg-[var(--bg-glass)] text-[var(--text-primary)] text-sm
+                px-4 py-3 pr-14
+                focus:outline-none focus:border-[var(--accent-electric)] focus:ring-2 focus:ring-[var(--accent-electric)]/20
+                placeholder-[var(--text-muted)]
+                transition-all duration-300 ease-out
+                ${isDisabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-[var(--accent-electric)]/50'}
+                scrollbar-thin scrollbar-thumb-[var(--border-primary)] scrollbar-track-transparent
+                shadow-sm hover:shadow-md focus:shadow-lg
+              `}
+              style={{
+                maxHeight: '120px',
+                minHeight: '48px',
+              }}
+            />
+
+            {/* Character count (optional) */}
+            {message.length > 0 && (
+              <div className="absolute bottom-1 right-1 text-xs text-[var(--text-muted)] bg-[var(--bg-card)] px-1 rounded">
+                {message.length}
+              </div>
+            )}
+          </div>
+
+          {/* Send button */}
+          <button
+            type="submit"
+            disabled={!showSendButton}
             className={`
-              w-full resize-none rounded-xl border-2 border-[var(--border-primary)]
-              bg-[var(--bg-glass)] text-[var(--text-primary)] text-sm
-              px-4 py-3 pr-14
-              focus:outline-none focus:border-[var(--accent-electric)] focus:ring-2 focus:ring-[var(--accent-electric)]/20
-              placeholder-[var(--text-muted)]
-              transition-all duration-300 ease-out
-              ${isDisabled ? 'opacity-50 cursor-not-allowed' : 'hover:border-[var(--accent-electric)]/50'}
-              scrollbar-thin scrollbar-thumb-[var(--border-primary)] scrollbar-track-transparent
-              shadow-sm hover:shadow-md focus:shadow-lg
+              p-3.5 rounded-xl transition-all duration-300 ease-out flex-shrink-0 relative overflow-hidden
+              ${showSendButton
+                ? 'bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] hover:from-[var(--accent-electric)]/90 hover:to-[var(--accent-purple)]/90 text-white shadow-lg hover:shadow-xl transform hover:scale-105 active:scale-95'
+                : 'bg-[var(--bg-glass)] border-2 border-[var(--border-primary)] text-[var(--text-muted)] cursor-not-allowed opacity-60'
+              }
             `}
-            style={{
-              maxHeight: '120px',
-              minHeight: '48px',
-            }}
-          />
-
-          {/* Character count (optional) */}
-          {message.length > 0 && (
-            <div className="absolute bottom-1 right-1 text-xs text-[var(--text-muted)] bg-[var(--bg-card)] px-1 rounded">
-              {message.length}
-            </div>
-          )}
+            aria-label="Send message"
+          >
+            {isSending ? (
+              // Loading spinner
+              <svg className="w-5 h-5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            ) : (
+              // Send icon
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+              </svg>
+            )}
+          </button>
         </div>
-
-        {/* Send button */}
-        <button
-          onClick={handleSend}
-          disabled={!showSendButton}
-          className={`
-            p-3.5 rounded-xl transition-all duration-300 ease-out flex-shrink-0 relative overflow-hidden
-            ${showSendButton
-              ? 'bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] hover:from-[var(--accent-electric)]/90 hover:to-[var(--accent-purple)]/90 text-white shadow-lg hover:shadow-xl transform hover:scale-105 active:scale-95'
-              : 'bg-[var(--bg-glass)] border-2 border-[var(--border-primary)] text-[var(--text-muted)] cursor-not-allowed opacity-60'
-            }
-          `}
-          aria-label="Send message"
-        >
-          {isSending ? (
-            // Loading spinner
-            <svg className="w-5 h-5 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-          ) : (
-            // Send icon
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-            </svg>
-          )}
-        </button>
-      </div>
+      </form>
 
       {/* Help text */}
       <div className="mt-2 text-xs text-[var(--text-muted)] text-center">
-        {!isAuthenticated ? (
-          'Sign in to access AI shopping assistance'
-        ) : isDisabled ? (
+        {isDisabled ? (
           isConnecting ? (
             'Connecting to AI assistant...'
           ) : (

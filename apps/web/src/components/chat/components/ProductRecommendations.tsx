@@ -21,7 +21,7 @@ const ProductRecommendations = memo(({ products }: ProductRecommendationsProps) 
         description: product.reason || `${product.name} - AI recommended`,
         price: product.price,
         originalPrice: product.price,
-        images: [product.image_url],
+        images: [product.image_url || product.image || '/placeholder-image.jpg'],
         category: product.category || 'Electronics',
         brand: 'Brand', // Default brand
         stock: product.in_stock === false ? 0 : 10, // Default stock
@@ -49,7 +49,7 @@ const ProductRecommendations = memo(({ products }: ProductRecommendationsProps) 
         description: product.reason || `${product.name} - AI recommended`,
         price: product.price,
         originalPrice: product.price,
-        images: [product.image_url],
+        images: [product.image_url || product.image || '/placeholder-image.jpg'],
         category: product.category || 'Electronics',
         brand: 'Brand', // Default brand
         stock: product.in_stock === false ? 0 : 10, // Default stock
@@ -130,7 +130,7 @@ const ProductRecommendations = memo(({ products }: ProductRecommendationsProps) 
             {/* Product image */}
             <div className="relative mb-3">
               <img
-                src={product.image_url}
+                src={product.image_url || product.image || '/placeholder-image.jpg'}
                 alt={product.name}
                 className="w-full h-32 object-cover rounded-lg bg-gray-100"
                 onError={(e) => {

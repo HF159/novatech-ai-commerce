@@ -31,7 +31,7 @@ const ChatWidget = () => {
     disconnect,
     clearError: clearWebSocketError,
   } = useWebSocket({
-    autoConnect: chatState.settings.autoConnect,
+    autoConnect: isAuthenticated && chatState.settings.autoConnect, // Only auto-connect when logged in
     onMessage: useCallback((message: any) => {
       dispatch(addMessage(message));
     }, [dispatch]),
@@ -52,13 +52,13 @@ const ChatWidget = () => {
   const handleToggleChat = useCallback(() => {
     dispatch(toggleChat());
     
-    // Auto-connect when opening chat if not connected
-    if (!chatState.isOpen && !isConnected && !isConnecting) {
+    // Auto-connect when opening chat if not connected AND user is logged in
+    if (!chatState.isOpen && !isConnected && !isConnecting && isAuthenticated) {
       connect().catch(() => {
         // Error already handled by onError callback
       });
     }
-  }, [dispatch, chatState.isOpen, isConnected, isConnecting, connect]);
+  }, [dispatch, chatState.isOpen, isConnected, isConnecting, connect, isAuthenticated]);
 
   // Handle closing chat
   const handleCloseChat = useCallback(() => {
@@ -69,12 +69,21 @@ const ChatWidget = () => {
   const handleSendMessage = useCallback((content: string) => {
     if (!content.trim()) return false;
     
+    // Add user message to Redux store immediately
+    const userMessage = {
+      type: 'user_message' as const,
+      content: content.trim(),
+      user_id: user?.id?.toString() || `guest_${Date.now()}`,
+      timestamp: new Date().toISOString()
+    };
+    dispatch(addMessage(userMessage));
+    
     const success = sendMessage(content);
     if (!success) {
       dispatch(setChatError('Failed to send message. Please check your connection.'));
     }
     return success;
-  }, [sendMessage, dispatch]);
+  }, [sendMessage, dispatch, user?.id]);
 
   // Handle reconnection
   const handleReconnect = useCallback(async () => {

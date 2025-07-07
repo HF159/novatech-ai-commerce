@@ -133,6 +133,24 @@ const chatSlice = createSlice({
     // Message management
     addMessage: (state, action: PayloadAction<WebSocketMessage>) => {
       const message = action.payload;
+      
+      // Filter out error messages and technical messages from user view
+      const errorKeywords = ['Invalid message format', 'Authentication failed', 'technical difficulties', 'error', 'failed'];
+      const isErrorMessage = message.content && errorKeywords.some(keyword => 
+        message.content!.toLowerCase().includes(keyword.toLowerCase())
+      );
+      
+      if (isErrorMessage) {
+        console.warn('Hiding error message from user:', message.content);
+        return;
+      }
+      
+      // Don't add messages without content (except for system messages with recommendations)
+      if (!message.content && !message.recommendations?.length && message.type !== 'system') {
+        console.warn('Skipping empty message:', message);
+        return;
+      }
+      
       const chatMessage: ChatMessage = {
         ...message,
         id: `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,

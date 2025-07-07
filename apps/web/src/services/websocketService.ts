@@ -1,5 +1,5 @@
 export interface WebSocketMessage {
-  type: 'user_message' | 'ai_response' | 'system' | 'error' | 'typing_start' | 'typing_stop';
+  type: 'chat' | 'user_message' | 'ai_response' | 'system' | 'error' | 'typing_start' | 'typing_stop';
   content?: string;
   user_id?: string;
   timestamp: string;
@@ -9,13 +9,26 @@ export interface WebSocketMessage {
   error_code?: string;
   message?: string;
   can_retry?: boolean;
+  metadata?: {
+    session_id?: string;
+    context?: string;
+    intent?: string;
+    confidence?: number;
+  };
+  ai_metadata?: {
+    intent?: string;
+    confidence?: number;
+    function_calls?: string[];
+  };
 }
 
 export interface ProductRecommendation {
   product_id: string;
   name: string;
   price: number;
-  image_url: string;
+  image?: string;
+  image_url?: string;
+  url?: string;
   category?: string;
   slug?: string;
   in_stock?: boolean;
@@ -32,7 +45,7 @@ export interface WebSocketConfig {
 }
 
 const DEFAULT_CONFIG: WebSocketConfig = {
-  url: 'ws://localhost:3001/ws/chat/test',
+  url: import.meta.env.VITE_WEBSOCKET_URL || 'ws://localhost:3001/ws/chat',
   reconnectAttempts: 5,
   reconnectDelay: 2000,
   heartbeatInterval: 30000,
@@ -66,7 +79,15 @@ export class WebSocketService {
       this.shouldReconnect = true;
 
       try {
+        // Backend now handles both JWT and Sanctum tokens automatically!
         const wsUrl = `${this.config.url}?user_id=${userId}${token ? `&token=${token}` : ''}`;
+        
+        console.log('🚀 Connecting to production AI endpoint:', {
+          endpoint: this.config.url,
+          hasToken: !!token,
+          userId: userId
+        });
+        
         this.ws = new WebSocket(wsUrl);
 
         const connectionTimeout = window.setTimeout(() => {
@@ -145,6 +166,12 @@ export class WebSocketService {
   sendMessage(message: Omit<WebSocketMessage, 'timestamp'>): boolean {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
       this.notifyError('Not connected to chat service');
+      return false;
+    }
+
+    // Validate message content - don't send empty messages
+    if (message.type === 'chat' && (!message.content || !message.content.trim())) {
+      console.warn('Attempted to send empty message - blocked');
       return false;
     }
 
@@ -234,9 +261,11 @@ export class WebSocketService {
     this.heartbeatInterval = window.setInterval(() => {
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         try {
+          // Send a proper ping message that won't be processed as a chat message
           this.ws.send(JSON.stringify({
             type: 'ping',
-            timestamp: new Date().toISOString()
+            timestamp: new Date().toISOString(),
+            user_id: 'system'
           }));
         } catch (error) {
           // Heartbeat error handled silently

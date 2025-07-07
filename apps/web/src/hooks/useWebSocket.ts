@@ -41,8 +41,13 @@ export const useWebSocket = (options: UseWebSocketOptions = {}): UseWebSocketRet
 
   // Get user ID - either from auth or generate guest ID
   const getUserId = useCallback((): string => {
-    if (user?.id) {
+    if (isAuthenticated && user?.id) {
       return user.id.toString();
+    }
+    
+    // Clear any stale guest ID when user logs in
+    if (isAuthenticated && !user?.id) {
+      localStorage.removeItem('chat_guest_id');
     }
     
     // Try to get guest ID from localStorage or create new one
@@ -52,12 +57,19 @@ export const useWebSocket = (options: UseWebSocketOptions = {}): UseWebSocketRet
       localStorage.setItem('chat_guest_id', guestId);
     }
     return guestId;
-  }, [user?.id]);
+  }, [isAuthenticated, user?.id, token]);
 
   // Handle incoming messages
   const handleMessage = useCallback((message: WebSocketMessage) => {
-    setMessages(prev => [...prev, message]);
-    onMessage?.(message);
+    // Convert AI service response format to our internal format
+    const processedMessage: WebSocketMessage = {
+      ...message,
+      type: message.type === 'chat' ? 'ai_response' : message.type,
+      timestamp: message.timestamp || new Date().toISOString()
+    };
+    
+    setMessages(prev => [...prev, processedMessage]);
+    onMessage?.(processedMessage);
   }, [onMessage]);
 
   // Handle connection status changes
@@ -113,21 +125,10 @@ export const useWebSocket = (options: UseWebSocketOptions = {}): UseWebSocketRet
 
     const userId = getUserId();
     
-    // Add user message to local state immediately
-    const userMessage: WebSocketMessage = {
-      type: 'user_message',
-      content: content.trim(),
-      user_id: userId,
-      timestamp: new Date().toISOString()
-    };
-    
-    setMessages(prev => [...prev, userMessage]);
-
-    // Send to WebSocket
+    // Send to WebSocket in the simplified format expected by AI service
     return websocketService.sendMessage({
-      type: 'user_message',
-      content: content.trim(),
-      user_id: userId
+      type: 'chat',
+      content: content.trim()
     });
   }, [getUserId]);
 
@@ -172,17 +173,17 @@ export const useWebSocket = (options: UseWebSocketOptions = {}): UseWebSocketRet
     }
   }, [autoConnect, connect]);
 
-  // Reconnect when auth state changes (user logs in/out)
+  // Reconnect when auth state changes (user logs in/out) - but prevent loops
   useEffect(() => {
-    if (hasInitialized.current && autoConnect && !isConnecting) {
-      // Small delay to allow auth state to stabilize
+    if (hasInitialized.current && autoConnect && !isConnecting && !websocketService.isConnected()) {
+      // Longer delay to prevent connection loops and auth state stabilization
       const timer = setTimeout(() => {
-        if (!websocketService.isConnected()) {
+        if (!websocketService.isConnected() && !isConnecting) {
           connect().catch(() => {
             // Error handling already done in connect function
           });
         }
-      }, 100);
+      }, 2000); // Increased delay to 2 seconds
 
       return () => clearTimeout(timer);
     }

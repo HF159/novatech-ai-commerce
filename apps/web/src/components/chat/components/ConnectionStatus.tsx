@@ -23,6 +23,11 @@ const ConnectionStatus = memo(({
 
   const getStatusInfo = () => {
     if (error) {
+      // Filter out authentication errors that users shouldn't see
+      if (error.includes('Authentication failed') || error.includes('Invalid token') || error.includes('Not enough segments')) {
+        return null; // Don't show auth errors to users
+      }
+      
       return {
         type: 'error',
         message: error,
