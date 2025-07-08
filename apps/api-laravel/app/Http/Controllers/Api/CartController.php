@@ -565,7 +565,25 @@ class CartController extends Controller
      *         description="Cart synced successfully",
      *         @OA\JsonContent(
      *             @OA\Property(property="message", type="string", example="Cart synced successfully"),
-     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/CartItem"))
+     *             @OA\Property(property="data", type="array", @OA\Items(
+     *                 type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="user_id", type="integer", example=1),
+     *                 @OA\Property(property="product_id", type="integer", example=1),
+     *                 @OA\Property(property="quantity", type="integer", example=2),
+     *                 @OA\Property(property="subtotal", type="number", format="float", example=199.98),
+     *                 @OA\Property(property="product", type="object",
+     *                     @OA\Property(property="id", type="integer", example=1),
+     *                     @OA\Property(property="name", type="string", example="iPhone 15"),
+     *                     @OA\Property(property="price", type="number", format="float", example=999.99),
+     *                     @OA\Property(property="category", type="object",
+     *                         @OA\Property(property="id", type="integer", example=1),
+     *                         @OA\Property(property="name", type="string", example="Electronics")
+     *                     )
+     *                 ),
+     *                 @OA\Property(property="created_at", type="string", format="date-time"),
+     *                 @OA\Property(property="updated_at", type="string", format="date-time")
+     *             ))
      *         )
      *     )
      * )

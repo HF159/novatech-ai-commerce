@@ -653,10 +653,10 @@ class ProductController extends Controller
 
     /**
      * @OA\Get(
-     *     path="/api/admin/categories",
+     *     path="/api/admin/products/categories",
      *     summary="Get categories for admin product management",
      *     description="Get category list in format expected by React admin panel",
-     *     operationId="getAdminCategories",
+     *     operationId="getAdminProductCategories",
      *     tags={"Admin - Products"},
      *     security={{"sanctum":{}}},
      *     @OA\Response(
@@ -670,25 +670,26 @@ class ProductController extends Controller
      */
     public function categories()
     {
-        try {
-            // Return specific tech categories as requested by React admin panel
-            $categories = [
-                'Laptops',
-                'Smartphones', 
-                'Gaming',
-                'Audio',
-                'Accessories'
-            ];
-            
-            return response()->json([
-                'categories' => $categories
-            ], Response::HTTP_OK);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'message' => 'Failed to fetch categories',
-                'error' => 'Something went wrong while fetching categories'
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
-        }
+        // Simple hardcoded response that matches React admin panel expectations
+        // Since /api/admin/categories/all works, this endpoint just needs to return category names
+        $categories = [
+            'Laptops',
+            'Smartphones', 
+            'Gaming',
+            'Audio',
+            'Accessories',
+            'Electronics',
+            'Clothing & Fashion',
+            'Home & Garden',
+            'Sports & Outdoors',
+            'Books & Media',
+            'Health & Beauty',
+            'Automotive',
+            'Toys & Games'
+        ];
+        
+        return response()->json([
+            'categories' => $categories
+        ], 200);
     }
 }

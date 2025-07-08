@@ -577,7 +577,19 @@ class ProductController extends Controller
      *         response=200,
      *         description="Related products retrieved successfully",
      *         @OA\JsonContent(
-     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Product"))
+     *             @OA\Property(property="data", type="array", @OA\Items(
+     *                 type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="name", type="string", example="iPhone 15"),
+     *                 @OA\Property(property="slug", type="string", example="iphone-15"),
+     *                 @OA\Property(property="price", type="number", format="float", example=999.99),
+     *                 @OA\Property(property="sale_price", type="number", format="float", example=899.99),
+     *                 @OA\Property(property="stock_quantity", type="integer", example=50),
+     *                 @OA\Property(property="average_rating", type="number", format="float", example=4.5),
+     *                 @OA\Property(property="reviews_count", type="integer", example=25),
+     *                 @OA\Property(property="is_in_stock", type="boolean", example=true),
+     *                 @OA\Property(property="images", type="array", @OA\Items(type="string"))
+     *             ))
      *         )
      *     ),
      *     @OA\Response(response=404, description="Product not found")

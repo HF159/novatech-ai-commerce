@@ -576,7 +576,16 @@ class CategoryController extends Controller
      *         response=200,
      *         description="Category tree retrieved successfully",
      *         @OA\JsonContent(
-     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Category"))
+     *             @OA\Property(property="data", type="array", @OA\Items(
+     *                 type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="name", type="string", example="Electronics"),
+     *                 @OA\Property(property="slug", type="string", example="electronics"),
+     *                 @OA\Property(property="description", type="string", example="Electronic devices and gadgets"),
+     *                 @OA\Property(property="is_active", type="boolean", example=true),
+     *                 @OA\Property(property="parent_id", type="integer", nullable=true, example=null),
+     *                 @OA\Property(property="products_count", type="integer", example=25)
+     *             ))
      *         )
      *     )
      * )

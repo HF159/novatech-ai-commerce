@@ -1,5 +1,7 @@
 <?php
 
+namespace App\Http\Controllers\Api;
+
 /**
  * @OA\Schema(
  *     schema="User",
@@ -70,7 +72,11 @@
  *     @OA\Property(property="product_id", type="integer", example=1),
  *     @OA\Property(property="quantity", type="integer", example=2),
  *     @OA\Property(property="subtotal", type="number", format="float", example=1799.98),
- *     @OA\Property(property="product", ref="#/components/schemas/Product"),
+ *     @OA\Property(property="product", type="object",
+ *         @OA\Property(property="id", type="integer", example=1),
+ *         @OA\Property(property="name", type="string", example="iPhone 15"),
+ *         @OA\Property(property="price", type="number", format="float", example=999.99)
+ *     ),
  *     @OA\Property(property="created_at", type="string", format="date-time"),
  *     @OA\Property(property="updated_at", type="string", format="date-time")
  * )
@@ -112,3 +118,7 @@
  *     @OA\Property(property="data", type="object", nullable=true)
  * )
  */
+class Schemas
+{
+    // This class exists only to hold Swagger schema definitions
+}

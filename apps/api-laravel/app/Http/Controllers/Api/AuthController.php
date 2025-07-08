@@ -280,14 +280,30 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         try {
-            // Revoke current access token
-            $request->user()->currentAccessToken()->delete();
+            // Get the current user
+            $user = $request->user();
+            
+            if (!$user) {
+                return response()->json([
+                    'message' => 'User not authenticated'
+                ], Response::HTTP_UNAUTHORIZED);
+            }
+
+            // Revoke current access token if it exists
+            $currentToken = $user->currentAccessToken();
+            if ($currentToken) {
+                $currentToken->delete();
+            } else {
+                // If no current token, revoke all tokens for this user
+                $user->tokens()->delete();
+            }
 
             return response()->json([
                 'message' => 'Logged out successfully'
             ], Response::HTTP_OK);
 
         } catch (\Exception $e) {
+            \Log::error('Logout error: ' . $e->getMessage());
             return response()->json([
                 'message' => 'Logout failed',
                 'error' => 'Something went wrong during logout'

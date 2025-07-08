@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\Admin\AdminDashboardController;
 use App\Http\Controllers\Api\FileController;
+use App\Http\Controllers\Api\HealthController;
 
 /*
 |--------------------------------------------------------------------------
@@ -33,6 +34,10 @@ use App\Http\Controllers\Api\FileController;
 | be assigned to the "api" middleware group. Make something great!
 |
 */
+
+// Health Check Routes
+Route::get('/health', [HealthController::class, 'check']);
+Route::get('/health/detailed', [HealthController::class, 'detailed']);
 
 // Public Authentication Routes
 Route::prefix('auth')->group(function () {
@@ -55,6 +60,7 @@ Route::prefix('products')->group(function () {
 // Public Category Routes
 Route::prefix('categories')->group(function () {
     Route::get('/', [CategoryController::class, 'index']);
+    Route::get('/search', [CategoryController::class, 'search']);
     Route::get('/tree', [CategoryController::class, 'tree']);
     Route::get('/{slug}', [CategoryController::class, 'show']);
     Route::get('/{slug}/products', [CategoryController::class, 'products']);
@@ -130,14 +136,25 @@ Route::middleware(['sanctum.auth', 'admin'])->prefix('admin')->group(function ()
         Route::get('/', [AdminProductController::class, 'index']);
         Route::get('/stats', [AdminProductController::class, 'stats']);
         Route::post('/bulk-update', [AdminProductController::class, 'bulkUpdate']);
+        // Categories for product management (Expected by React Admin Service) - MOVED BEFORE {id} route
+        Route::get('/categories', function() {
+            return response()->json([
+                'categories' => [
+                    'Laptops',
+                    'Smartphones', 
+                    'Gaming',
+                    'Audio',
+                    'Accessories'
+                ]
+            ], 200);
+        });
         Route::get('/{id}', [AdminProductController::class, 'show']);
         Route::post('/', [AdminProductController::class, 'store']);
         Route::put('/{id}', [AdminProductController::class, 'update']);
         Route::delete('/{id}', [AdminProductController::class, 'destroy']);
     });
     
-    // Admin Category Management (Expected by React Admin Service)
-    Route::get('/categories', [AdminProductController::class, 'categories']);
+    // Admin Category Management
     Route::prefix('categories')->group(function () {
         Route::get('/all', [AdminCategoryController::class, 'index']);
         Route::get('/tree', [AdminCategoryController::class, 'tree']);
@@ -162,6 +179,7 @@ Route::middleware(['sanctum.auth', 'admin'])->prefix('admin')->group(function ()
     // Admin User Management
     Route::prefix('users')->group(function () {
         Route::get('/', [AdminUserController::class, 'index']);
+        Route::post('/', [AdminUserController::class, 'store']);
         Route::get('/stats', [AdminUserController::class, 'stats']);
         Route::get('/{id}', [AdminUserController::class, 'show']);
         Route::put('/{id}', [AdminUserController::class, 'update']);

@@ -176,4 +176,21 @@ class User extends Authenticatable
     {
         return $this->orders()->count();
     }
+
+    /**
+     * Define relationship with wishlist items (alias for wishlist)
+     * This is used by AdminUserController for consistency
+     */
+    public function wishlistItems()
+    {
+        return $this->hasMany(Wishlist::class);
+    }
+
+    /**
+     * Get formatted role label
+     */
+    public function getRoleLabelAttribute(): string
+    {
+        return ucfirst($this->role);
+    }
 }

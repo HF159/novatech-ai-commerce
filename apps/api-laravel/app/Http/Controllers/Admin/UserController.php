@@ -105,12 +105,10 @@ class UserController extends Controller
             $query = User::withCount(['orders', 'reviews', 'cartItems', 'wishlistItems'])
                         ->withSum('orders as total_spent', 'total_amount');
 
-            // Apply role filter
-            $role = $request->get('role', 'all');
-            if ($role === 'admin') {
+            // Apply role filter - simplified to admin-only for React frontend
+            $role = $request->get('role', 'admin');
+            if ($role === 'admin' || $role === 'all') {
                 $query->where('role', User::ROLE_ADMIN);
-            } elseif ($role === 'user') {
-                $query->where('role', User::ROLE_USER);
             }
 
             // Apply status filter
@@ -491,6 +489,99 @@ class UserController extends Controller
             return response()->json([
                 'message' => 'Failed to delete user',
                 'error' => 'Something went wrong while deleting the user'
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * @OA\Post(
+     *     path="/api/admin/users",
+     *     summary="Create new admin user",
+     *     description="Create a new admin user account",
+     *     operationId="createAdminUser",
+     *     tags={"Admin - Users"},
+     *     security={{"sanctum":{}}},
+     *     @OA\RequestBody(
+     *         required=true,
+     *         @OA\JsonContent(
+     *             @OA\Property(property="firstName", type="string", maxLength=255, example="John"),
+     *             @OA\Property(property="lastName", type="string", maxLength=255, example="Doe"),
+     *             @OA\Property(property="email", type="string", format="email", example="john.doe@example.com"),
+     *             @OA\Property(property="password", type="string", minLength=8, example="password123"),
+     *             @OA\Property(property="role", type="string", enum={"admin"}, example="admin")
+     *         )
+     *     ),
+     *     @OA\Response(
+     *         response=201,
+     *         description="Admin user created successfully",
+     *         @OA\JsonContent(
+     *             @OA\Property(property="message", type="string", example="Admin user created successfully"),
+     *             @OA\Property(property="user", type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="firstName", type="string", example="John"),
+     *                 @OA\Property(property="lastName", type="string", example="Doe"),
+     *                 @OA\Property(property="email", type="string", example="john.doe@example.com"),
+     *                 @OA\Property(property="role", type="string", example="admin"),
+     *                 @OA\Property(property="created_at", type="string", format="date-time")
+     *             )
+     *         )
+     *     ),
+     *     @OA\Response(response=401, description="Unauthenticated"),
+     *     @OA\Response(response=403, description="Unauthorized - Admin access required"),
+     *     @OA\Response(response=422, description="Validation error")
+     * )
+     */
+    public function store(Request $request)
+    {
+        try {
+            // Validate input data
+            $validator = Validator::make($request->all(), [
+                'firstName' => ['required', 'string', 'max:255'],
+                'lastName' => ['required', 'string', 'max:255'],
+                'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+                'password' => ['required', 'string', 'min:8'],
+                'role' => ['sometimes', 'in:admin'],
+            ]);
+
+            if ($validator->fails()) {
+                return response()->json([
+                    'message' => 'Validation failed',
+                    'errors' => $validator->errors()
+                ], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+
+            // Create the admin user
+            $user = User::create([
+                'firstName' => $request->firstName,
+                'lastName' => $request->lastName,
+                'name' => $request->firstName . ' ' . $request->lastName,
+                'email' => $request->email,
+                'password' => Hash::make($request->password),
+                'role' => $request->get('role', User::ROLE_ADMIN),
+                'email_verified_at' => now(), // Auto-verify admin users
+            ]);
+
+            return response()->json([
+                'message' => 'Admin user created successfully',
+                'user' => [
+                    'id' => $user->id,
+                    'firstName' => $user->firstName,
+                    'lastName' => $user->lastName,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'role' => $user->role,
+                    'status' => 'active',
+                    'twoFactorEnabled' => false,
+                    'lastLogin' => $user->created_at,
+                    'created_at' => $user->created_at,
+                    'permissions' => ['all']
+                ]
+            ], Response::HTTP_CREATED);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Failed to create admin user',
+                'error' => 'Something went wrong while creating the user'
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }

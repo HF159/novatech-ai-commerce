@@ -581,7 +581,15 @@ class OrderController extends Controller
      *         response=200,
      *         description="Orders retrieved successfully",
      *         @OA\JsonContent(
-     *             @OA\Property(property="data", type="array", @OA\Items(ref="#/components/schemas/Order"))
+     *             @OA\Property(property="data", type="array", @OA\Items(
+     *                 type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="order_number", type="string", example="ORD-2025-000001"),
+     *                 @OA\Property(property="status", type="string", example="pending"),
+     *                 @OA\Property(property="total_amount", type="number", format="float", example=1999.99),
+     *                 @OA\Property(property="items_count", type="integer", example=3),
+     *                 @OA\Property(property="created_at", type="string", format="date-time")
+     *             ))
      *         )
      *     )
      * )
@@ -646,7 +654,16 @@ class OrderController extends Controller
      *         response=200,
      *         description="Order status updated successfully",
      *         @OA\JsonContent(
-     *             @OA\Property(property="data", ref="#/components/schemas/Order")
+     *             @OA\Property(property="data", type="object",
+     *                 @OA\Property(property="id", type="integer", example=1),
+     *                 @OA\Property(property="order_number", type="string", example="ORD-2025-000001"),
+     *                 @OA\Property(property="status", type="string", example="cancelled"),
+     *                 @OA\Property(property="total_amount", type="number", format="float", example=1999.99),
+     *                 @OA\Property(property="items_count", type="integer", example=3),
+     *                 @OA\Property(property="can_be_cancelled", type="boolean", example=false),
+     *                 @OA\Property(property="created_at", type="string", format="date-time"),
+     *                 @OA\Property(property="updated_at", type="string", format="date-time")
+     *             )
      *         )
      *     )
      * )

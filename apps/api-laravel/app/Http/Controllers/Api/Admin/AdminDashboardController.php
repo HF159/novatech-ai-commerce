@@ -88,11 +88,41 @@ class AdminDashboardController extends Controller
                 ];
             });
 
+        // Today's revenue
+        $todayRevenue = Order::whereDate('created_at', Carbon::today())
+            ->where('status', 'delivered')
+            ->sum('total_amount');
+
+        // Revenue graph - last 7 days
+        $revenueGraph = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $date = Carbon::now()->subDays($i);
+            $dayRevenue = Order::whereDate('created_at', $date)
+                ->where('status', 'delivered')
+                ->sum('total_amount');
+            
+            $revenueGraph[] = [
+                'day' => $date->format('D'),
+                'date' => $date->toDateString(),
+                'amount' => round($dayRevenue, 2),
+                'percentage' => 0 // Will be calculated on frontend based on max value
+            ];
+        }
+
+        // Active users (users who logged in today - approximated by recent orders)
+        $activeUsers = Order::whereDate('created_at', Carbon::today())
+            ->distinct('user_id')
+            ->count('user_id');
+
+        // System uptime (99.9% hardcoded for now, can be replaced with real monitoring)
+        $uptime = 99.9;
+
         return response()->json([
             'revenue' => [
                 'thisMonth' => round($thisMonthRevenue, 2),
                 'lastMonth' => round($lastMonthRevenue, 2),
                 'change' => round($revenueChange, 1),
+                'today' => round($todayRevenue, 2),
             ],
             'orders' => [
                 'thisMonth' => $thisMonthOrders,
@@ -111,6 +141,9 @@ class AdminDashboardController extends Controller
             ],
             'recentOrders' => $recentOrders,
             'topProducts' => $topProducts,
+            'revenueGraph' => $revenueGraph,
+            'activeUsers' => $activeUsers,
+            'uptime' => $uptime,
         ]);
     }
 
