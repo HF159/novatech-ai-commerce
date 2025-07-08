@@ -11,13 +11,29 @@ interface AuthState {
   error: string | null;
 }
 
-const initialState: AuthState = {
-  user: null,
-  token: localStorage.getItem('token'),
-  isAuthenticated: false,
-  isLoading: false,
-  error: null,
+// Helper function to get initial auth state
+const getInitialAuthState = (): AuthState => {
+  const token = localStorage.getItem('token');
+  const userStr = localStorage.getItem('user');
+  let user: User | null = null;
+  
+  try {
+    user = userStr ? JSON.parse(userStr) : null;
+  } catch (error) {
+    console.warn('Failed to parse stored user data');
+    localStorage.removeItem('user');
+  }
+  
+  return {
+    user,
+    token,
+    isAuthenticated: !!(token && user), // Set true if both token and user exist
+    isLoading: false,
+    error: null,
+  };
 };
+
+const initialState: AuthState = getInitialAuthState();
 
 export const login = createAsyncThunk(
   'auth/login',
@@ -25,6 +41,7 @@ export const login = createAsyncThunk(
     try {
       const response = await authService.login(credentials);
       localStorage.setItem('token', response.token);
+      localStorage.setItem('user', JSON.stringify(response.user));
       return response;
     } catch (error: any) {
       return rejectWithValue(error.response?.data?.message || 'Login failed');
@@ -38,6 +55,7 @@ export const register = createAsyncThunk(
     try {
       const response = await authService.register(userData);
       localStorage.setItem('token', response.token);
+      localStorage.setItem('user', JSON.stringify(response.user));
       return response;
     } catch (error: any) {
       return rejectWithValue(error.response?.data?.message || 'Registration failed');
@@ -51,9 +69,11 @@ export const logout = createAsyncThunk(
     try {
       await authService.logout();
       localStorage.removeItem('token');
+      localStorage.removeItem('user');
     } catch (error: any) {
       // Always clear local storage even if API call fails
       localStorage.removeItem('token');
+      localStorage.removeItem('user');
       return rejectWithValue(error.response?.data?.message || 'Logout failed');
     }
   }
@@ -64,9 +84,11 @@ export const getCurrentUser = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const user = await authService.getCurrentUser();
+      localStorage.setItem('user', JSON.stringify(user));
       return user;
     } catch (error: any) {
       localStorage.removeItem('token');
+      localStorage.removeItem('user');
       return rejectWithValue(error.response?.data?.message || 'Failed to get user');
     }
   }
@@ -82,6 +104,7 @@ const authSlice = createSlice({
     setUser: (state, action: PayloadAction<User>) => {
       state.user = action.payload;
       state.isAuthenticated = true;
+      localStorage.setItem('user', JSON.stringify(action.payload));
     },
   },
   extraReducers: (builder) => {
@@ -139,6 +162,9 @@ const authSlice = createSlice({
         state.user = null;
         state.token = null;
         state.isAuthenticated = false;
+        // Clear localStorage when token is invalid
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
       });
   },
 });

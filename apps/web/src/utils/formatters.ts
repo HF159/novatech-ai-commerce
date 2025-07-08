@@ -5,11 +5,19 @@
 /**
  * Format price with currency symbol
  */
-export const formatPrice = (price: number | undefined | null, currency = '$'): string => {
-  if (price === undefined || price === null || isNaN(price)) {
+export const formatPrice = (price: number | string | undefined | null, currency = '$'): string => {
+  if (price === undefined || price === null) {
     return `${currency}0.00`;
   }
-  return `${currency}${price.toFixed(2)}`;
+  
+  // Convert string to number if necessary
+  const numPrice = typeof price === 'string' ? parseFloat(price) : price;
+  
+  if (isNaN(numPrice)) {
+    return `${currency}0.00`;
+  }
+  
+  return `${currency}${numPrice.toFixed(2)}`;
 };
 
 /**

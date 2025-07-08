@@ -1,18 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useAppDispatch } from '../../store';
+import { useAppDispatch, useAppSelector } from '../../store';
 import { addToast } from '../../store/slices/uiSlice';
+import { fetchCategories, createCategory, deleteCategory, updateCategory, selectCategories } from '../../store/slices/categoriesSlice';
+import type { Category } from '../../types/product';
 import { adminService } from '../../services/adminService';
-
-interface Category {
-  id: number;
-  name: string;
-  slug: string;
-  description?: string;
-  is_active: boolean;
-  products_count: number;
-  created_at: string;
-  updated_at: string;
-}
 
 interface NewCategory {
   name: string;
@@ -21,7 +12,7 @@ interface NewCategory {
 
 const AdminCategories: React.FC = () => {
   const dispatch = useAppDispatch();
-  const [categories, setCategories] = useState<Category[]>([]);
+  const categories = useAppSelector(selectCategories);
   const [isLoading, setIsLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -32,22 +23,6 @@ const AdminCategories: React.FC = () => {
     description: ''
   });
 
-  // Fetch categories
-  const fetchCategories = async () => {
-    try {
-      const response = await adminService.getAllCategories();
-      setCategories(response.data || []);
-    } catch (error) {
-      console.error('Error fetching categories:', error);
-      dispatch(addToast({ 
-        type: 'error',
-        title: 'Error',
-        message: 'Failed to load categories. Please try again.'
-      }));
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   // Add new category
   const handleAddCategory = async (e: React.FormEvent) => {
@@ -69,21 +44,35 @@ const AdminCategories: React.FC = () => {
         is_active: true
       };
       
-      const response = await adminService.createCategory(categoryData);
+      // Use Redux action to create category
+      await dispatch(createCategory(categoryData)).unwrap();
+      
       dispatch(addToast({ 
         type: 'success',
         title: 'Category Created',
         message: 'Category has been created successfully'
       }));
-      setCategories(prev => [...prev, response.category]);
+      
       setNewCategory({ name: '', description: '' });
       setShowAddModal(false);
     } catch (error: any) {
       console.error('Error creating category:', error);
+      
+      // Extract validation errors if available
+      let errorMessage = 'Failed to create category. Please try again.';
+      if (error.response?.data?.errors) {
+        const validationErrors = Object.values(error.response.data.errors).flat();
+        errorMessage = validationErrors.join(', ');
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
       dispatch(addToast({ 
         type: 'error',
         title: 'Error',
-        message: error.message || 'Failed to create category. Please try again.'
+        message: errorMessage
       }));
     } finally {
       setIsSubmitting(false);
@@ -96,13 +85,12 @@ const AdminCategories: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      await adminService.deleteCategory(selectedCategory.id);
+      await dispatch(deleteCategory(selectedCategory.id)).unwrap();
       dispatch(addToast({ 
         type: 'success',
         title: 'Category Deleted',
         message: 'Category has been deleted successfully'
       }));
-      setCategories(prev => prev.filter(cat => cat.id !== selectedCategory.id));
       setShowDeleteModal(false);
       setSelectedCategory(null);
     } catch (error: any) {
@@ -120,21 +108,16 @@ const AdminCategories: React.FC = () => {
   // Toggle category status
   const handleToggleStatus = async (category: Category) => {
     try {
-      await adminService.updateCategory(category.id, {
-        is_active: !category.is_active
-      });
+      await dispatch(updateCategory({
+        id: category.id,
+        data: { is_active: !category.isActive }
+      })).unwrap();
+      
       dispatch(addToast({ 
         type: 'success',
         title: 'Category Updated',
-        message: `Category ${!category.is_active ? 'activated' : 'deactivated'} successfully`
+        message: `Category ${!category.isActive ? 'activated' : 'deactivated'} successfully`
       }));
-      setCategories(prev => 
-        prev.map(cat => 
-          cat.id === category.id 
-            ? { ...cat, is_active: !category.is_active }
-            : cat
-        )
-      );
     } catch (error: any) {
       console.error('Error updating category status:', error);
       dispatch(addToast({ 
@@ -146,8 +129,9 @@ const AdminCategories: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchCategories();
-  }, []);
+    dispatch(fetchCategories(false));
+    setIsLoading(false);
+  }, [dispatch]);
 
   if (isLoading) {
     return (
@@ -203,7 +187,7 @@ const AdminCategories: React.FC = () => {
                     <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                     </svg>
-                    <span>{category.products_count} products</span>
+                    <span>{category.productCount} products</span>
                   </span>
                 </div>
               </div>
@@ -211,14 +195,14 @@ const AdminCategories: React.FC = () => {
                 <button
                   onClick={() => handleToggleStatus(category)}
                   className={`p-2 rounded-xl transition-all duration-300 ${
-                    category.is_active
+                    category.isActive
                       ? 'bg-green-500/20 text-green-400 hover:bg-green-500/30'
                       : 'bg-gray-500/20 text-gray-400 hover:bg-gray-500/30'
                   }`}
-                  title={category.is_active ? 'Deactivate category' : 'Activate category'}
+                  title={category.isActive ? 'Deactivate category' : 'Activate category'}
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={category.is_active ? "M5.636 5.636l12.728 12.728m0-12.728L5.636 18.364" : "M5 13l4 4L19 7"} />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={category.isActive ? "M5.636 5.636l12.728 12.728m0-12.728L5.636 18.364" : "M5 13l4 4L19 7"} />
                   </svg>
                 </button>
                 <button
@@ -237,11 +221,11 @@ const AdminCategories: React.FC = () => {
             </div>
             
             <div className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-              category.is_active
+              category.isActive
                 ? 'bg-green-500/20 text-green-400'
                 : 'bg-gray-500/20 text-gray-400'
             }`}>
-              {category.is_active ? 'Active' : 'Inactive'}
+              {category.isActive ? 'Active' : 'Inactive'}
             </div>
           </div>
         ))}
@@ -321,9 +305,9 @@ const AdminCategories: React.FC = () => {
             <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-4">Delete Category</h3>
             <p className="text-[var(--text-secondary)] mb-6">
               Are you sure you want to delete the category <strong className="text-[var(--text-primary)]">"{selectedCategory.name}"</strong>? 
-              {selectedCategory.products_count > 0 && (
+              {selectedCategory.productCount > 0 && (
                 <span className="text-red-400 block mt-2">
-                  Warning: This category has {selectedCategory.products_count} product(s). Deleting it may affect those products.
+                  Warning: This category has {selectedCategory.productCount} product(s). Deleting it may affect those products.
                 </span>
               )}
             </p>

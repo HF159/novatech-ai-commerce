@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { fetchProducts } from '../../store/slices/productsSlice';
 import { addToast } from '../../store/slices/uiSlice';
@@ -6,6 +6,14 @@ import { LoadingSpinner, Card, Button, Input } from '../shared';
 import { formatPrice } from '../../utils';
 import { adminService } from '../../services/adminService';
 import type { Product } from '../../types';
+
+// Extend Product type for admin use with Laravel backend fields
+interface AdminProduct extends Product {
+  stock_quantity?: number;
+  sale_price?: number;
+  is_active?: boolean;
+  category: any; // Can be string or object
+}
 
 interface ProductFormData {
   name: string;
@@ -24,15 +32,17 @@ interface ProductFormData {
 const AdminProducts: React.FC = () => {
   const dispatch = useAppDispatch();
   const { isLoading } = useAppSelector((state) => state.products);
+  const [adminCategories, setAdminCategories] = useState<string[]>([]);
+  const [loadingCategories, setLoadingCategories] = useState(true);
   
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<AdminProduct[]>([]);
   const [totalProducts, setTotalProducts] = useState(0);
   const [loadingProducts, setLoadingProducts] = useState(true);
-  const [categories, setCategories] = useState<string[]>([]);
   
   const [showModal, setShowModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [searchQuery, setSearchQuery] = useState(''); // This will be used for API calls
   const [selectedCategory, setSelectedCategory] = useState('');
   const [sortBy, setSortBy] = useState('name');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
@@ -61,22 +71,54 @@ const AdminProducts: React.FC = () => {
   const [validationErrors, setValidationErrors] = useState<any>(null);
   const [showErrorModal, setShowErrorModal] = useState(false);
 
-  useEffect(() => {
-    fetchAdminProducts();
-  }, [currentPage, searchTerm, selectedCategory, sortBy, sortOrder]);
+  // Fetch admin categories directly from admin API
+  const fetchAdminCategories = useCallback(async () => {
+    if (loadingCategories) return; // Prevent duplicate calls
+    
+    setLoadingCategories(true);
+    try {
+      console.log('🔄 Fetching admin categories from /admin/categories/all...');
+      const response = await adminService.getAllCategories();
+      const categoryNames = response.data.map((cat: any) => cat.name);
+      setAdminCategories(categoryNames);
+      console.log('✅ Admin categories loaded:', categoryNames);
+    } catch (error) {
+      console.error('❌ Failed to fetch admin categories:', error);
+      // Fallback to default categories
+      setAdminCategories(['Laptops', 'Smartphones', 'Gaming', 'Audio', 'Accessories']);
+    } finally {
+      setLoadingCategories(false);
+    }
+  }, [loadingCategories]);
 
-  useEffect(() => {
-    fetchCategories();
-  }, []);
+  // Refresh categories function  
+  const refreshCategories = useCallback(() => {
+    console.log('🔄 Refreshing admin categories...');
+    fetchAdminCategories();
+  }, [fetchAdminCategories]);
 
-  const fetchAdminProducts = async () => {
+  // Handle search on Enter key press
+  const handleSearchKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      setSearchQuery(searchTerm);
+    }
+  };
+
+  // Handle search button click
+  const handleSearchClick = () => {
+    setSearchQuery(searchTerm);
+  };
+
+  const fetchAdminProducts = useCallback(async () => {
     setLoadingProducts(true);
     try {
       const response = await adminService.getProducts({
         page: currentPage,
         limit: itemsPerPage,
-        search: searchTerm,
-        category: selectedCategory
+        search: searchQuery,
+        category: selectedCategory,
+        sortBy: sortBy,
+        sortOrder: sortOrder
       });
       setProducts(response.products);
       setTotalProducts(response.total);
@@ -90,34 +132,36 @@ const AdminProducts: React.FC = () => {
     } finally {
       setLoadingProducts(false);
     }
-  };
+  }, [currentPage, searchQuery, selectedCategory, sortBy, sortOrder, itemsPerPage, dispatch]);
 
-  const fetchCategories = async () => {
-    try {
-      const response = await adminService.getCategories();
-      setCategories(response.categories || []);
-    } catch (error) {
-      console.error('Failed to fetch categories:', error);
-      // Fallback to specific tech categories as requested
-      setCategories([
-        'Laptops',
-        'Smartphones',
-        'Gaming',
-        'Audio',
-        'Accessories'
-      ]);
+  useEffect(() => {
+    fetchAdminProducts();
+  }, [fetchAdminProducts]);
+
+  useEffect(() => {
+    fetchAdminCategories();
+  }, [fetchAdminCategories]);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    if (currentPage !== 1) {
+      setCurrentPage(1);
     }
-  };
+  }, [searchQuery, selectedCategory, sortBy, sortOrder, currentPage]);
+
+  // Listen for changes in category count to refresh when categories are added/removed
+  useEffect(() => {
+    console.log('📊 Admin categories changed, count:', adminCategories.length);
+  }, [adminCategories.length]);
+
+  // Remove window focus listener as it causes excessive API calls
 
   // Categories are now fetched from backend or use fallback
 
-  // Filter and sort products (handled by backend)
+  // Products are already filtered, sorted and paginated by the backend
   const filteredProducts = products;
-
-  // Pagination
-  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedProducts = filteredProducts.slice(startIndex, startIndex + itemsPerPage);
+  const paginatedProducts = products; // No need for client-side pagination
+  const totalPages = Math.ceil(totalProducts / itemsPerPage); // Use totalProducts from server
 
   const handleOpenModal = (product?: any) => {
     if (product) {
@@ -126,14 +170,14 @@ const AdminProducts: React.FC = () => {
         name: product.name,
         description: product.description,
         price: product.price,
-        originalPrice: (product as any).originalPrice || product.price,
-        category: product.category,
+        originalPrice: (product as any).sale_price || (product as any).originalPrice || product.price,
+        category: typeof product.category === 'object' ? product.category.name : product.category,
         brand: product.brand,
-        stock: product.stock,
-        images: product.images,
+        stock: product.stock_quantity || product.stock || 0,
+        images: product.images || [],
         tags: product.tags || [],
         specifications: product.specifications || {},
-        isActive: (product as any).isActive ?? true,
+        isActive: (product as any).is_active ?? (product as any).isActive ?? true,
       });
     } else {
       setEditingProduct(null);
@@ -377,9 +421,9 @@ const AdminProducts: React.FC = () => {
               <div className="flex items-center space-x-4 text-sm text-[var(--text-secondary)]">
                 <span>Total: {totalProducts} products</span>
                 <span>•</span>
-                <span className="text-orange-400">Low Stock: {products.filter(p => (Number(p.stock) || 0) < 10).length}</span>
+                <span className="text-orange-400">Low Stock: {products.filter(p => (Number(p.stock_quantity || p.stock) || 0) < 10 && (Number(p.stock_quantity || p.stock) || 0) > 0).length}</span>
                 <span>•</span>
-                <span className="text-red-400">Out of Stock: {products.filter(p => (Number(p.stock) || 0) === 0).length}</span>
+                <span className="text-red-400">Out of Stock: {products.filter(p => (Number(p.stock_quantity || p.stock) || 0) === 0).length}</span>
               </div>
             </div>
           </div>
@@ -464,6 +508,7 @@ const AdminProducts: React.FC = () => {
             size="sm"
             onClick={() => {
               setSearchTerm('');
+              setSearchQuery('');
               setSelectedCategory('');
               setSortBy('name');
               setSortOrder('asc');
@@ -479,29 +524,52 @@ const AdminProducts: React.FC = () => {
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <Input
-            type="text"
-            placeholder="Search products..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            leftIcon={
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="relative">
+            <Input
+              type="text"
+              placeholder="Search products... (Press Enter to search)"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyPress={handleSearchKeyPress}
+              leftIcon={
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              }
+              fullWidth
+            />
+            <button
+              onClick={handleSearchClick}
+              className="absolute right-2 top-1/2 transform -translate-y-1/2 p-1.5 rounded-lg bg-[var(--accent-electric)] text-white hover:bg-[var(--accent-electric)]/80 transition-all duration-200"
+              title="Search"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
-            }
-            fullWidth
-          />
+            </button>
+          </div>
 
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="input-modern"
-          >
-            <option value="">All Categories</option>
-            {categories.map(category => (
-              <option key={category} value={category}>{category}</option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              className="input-modern pr-12"
+            >
+              <option value="">All Categories ({adminCategories.length})</option>
+              {adminCategories.map(category => (
+                <option key={category} value={category}>{category}</option>
+              ))}
+            </select>
+            <button
+              onClick={refreshCategories}
+              className="absolute right-1 top-1/2 transform -translate-y-1/2 p-1.5 rounded-lg bg-[var(--accent-electric)]/20 text-[var(--accent-electric)] hover:bg-[var(--accent-electric)]/30 transition-all duration-200"
+              title="Refresh categories"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </button>
+          </div>
 
           <select
             value={sortBy}
@@ -531,10 +599,10 @@ const AdminProducts: React.FC = () => {
               {filteredProducts.length} of {products.length} products
             </span>
             <span className="text-orange-400 font-medium">
-              {products.filter(p => p.stock < 10 && p.stock > 0).length} low stock
+              {products.filter(p => (p.stock_quantity || p.stock || 0) < 10 && (p.stock_quantity || p.stock || 0) > 0).length} low stock
             </span>
             <span className="text-red-400 font-medium">
-              {products.filter(p => p.stock === 0).length} out of stock
+              {products.filter(p => (p.stock_quantity || p.stock || 0) === 0).length} out of stock
             </span>
           </div>
           <span className="text-sm text-[var(--text-secondary)]">
@@ -585,7 +653,7 @@ const AdminProducts: React.FC = () => {
                       <div className="flex items-center space-x-4">
                         <div className="w-12 h-12 rounded-xl overflow-hidden bg-white/10 flex-shrink-0">
                           <img
-                            src={product.images[0]}
+                            src={product.images && product.images.length > 0 ? product.images[0] : 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=48&h=48&fit=crop'}
                             alt={product.name}
                             className="w-full h-full object-cover"
                             onError={(e) => {
@@ -605,7 +673,7 @@ const AdminProducts: React.FC = () => {
                     </td>
                     <td className="py-4 px-6">
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[var(--accent-purple)]/20 text-[var(--accent-purple)] border border-[var(--accent-purple)]/30">
-                        {product.category}
+                        {typeof product.category === 'object' && product.category !== null ? (product.category as any)?.name || 'Unknown' : product.category || 'Unknown'}
                       </span>
                     </td>
                     <td className="py-4 px-6">
@@ -623,24 +691,24 @@ const AdminProducts: React.FC = () => {
                     <td className="py-4 px-6">
                       <div className="flex items-center space-x-2">
                         <div className={`w-2 h-2 rounded-full ${
-                          product.stock > 10 ? 'bg-green-400' :
-                          product.stock > 0 ? 'bg-orange-400' : 'bg-red-400'
+                          (product.stock_quantity || product.stock || 0) > 10 ? 'bg-green-400' :
+                          (product.stock_quantity || product.stock || 0) > 0 ? 'bg-orange-400' : 'bg-red-400'
                         }`}></div>
                         <span className={`text-sm font-medium ${
-                          product.stock > 10 ? 'text-green-400' :
-                          product.stock > 0 ? 'text-orange-400' : 'text-red-400'
+                          (product.stock_quantity || product.stock || 0) > 10 ? 'text-green-400' :
+                          (product.stock_quantity || product.stock || 0) > 0 ? 'text-orange-400' : 'text-red-400'
                         }`}>
-                          {product.stock}
+                          {product.stock_quantity || product.stock || 0}
                         </span>
                       </div>
                     </td>
                     <td className="py-4 px-6">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        product.stock > 10 ? 'status-success' :
-                        product.stock > 0 ? 'status-warning' : 'status-error'
+                        (product.stock_quantity || product.stock || 0) > 10 ? 'status-success' :
+                        (product.stock_quantity || product.stock || 0) > 0 ? 'status-warning' : 'status-error'
                       }`}>
-                        {product.stock > 10 ? 'In Stock' :
-                         product.stock > 0 ? 'Low Stock' : 'Out of Stock'}
+                        {(product.stock_quantity || product.stock || 0) > 10 ? 'In Stock' :
+                         (product.stock_quantity || product.stock || 0) > 0 ? 'Low Stock' : 'Out of Stock'}
                       </span>
                     </td>
                     <td className="py-4 px-6">
@@ -690,7 +758,7 @@ const AdminProducts: React.FC = () => {
                     className="absolute top-3 left-3 rounded border-white/30 text-[var(--accent-electric)] focus:ring-[var(--accent-electric)] bg-white/10 backdrop-blur-sm z-10"
                   />
                   <img
-                    src={product.images[0]}
+                    src={product.images && product.images.length > 0 ? product.images[0] : 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300&h=200&fit=crop'}
                     alt={product.name}
                     className="w-full h-48 object-cover rounded-xl"
                     onError={(e) => {
@@ -698,10 +766,10 @@ const AdminProducts: React.FC = () => {
                     }}
                   />
                   <div className={`absolute top-3 right-3 px-3 py-1 text-xs font-bold rounded-full glass backdrop-blur-xl border border-white/20 ${
-                    product.stock > 10 ? 'text-green-400' : 
-                    product.stock > 0 ? 'text-orange-400' : 'text-red-400'
+                    (product.stock_quantity || product.stock || 0) > 10 ? 'text-green-400' : 
+                    (product.stock_quantity || product.stock || 0) > 0 ? 'text-orange-400' : 'text-red-400'
                   }`}>
-                    {product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'}
+                    {(product.stock_quantity || product.stock || 0) > 0 ? `${product.stock_quantity || product.stock} in stock` : 'Out of stock'}
                   </div>
                 </div>
               </div>
@@ -889,8 +957,19 @@ const AdminProducts: React.FC = () => {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-text-secondary mb-2">
-                        Category *
+                      <label className="block text-sm font-medium text-text-secondary mb-2 flex items-center justify-between">
+                        <span>Category *</span>
+                        <button
+                          type="button"
+                          onClick={refreshCategories}
+                          className="text-xs px-2 py-1 rounded bg-[var(--accent-electric)]/20 text-[var(--accent-electric)] hover:bg-[var(--accent-electric)]/30 transition-all duration-200 flex items-center space-x-1"
+                          title="Refresh categories"
+                        >
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                          </svg>
+                          <span>Refresh</span>
+                        </button>
                       </label>
                       <select
                         required
@@ -898,8 +977,8 @@ const AdminProducts: React.FC = () => {
                         onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
                         className="input-modern w-full"
                       >
-                        <option value="">Select category</option>
-                        {categories.map(category => (
+                        <option value="">Select category ({adminCategories.length} available)</option>
+                        {adminCategories.map(category => (
                           <option key={category} value={category}>{category}</option>
                         ))}
                       </select>

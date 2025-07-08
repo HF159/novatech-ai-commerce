@@ -1,16 +1,120 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useAppDispatch } from '../../store';
+import { addToast } from '../../store/slices/uiSlice';
+import { adminService } from '../../services/adminService';
 
 const AdminSettings: React.FC = () => {
+  const dispatch = useAppDispatch();
   const [activeTab, setActiveTab] = useState<'general' | 'security' | 'appearance' | 'maintenance'>('general');
-  const [maintenanceMode, setMaintenanceMode] = useState(false);
-  const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [settings, setSettings] = useState<any>({
+    store_name: '',
+    store_description: '',
+    store_email: '',
+    store_phone: '',
+    store_address: '',
+    business_hours: '',
+    timezone: '',
+    currency: '',
+    tax_rate: 0,
+    shipping_cost: 0,
+    maintenance_mode: false,
+    maintenance_message: "We're currently performing scheduled maintenance to improve your shopping experience. We'll be back online shortly. Thank you for your patience!",
+    maintenance_completion_time: '',
+    two_factor_enabled: true,
+    password_min_length: 8,
+    session_timeout: 30,
+    max_login_attempts: 5,
+    theme: 'dark',
+    logo_url: '',
+    primary_color: '#3b82f6',
+    secondary_color: '#8b5cf6'
+  });
+
+  // Load settings on component mount
+  useEffect(() => {
+    loadSettings();
+  }, []);
+
+  const loadSettings = async () => {
+    try {
+      setLoading(true);
+      const response = await adminService.getSettings();
+      setSettings(response);
+    } catch (error) {
+      console.error('Failed to load settings:', error);
+      dispatch(addToast({
+        type: 'error',
+        title: 'Load Failed',
+        message: 'Failed to load settings. Using default values.'
+      }));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSettingChange = (key: string, value: any) => {
+    setSettings((prev: any) => ({
+      ...prev,
+      [key]: value
+    }));
+  };
+
+  const handleSaveSettings = async () => {
+    try {
+      setSaving(true);
+      await adminService.updateSettings(settings);
+      
+      dispatch(addToast({
+        type: 'success',
+        title: 'Settings Saved',
+        message: 'Settings have been updated successfully!'
+      }));
+    } catch (error) {
+      console.error('Failed to save settings:', error);
+      dispatch(addToast({
+        type: 'error',
+        title: 'Save Failed',
+        message: 'Failed to save settings. Please try again.'
+      }));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-64">
+        <div className="relative">
+          <div className="w-16 h-16 border-4 border-[var(--accent-electric)]/30 border-t-[var(--accent-electric)] rounded-full animate-spin"></div>
+          <div className="absolute inset-0 w-16 h-16 border-4 border-[var(--accent-purple)]/20 border-b-[var(--accent-purple)] rounded-full animate-spin" style={{animationDirection: 'reverse', animationDuration: '1.5s'}}></div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
       {/* Header */}
       <div className="glass border border-white/20 backdrop-blur-xl rounded-3xl p-8">
-        <h1 className="text-3xl font-bold text-gradient mb-2">Site Settings ⚙️</h1>
-        <p className="text-[var(--text-secondary)]">Configure system preferences and security settings</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-gradient mb-2">Site Settings ⚙️</h1>
+            <p className="text-[var(--text-secondary)]">Configure system preferences and security settings</p>
+          </div>
+          <button
+            onClick={handleSaveSettings}
+            disabled={saving}
+            className={`px-6 py-3 rounded-xl font-semibold transition-all duration-300 ${
+              saving
+                ? 'bg-gray-500 cursor-not-allowed'
+                : 'bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] hover:from-[var(--accent-purple)] hover:to-[var(--accent-pink)] hover:scale-105'
+            } text-white shadow-lg`}
+          >
+            {saving ? 'Saving...' : 'Save Settings'}
+          </button>
+        </div>
       </div>
 
       {/* Tab Navigation */}
@@ -49,7 +153,8 @@ const AdminSettings: React.FC = () => {
                 <input 
                   type="text" 
                   className="w-full glass border border-white/20 rounded-lg px-4 py-3 text-sm" 
-                  defaultValue="TechNova Electronics"
+                  value={settings.store_name}
+                  onChange={(e) => handleSettingChange('store_name', e.target.value)}
                 />
               </div>
               <div>
@@ -57,14 +162,17 @@ const AdminSettings: React.FC = () => {
                 <input 
                   type="email" 
                   className="w-full glass border border-white/20 rounded-lg px-4 py-3 text-sm" 
-                  defaultValue="admin@technova.com"
+                  value={settings.store_email}
+                  onChange={(e) => handleSettingChange('store_email', e.target.value)}
                 />
               </div>
               <div>
                 <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">Store Phone</label>
                 <input 
                   type="tel" 
-                  className="w-full glass border border-white/20 rounded-lg px-4 py-3 text-sm" 
+                  className="w-full glass border border-white/20 rounded-lg px-4 py-3 text-sm"
+                  value={settings.store_phone}
+                  onChange={(e) => handleSettingChange('store_phone', e.target.value)} 
                   defaultValue="+1 (555) 123-4567"
                 />
               </div>
@@ -166,14 +274,14 @@ const AdminSettings: React.FC = () => {
                   <p className="text-sm text-[var(--text-secondary)]">Require 2FA for all admin accounts</p>
                 </div>
                 <button
-                  onClick={() => setTwoFactorEnabled(!twoFactorEnabled)}
+                  onClick={() => handleSettingChange('two_factor_enabled', !settings.two_factor_enabled)}
                   className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
-                    twoFactorEnabled ? 'bg-[var(--accent-electric)]' : 'bg-gray-600'
+                    settings.two_factor_enabled ? 'bg-[var(--accent-electric)]' : 'bg-gray-600'
                   }`}
                 >
                   <span
                     className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                      twoFactorEnabled ? 'translate-x-6' : 'translate-x-1'
+                      settings.two_factor_enabled ? 'translate-x-6' : 'translate-x-1'
                     }`}
                   />
                 </button>
@@ -377,34 +485,35 @@ const AdminSettings: React.FC = () => {
                 <div>
                   <h3 className="text-lg font-semibold text-[var(--text-primary)]">Enable Maintenance Mode</h3>
                   <p className="text-sm text-[var(--text-secondary)]">
-                    {maintenanceMode 
+                    {settings.maintenance_mode 
                       ? 'Store is currently in maintenance mode. Only admins can access the site.'
                       : 'Store is live and accessible to all users.'
                     }
                   </p>
                 </div>
                 <button
-                  onClick={() => setMaintenanceMode(!maintenanceMode)}
+                  onClick={() => handleSettingChange('maintenance_mode', !settings.maintenance_mode)}
                   className={`relative inline-flex h-8 w-14 items-center rounded-full transition-colors focus:outline-none ${
-                    maintenanceMode ? 'bg-red-500' : 'bg-[var(--accent-electric)]'
+                    settings.maintenance_mode ? 'bg-red-500' : 'bg-[var(--accent-electric)]'
                   }`}
                 >
                   <span
                     className={`inline-block h-6 w-6 transform rounded-full bg-white transition-transform ${
-                      maintenanceMode ? 'translate-x-7' : 'translate-x-1'
+                      settings.maintenance_mode ? 'translate-x-7' : 'translate-x-1'
                     }`}
                   />
                 </button>
               </div>
 
-              {maintenanceMode && (
+              {settings.maintenance_mode && (
                 <div className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">Maintenance Message</label>
                     <textarea 
                       className="w-full glass border border-white/20 rounded-lg px-4 py-3 text-sm" 
                       rows={4}
-                      defaultValue="We're currently performing scheduled maintenance to improve your shopping experience. We'll be back online shortly. Thank you for your patience!"
+                      value={settings.maintenance_message}
+                      onChange={(e) => handleSettingChange('maintenance_message', e.target.value)}
                     ></textarea>
                   </div>
                   <div>
@@ -412,6 +521,8 @@ const AdminSettings: React.FC = () => {
                     <input 
                       type="datetime-local" 
                       className="w-full glass border border-white/20 rounded-lg px-4 py-3 text-sm"
+                      value={settings.maintenance_completion_time}
+                      onChange={(e) => handleSettingChange('maintenance_completion_time', e.target.value)}
                     />
                   </div>
                 </div>

@@ -7,6 +7,7 @@ import { addToWishlist, removeFromWishlist } from '../../store/slices/wishlistSl
 import { addToast } from '../../store/slices/uiSlice';
 import { formatPrice } from '../../utils';
 import FilterSidebar from './FilterSidebar';
+import SearchHighlight from '../search/SearchHighlight';
 import type { Product, ProductFilter } from '../../types';
 
 const ProductList: React.FC = () => {
@@ -160,12 +161,20 @@ const ProductList: React.FC = () => {
             className="focus:outline-none focus:ring-2 focus:ring-[var(--accent-electric)] focus:ring-offset-2 focus:ring-offset-[var(--bg-primary)] rounded"
           >
             <h3 className="font-bold text-[var(--text-primary)] text-lg leading-tight hover:text-[var(--accent-electric)] transition-colors duration-300 line-clamp-2 group-hover:text-gradient">
-              {product.name}
+              <SearchHighlight 
+                text={product.name} 
+                searchTerm={query}
+                highlightClassName="bg-[var(--accent-electric)]/20 text-[var(--accent-electric)] font-bold px-1 rounded"
+              />
             </h3>
           </Link>
           
           <p className="text-sm text-[var(--text-secondary)] line-clamp-2 leading-relaxed">
-            {product.description}
+            <SearchHighlight 
+              text={product.description} 
+              searchTerm={query}
+              highlightClassName="bg-[var(--accent-electric)]/15 text-[var(--accent-electric)] font-medium px-0.5 rounded"
+            />
           </p>
         </div>
 

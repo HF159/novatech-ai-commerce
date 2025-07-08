@@ -230,13 +230,14 @@ class ProductService {
     }
   }
 
-  async searchProducts(params: ProductSearchParams): Promise<ProductResponse> {
+  async searchProducts(params: ProductSearchParams, signal?: AbortSignal): Promise<ProductResponse> {
     try {
       const response = await api.get('/products/search', { 
         params: { 
           q: params.query,
           ...params.filter 
-        } 
+        },
+        signal
       });
       
       return {
@@ -249,6 +250,11 @@ class ProductService {
         hasPrevPage: response.data.meta ? response.data.meta.current_page > 1 : false
       };
     } catch (error: unknown) {
+      // Don't throw error for aborted requests
+      if ((error as any)?.name === 'AbortError' || (error as any)?.code === 'ERR_CANCELED') {
+        throw error; // Re-throw abort errors so they can be handled appropriately
+      }
+      
       const apiError: ApiError = {
         message: 'Product search failed',
         status: (error as any)?.response?.status || 500,

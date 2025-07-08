@@ -1,5 +1,7 @@
 import React from 'react';
 import { Card, Input, Button } from '../shared';
+import { useAppSelector } from '../../store';
+import { selectActiveCategories } from '../../store/slices/categoriesSlice';
 import type { ProductFilter } from '../../types';
 
 interface FilterSidebarProps {
@@ -13,6 +15,7 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
   onFilterChange,
   onClearFilters
 }) => {
+  const categories = useAppSelector(selectActiveCategories);
 
   const priceRanges = [
     { label: 'Under $25', min: 0, max: 25 },
@@ -51,7 +54,83 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
       </div>
 
       <div className="space-y-8">
-        {/* Price Range - Only Filter */}
+        {/* Categories Filter */}
+        <div className="border-t border-white/10 pt-6">
+          <h4 className="text-base font-semibold text-[var(--text-primary)] mb-4 flex items-center space-x-2">
+            <div className="w-6 h-6 bg-gradient-to-br from-[var(--accent-electric)]/20 to-[var(--accent-purple)]/20 rounded-lg flex items-center justify-center">
+              <svg className="w-3 h-3 text-[var(--accent-electric)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+              </svg>
+            </div>
+            <span>Categories</span>
+          </h4>
+          
+          <div className="space-y-2">
+            {/* All Categories Option */}
+            <label className="group flex items-center cursor-pointer py-2 px-3 rounded-lg hover:bg-white/5 transition-all duration-300">
+              <input
+                type="radio"
+                name="category"
+                checked={!filters.category}
+                onChange={() => onFilterChange({ category: undefined })}
+                className="sr-only"
+              />
+              <div className={`w-4 h-4 rounded-full border-2 mr-3 flex items-center justify-center transition-all duration-300 ${
+                !filters.category
+                  ? 'border-[var(--accent-electric)] bg-[var(--accent-electric)]'
+                  : 'border-white/30 group-hover:border-[var(--accent-electric)]/50'
+              }`}>
+                {!filters.category && (
+                  <div className="w-2 h-2 bg-white rounded-full"></div>
+                )}
+              </div>
+              <span className={`text-sm transition-colors duration-300 ${
+                !filters.category
+                  ? 'text-[var(--text-primary)] font-medium'
+                  : 'text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]'
+              }`}>
+                All Categories
+              </span>
+              <span className="ml-auto text-xs text-[var(--text-secondary)]">
+                {categories.reduce((sum, cat) => sum + (cat.productCount || 0), 0)}
+              </span>
+            </label>
+
+            {/* Individual Categories */}
+            {categories.map((category) => (
+              <label key={category.id} className="group flex items-center cursor-pointer py-2 px-3 rounded-lg hover:bg-white/5 transition-all duration-300">
+                <input
+                  type="radio"
+                  name="category"
+                  checked={filters.category === category.name}
+                  onChange={() => onFilterChange({ category: category.name })}
+                  className="sr-only"
+                />
+                <div className={`w-4 h-4 rounded-full border-2 mr-3 flex items-center justify-center transition-all duration-300 ${
+                  filters.category === category.name
+                    ? 'border-[var(--accent-electric)] bg-[var(--accent-electric)]'
+                    : 'border-white/30 group-hover:border-[var(--accent-electric)]/50'
+                }`}>
+                  {filters.category === category.name && (
+                    <div className="w-2 h-2 bg-white rounded-full"></div>
+                  )}
+                </div>
+                <span className={`text-sm transition-colors duration-300 ${
+                  filters.category === category.name
+                    ? 'text-[var(--text-primary)] font-medium'
+                    : 'text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]'
+                }`}>
+                  {category.name}
+                </span>
+                <span className="ml-auto text-xs text-[var(--text-secondary)]">
+                  {category.productCount || 0}
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* Price Range Filter */}
         <div className="border-t border-white/10 pt-6">
           <h4 className="text-base font-semibold text-[var(--text-primary)] mb-4 flex items-center space-x-2">
             <div className="w-6 h-6 bg-gradient-to-br from-[var(--accent-electric)]/20 to-[var(--accent-purple)]/20 rounded-lg flex items-center justify-center">

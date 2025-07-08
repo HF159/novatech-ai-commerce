@@ -3,6 +3,7 @@ import { Routes, Route, Link, useLocation } from 'react-router-dom';
 import { useAppSelector, useAppDispatch } from '../../store';
 import { logout } from '../../store/slices/authSlice';
 import ProtectedRoute from '../shared/ProtectedRoute';
+import ErrorBoundary from '../shared/ErrorBoundary';
 
 // Admin Components
 import AdminDashboard from './AdminDashboard';
@@ -279,11 +280,66 @@ const AdminLayout: React.FC = () => {
           {/* Page Content */}
           <div className="flex-1 p-8 overflow-auto">
             <Routes>
-              <Route path="/" element={<AdminDashboard />} />
-              <Route path="/products" element={<AdminProducts />} />
-              <Route path="/categories" element={<AdminCategories />} />
-              <Route path="/orders" element={<AdminOrders />} />
-              <Route path="/customers" element={<AdminCustomers />} />
+              <Route path="/" element={
+                <ErrorBoundary fallback={
+                  <div className="p-8 text-center">
+                    <h2 className="text-xl font-bold text-[var(--text-primary)] mb-4">Dashboard Error</h2>
+                    <p className="text-[var(--text-secondary)] mb-4">Unable to load the admin dashboard. Please try refreshing the page.</p>
+                    <button 
+                      onClick={() => window.location.reload()} 
+                      className="btn-primary px-4 py-2"
+                    >
+                      🔄 Refresh
+                    </button>
+                  </div>
+                }>
+                  <AdminDashboard />
+                </ErrorBoundary>
+              } />
+              <Route path="/products" element={
+                <ErrorBoundary fallback={
+                  <div className="p-8 text-center">
+                    <h2 className="text-xl font-bold text-[var(--text-primary)] mb-4">Products Error</h2>
+                    <p className="text-[var(--text-secondary)] mb-4">Unable to load the products page. Please try refreshing.</p>
+                    <button onClick={() => window.location.reload()} className="btn-primary px-4 py-2">🔄 Refresh</button>
+                  </div>
+                }>
+                  <AdminProducts />
+                </ErrorBoundary>
+              } />
+              <Route path="/categories" element={
+                <ErrorBoundary fallback={
+                  <div className="p-8 text-center">
+                    <h2 className="text-xl font-bold text-[var(--text-primary)] mb-4">Categories Error</h2>
+                    <p className="text-[var(--text-secondary)] mb-4">Unable to load the categories page. Please try refreshing.</p>
+                    <button onClick={() => window.location.reload()} className="btn-primary px-4 py-2">🔄 Refresh</button>
+                  </div>
+                }>
+                  <AdminCategories />
+                </ErrorBoundary>
+              } />
+              <Route path="/orders" element={
+                <ErrorBoundary fallback={
+                  <div className="p-8 text-center">
+                    <h2 className="text-xl font-bold text-[var(--text-primary)] mb-4">Orders Error</h2>
+                    <p className="text-[var(--text-secondary)] mb-4">Unable to load the orders page. Please try refreshing.</p>
+                    <button onClick={() => window.location.reload()} className="btn-primary px-4 py-2">🔄 Refresh</button>
+                  </div>
+                }>
+                  <AdminOrders />
+                </ErrorBoundary>
+              } />
+              <Route path="/customers" element={
+                <ErrorBoundary fallback={
+                  <div className="p-8 text-center">
+                    <h2 className="text-xl font-bold text-[var(--text-primary)] mb-4">Customers Error</h2>
+                    <p className="text-[var(--text-secondary)] mb-4">Unable to load the customers page. Please try refreshing.</p>
+                    <button onClick={() => window.location.reload()} className="btn-primary px-4 py-2">🔄 Refresh</button>
+                  </div>
+                }>
+                  <AdminCustomers />
+                </ErrorBoundary>
+              } />
               <Route path="/settings" element={<AdminSettings />} />
               <Route path="/users" element={<AdminUsers />} />
               <Route path="/profile" element={<AdminProfile />} />

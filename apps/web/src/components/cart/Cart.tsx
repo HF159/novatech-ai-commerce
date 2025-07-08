@@ -1,15 +1,17 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { loadCart, removeFromCart, updateCartItemQuantity, clearCart } from '../../store/slices/cartSlice';
 import { addToWishlist } from '../../store/slices/wishlistSlice';
 import { addToast } from '../../store/slices/uiSlice';
+import CheckoutForm from '../checkout/CheckoutForm';
 import type { CartItem } from '../../types';
 
 const Cart: React.FC = () => {
   const dispatch = useAppDispatch();
   const { items, total, itemCount, isLoading } = useAppSelector((state) => state.cart);
   const { isAuthenticated } = useAppSelector((state) => state.auth);
+  const [showCheckout, setShowCheckout] = useState(false);
 
   useEffect(() => {
     dispatch(loadCart());
@@ -122,6 +124,7 @@ const Cart: React.FC = () => {
   }
 
   return (
+    <>
     <div className="min-h-screen bg-gradient-to-br from-[var(--bg-primary)] via-[var(--bg-secondary)] to-[var(--bg-tertiary)]">
       <div className="container mx-auto px-4 py-8">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8 gap-4 animate-fade-in-up">
@@ -173,7 +176,7 @@ const Cart: React.FC = () => {
                         <Link to={`/products/${item.product.slug}`} className="group/image flex-shrink-0">
                           <div className="relative overflow-hidden rounded-2xl">
                             <img
-                              src={item.product.images[0] || '/placeholder-product.jpg'}
+                              src={item.product.images && item.product.images.length > 0 ? item.product.images[0] : '/placeholder-product.jpg'}
                               alt={item.product.name}
                               className="w-24 h-24 object-cover group-hover/image:scale-110 transition-transform duration-500"
                             />
@@ -363,7 +366,10 @@ const Cart: React.FC = () => {
 
               <div className="mt-8 space-y-4">
                 {isAuthenticated ? (
-                  <button className="group w-full btn-primary-gradient py-4 px-6 rounded-2xl font-bold text-lg hover:scale-105 transition-all duration-300 shadow-xl flex items-center justify-center space-x-3">
+                  <button 
+                    onClick={() => setShowCheckout(true)}
+                    className="group w-full btn-primary-gradient py-4 px-6 rounded-2xl font-bold text-lg hover:scale-105 transition-all duration-300 shadow-xl flex items-center justify-center space-x-3"
+                  >
                     <svg className="w-5 h-5 group-hover:rotate-12 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
                     </svg>
@@ -380,7 +386,10 @@ const Cart: React.FC = () => {
                       </svg>
                       <span>Sign In for Cash on Delivery</span>
                     </Link>
-                    <button className="group w-full btn-secondary py-4 px-6 rounded-2xl font-bold text-lg hover:scale-105 transition-all duration-300 flex items-center justify-center space-x-3">
+                    <button 
+                      onClick={() => setShowCheckout(true)}
+                      className="group w-full btn-secondary py-4 px-6 rounded-2xl font-bold text-lg hover:scale-105 transition-all duration-300 flex items-center justify-center space-x-3"
+                    >
                       <svg className="w-5 h-5 group-hover:rotate-12 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
                       </svg>
@@ -434,6 +443,10 @@ const Cart: React.FC = () => {
         </div>
       </div>
     </div>
+    {showCheckout && (
+      <CheckoutForm onClose={() => setShowCheckout(false)} />
+    )}
+  </>
   );
 };
 

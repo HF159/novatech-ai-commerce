@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useAppSelector } from '../../store';
 import { formatPrice } from '../../utils';
+import { productService } from '../../services/productService';
+import SearchHighlight from './SearchHighlight';
 
 interface SearchSuggestion {
   id: string;
@@ -39,6 +41,8 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const [isLoading, setIsLoading] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
+  const [searchHistory, setSearchHistory] = useState<string[]>([]);
+  const abortControllerRef = useRef<AbortController | null>(null);
   
   const debouncedQuery = useDebounce(query, 300);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -56,18 +60,38 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
     { term: 'Mechanical Keyboard', trending: false, searches: '3.9K+' }
   ];
 
-  // Recent searches (would come from localStorage in real app)
-  const recentSearches = [
-    'MacBook Air M2',
-    'Sony WH-1000XM5',
-    'iPad Pro',
-    'Gaming Mouse'
-  ];
+  // Load search history from localStorage
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('searchHistory');
+      if (saved) {
+        setSearchHistory(JSON.parse(saved));
+      }
+    } catch (error) {
+      console.warn('Failed to load search history:', error);
+    }
+  }, []);
+
+  // Save search to history
+  const saveToHistory = useCallback((query: string) => {
+    if (!query.trim() || query.length < 2) return;
+    
+    try {
+      const trimmedQuery = query.trim();
+      const newHistory = [trimmedQuery, ...searchHistory.filter(item => item !== trimmedQuery)].slice(0, 10);
+      setSearchHistory(newHistory);
+      localStorage.setItem('searchHistory', JSON.stringify(newHistory));
+    } catch (error) {
+      console.warn('Failed to save search history:', error);
+    }
+  }, [searchHistory]);
 
   // Memoize categories and brands to prevent recalculation on every render
   const categoriesAndBrands = useMemo(() => {
-    const categories = [...new Set(products.map(p => p.category))];
-    const brands = [...new Set(products.map(p => p.brand))];
+    // Handle case where products might be undefined or empty
+    const productList = Array.isArray(products) ? products : [];
+    const categories = [...new Set(productList.map(p => p.category).filter(Boolean))];
+    const brands = [...new Set(productList.map(p => p.brand).filter(Boolean))];
     return { categories, brands };
   }, [products]);
 
@@ -77,8 +101,8 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
       const suggestions: SearchSuggestion[] = [];
       
       // Add recent searches first
-      if (recentSearches.length > 0) {
-        suggestions.push(...recentSearches.slice(0, 4).map((term, index) => ({
+      if (searchHistory.length > 0) {
+        suggestions.push(...searchHistory.slice(0, 4).map((term, index) => ({
           id: `recent-${index}`,
           type: 'query' as const,
           title: term,
@@ -100,13 +124,14 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
     const suggestions: SearchSuggestion[] = [];
     const lowerQuery = searchQuery.toLowerCase();
 
-    // Product suggestions
-    const matchingProducts = products
+    // Product suggestions - handle case where products might be undefined
+    const productList = Array.isArray(products) ? products : [];
+    const matchingProducts = productList
       .filter(product => 
-        product.name.toLowerCase().includes(lowerQuery) ||
-        product.brand.toLowerCase().includes(lowerQuery) ||
-        product.category.toLowerCase().includes(lowerQuery) ||
-        product.description.toLowerCase().includes(lowerQuery)
+        product?.name?.toLowerCase().includes(lowerQuery) ||
+        product?.brand?.toLowerCase().includes(lowerQuery) ||
+        product?.category?.toLowerCase().includes(lowerQuery) ||
+        product?.description?.toLowerCase().includes(lowerQuery)
       )
       .slice(0, 5)
       .map(product => ({
@@ -114,7 +139,7 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
         type: 'product' as const,
         title: product.name,
         subtitle: `${product.brand} • ${product.category}`,
-        image: product.images[0],
+        image: product.images?.[0],
         price: product.price,
         category: product.category,
         brand: product.brand
@@ -159,27 +184,101 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
     }
 
     return suggestions;
-  }, [products, categoriesAndBrands, recentSearches, popularSearches]);
+  }, [products, categoriesAndBrands, searchHistory, popularSearches]);
 
   // Fetch suggestions when debounced query changes (only if user has interacted)
   useEffect(() => {
     if (!hasInteracted) return;
     
+    // Cancel previous request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    
     setIsLoading(true);
     
-    // Simulate API delay for realism
-    const timer = setTimeout(() => {
-      const newSuggestions = generateSuggestions(debouncedQuery);
+    // For empty query, show cached suggestions immediately
+    if (!debouncedQuery.trim()) {
+      const newSuggestions = generateSuggestions('');
       setSuggestions(newSuggestions);
-      // Only show suggestions if the input is focused and we have suggestions
-      if (document.activeElement === inputRef.current && newSuggestions.length > 0) {
+      if (document.activeElement === inputRef.current) {
         setShowSuggestions(true);
       }
       setSelectedIndex(-1);
       setIsLoading(false);
-    }, 100);
-
-    return () => clearTimeout(timer);
+      return;
+    }
+    
+    // Create new abort controller for this request
+    abortControllerRef.current = new AbortController();
+    
+    const fetchSuggestions = async () => {
+      try {
+        // Generate local suggestions first
+        const localSuggestions = generateSuggestions(debouncedQuery);
+        
+        // For queries longer than 2 characters, also fetch from API
+        if (debouncedQuery.length >= 2) {
+          try {
+            const searchResults = await productService.searchProducts(
+              { query: debouncedQuery, limit: 5 },
+              abortControllerRef.current?.signal
+            );
+            
+            // Merge API results with local suggestions
+            const apiSuggestions = searchResults.products.slice(0, 3).map((product: any) => ({
+              id: `api-product-${product.slug}`,
+              type: 'product' as const,
+              title: product.name,
+              subtitle: `${product.brand} • ${product.category}`,
+              image: product.images?.[0],
+              price: product.price,
+              category: product.category,
+              brand: product.brand
+            }));
+            
+            // Combine local and API suggestions, prioritizing API results
+            const combinedSuggestions = [
+              ...apiSuggestions,
+              ...localSuggestions.filter((local: any) => 
+                !apiSuggestions.some((api: any) => api.title.toLowerCase() === local.title.toLowerCase())
+              )
+            ].slice(0, 8);
+            
+            setSuggestions(combinedSuggestions);
+          } catch (error: any) {
+            // If API call fails or is aborted, use local suggestions
+            if (error.name !== 'AbortError') {
+              console.warn('Search API failed, using local suggestions:', error);
+            }
+            setSuggestions(localSuggestions);
+          }
+        } else {
+          setSuggestions(localSuggestions);
+        }
+        
+        // Only show suggestions if the input is focused
+        if (document.activeElement === inputRef.current) {
+          setShowSuggestions(true);
+        }
+        setSelectedIndex(-1);
+      } catch (error) {
+        console.error('Error generating suggestions:', error);
+        setSuggestions([]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    // Small delay to prevent excessive API calls
+    const timer = setTimeout(fetchSuggestions, 150);
+    
+    return () => {
+      clearTimeout(timer);
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
   }, [debouncedQuery, generateSuggestions, hasInteracted]);
 
   // Auto focus input
@@ -211,10 +310,16 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
 
   // Execute search
   const executeSearch = (searchQuery: string) => {
-    navigate(`/products?q=${encodeURIComponent(searchQuery)}`);
+    const trimmedQuery = searchQuery.trim();
+    if (!trimmedQuery) return;
+    
+    // Save to search history
+    saveToHistory(trimmedQuery);
+    
+    navigate(`/products?q=${encodeURIComponent(trimmedQuery)}`);
     setQuery('');
     setShowSuggestions(false);
-    onSearch?.(searchQuery);
+    onSearch?.(trimmedQuery);
     onClose?.();
   };
 
@@ -322,13 +427,20 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
     <div className={`relative ${className}`}>
       {/* Search Form */}
       <form onSubmit={handleSubmit} className="relative">
-        <div className="relative bg-[var(--bg-secondary)]/80 backdrop-blur-xl border border-white/10 rounded-2xl group-focus-within:border-white/30 transition-all duration-300">
+        <div className="relative bg-[var(--bg-secondary)]/90 backdrop-blur-xl border border-white/20 rounded-2xl hover:border-white/30 focus-within:border-[var(--accent-electric)]/50 focus-within:shadow-lg focus-within:shadow-[var(--accent-electric)]/10 transition-all duration-300 group search-bar-container">
           <div className="flex items-center">
             {/* Search Icon */}
-            <div className="pl-5 pr-2">
-              <svg className="w-5 h-5 text-[var(--text-secondary)] group-focus-within:text-[var(--accent-electric)] transition-colors duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
+            <div className="pl-4 pr-3">
+              <div className="relative">
+                <svg className="w-5 h-5 text-[var(--text-secondary)] group-focus-within:text-[var(--accent-electric)] transition-all duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                {isLoading && (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="w-3 h-3 border-2 border-[var(--accent-electric)]/30 border-t-[var(--accent-electric)] rounded-full animate-spin"></div>
+                  </div>
+                )}
+              </div>
             </div>
             
             {/* Search Input */}
@@ -351,7 +463,7 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
                 }
               }}
               placeholder={placeholder}
-              className="flex-1 py-4 px-2 bg-transparent text-[var(--text-primary)] placeholder-[var(--text-secondary)]/60 text-sm focus:outline-none"
+              className="flex-1 py-4 px-2 bg-transparent text-[var(--text-primary)] placeholder-[var(--text-secondary)]/70 text-sm focus:outline-none transition-all duration-300 search-input"
               aria-label="Search products"
               aria-expanded={showSuggestions}
               aria-haspopup="listbox"
@@ -359,21 +471,34 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
               role="combobox"
             />
             
-            {/* Loading Indicator */}
-            {isLoading && (
-              <div className="px-2">
-                <div className="w-4 h-4 border-2 border-[var(--accent-electric)]/30 border-t-[var(--accent-electric)] rounded-full animate-spin"></div>
-              </div>
+            {/* Clear Button */}
+            {query && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  setSuggestions([]);
+                  setShowSuggestions(false);
+                  inputRef.current?.focus();
+                }}
+                className="px-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-200"
+                aria-label="Clear search"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
             )}
             
             {/* Search Button */}
             <button
               type="submit"
-              className="m-1.5 px-6 py-2.5 bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] text-white text-sm font-semibold rounded-xl hover:from-[var(--accent-purple)] hover:to-[var(--accent-pink)] transform hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-[var(--accent-electric)]/25"
+              disabled={!query.trim() || isLoading}
+              className="m-1.5 px-6 py-2.5 bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] text-white text-sm font-semibold rounded-xl hover:from-[var(--accent-purple)] hover:to-[var(--accent-pink)] transform hover:scale-105 transition-all duration-300 shadow-lg hover:shadow-[var(--accent-electric)]/25 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
               aria-label="Search"
             >
               <div className="flex items-center space-x-2">
-                <span>Search</span>
+                <span className="hidden sm:inline">Search</span>
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
                 </svg>
@@ -387,12 +512,17 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
       {showSuggestions && suggestions.length > 0 && (
         <div
           ref={suggestionsRef}
-          className="absolute top-full left-0 right-0 mt-2 bg-[var(--bg-secondary)] border border-white/30 rounded-2xl shadow-2xl backdrop-blur-xl z-50 max-h-96 overflow-y-auto"
+          className="absolute top-full left-0 right-0 mt-3 bg-[var(--bg-secondary)]/95 border border-white/30 rounded-2xl shadow-2xl backdrop-blur-xl z-50 max-h-96 overflow-y-auto search-dropdown"
           role="listbox"
           aria-label="Search suggestions"
         >
           <div className="p-2">
-            {!query.trim() && (
+            {!query.trim() && searchHistory.length > 0 && (
+              <div className="px-4 py-2 text-xs text-[var(--text-secondary)] font-medium uppercase tracking-wider border-b border-white/10 mb-2">
+                Recent Searches
+              </div>
+            )}
+            {!query.trim() && searchHistory.length === 0 && (
               <div className="px-4 py-2 text-xs text-[var(--text-secondary)] font-medium uppercase tracking-wider border-b border-white/10 mb-2">
                 Popular Searches
               </div>
@@ -402,11 +532,11 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
               <div
                 key={suggestion.id}
                 onClick={() => handleSuggestionClick(suggestion)}
-                className={`flex items-center space-x-3 px-4 py-3 rounded-xl cursor-pointer transition-all duration-200 ${
+                className={`flex items-center space-x-3 px-4 py-3 rounded-xl cursor-pointer search-suggestion group ${
                   index === selectedIndex
-                    ? 'bg-[var(--accent-electric)]/20 border border-[var(--accent-electric)]/30'
-                    : 'hover:bg-white/5'
-                }`}
+                    ? 'selected bg-[var(--accent-electric)]/20 border border-[var(--accent-electric)]/30 shadow-md'
+                    : 'hover:bg-white/8 hover:shadow-sm'
+                } ${suggestion.subtitle?.includes('Recent search') ? 'search-history-item' : ''} ${suggestion.subtitle?.includes('Trending') ? 'popular-search-item trending' : suggestion.subtitle?.includes('Popular') ? 'popular-search-item' : ''}`}
                 role="option"
                 aria-selected={index === selectedIndex}
               >
@@ -419,7 +549,7 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
                       className="w-10 h-10 object-cover rounded-lg"
                     />
                   ) : (
-                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center search-suggestion-icon ${
                       suggestion.type === 'product' ? 'bg-blue-500/20 text-blue-400' :
                       suggestion.type === 'category' ? 'bg-green-500/20 text-green-400' :
                       suggestion.type === 'brand' ? 'bg-purple-500/20 text-purple-400' :
@@ -434,7 +564,11 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
                     <h4 className="text-sm font-medium text-[var(--text-primary)] truncate">
-                      {suggestion.title}
+                      <SearchHighlight 
+                        text={suggestion.title} 
+                        searchTerm={query.trim()}
+                        highlightClassName="bg-[var(--accent-electric)]/25 text-[var(--accent-electric)] font-bold px-0.5 rounded"
+                      />
                     </h4>
                     {suggestion.price && (
                       <span className="text-sm font-semibold text-[var(--accent-electric)] ml-2">
@@ -444,14 +578,18 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
                   </div>
                   {suggestion.subtitle && (
                     <p className="text-xs text-[var(--text-secondary)] truncate mt-1">
-                      {suggestion.subtitle}
+                      <SearchHighlight 
+                        text={suggestion.subtitle} 
+                        searchTerm={query.trim()}
+                        highlightClassName="bg-[var(--accent-electric)]/15 text-[var(--accent-electric)] font-medium px-0.5 rounded"
+                      />
                     </p>
                   )}
                 </div>
 
                 {/* Navigation Arrow */}
                 <div className="flex-shrink-0">
-                  <svg className="w-4 h-4 text-[var(--text-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-4 h-4 text-[var(--text-secondary)] group-hover:text-[var(--accent-electric)] transition-colors duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                   </svg>
                 </div>

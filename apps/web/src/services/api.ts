@@ -36,6 +36,15 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
+    // Log API errors for debugging
+    console.error('API Error:', {
+      url: error.config?.url,
+      method: error.config?.method,
+      status: error.response?.status,
+      data: error.response?.data,
+      message: error.message
+    });
+
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
@@ -44,8 +53,9 @@ api.interceptors.response.use(
       localStorage.removeItem('token');
       localStorage.removeItem('userEmail');
       
-      // Only redirect if not already on login page
-      if (window.location.pathname !== '/login') {
+      // Only redirect if not already on login page and not a network error
+      if (window.location.pathname !== '/login' && !error.message?.includes('Network Error')) {
+        console.log('Redirecting to login due to 401 error');
         window.location.href = '/login';
       }
     }

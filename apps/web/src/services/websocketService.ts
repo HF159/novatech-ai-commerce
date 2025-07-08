@@ -70,6 +70,12 @@ export class WebSocketService {
 
   connect(userId: string, token?: string): Promise<void> {
     return new Promise((resolve, reject) => {
+      // Check if websocket is disabled or service unavailable
+      if (import.meta.env.VITE_DISABLE_WEBSOCKET === 'true') {
+        reject(new Error('WebSocket service is disabled'));
+        return;
+      }
+
       if (this.isConnecting || (this.ws && this.ws.readyState === WebSocket.OPEN)) {
         resolve();
         return;
@@ -82,7 +88,7 @@ export class WebSocketService {
         // Backend now handles both JWT and Sanctum tokens automatically!
         const wsUrl = `${this.config.url}?user_id=${userId}${token ? `&token=${token}` : ''}`;
         
-        console.log('🚀 Connecting to production AI endpoint:', {
+        console.log('🚀 Connecting to AI chat endpoint:', {
           endpoint: this.config.url,
           hasToken: !!token,
           userId: userId
@@ -134,10 +140,14 @@ export class WebSocketService {
         this.ws.onerror = (error) => {
           window.clearTimeout(connectionTimeout);
           this.isConnecting = false;
-          this.notifyError('Connection error occurred');
+          
+          // Silently handle connection errors for optional chat service
+          const errorMessage = 'Chat service unavailable';
+          console.warn('WebSocket connection failed - chat service may not be running');
+          this.notifyError(errorMessage);
           
           if (this.ws?.readyState !== WebSocket.OPEN) {
-            reject(new Error('Failed to establish WebSocket connection'));
+            reject(new Error(errorMessage));
           }
         };
 

@@ -18,6 +18,7 @@ const Wishlist = lazy(() => import('./components/wishlist/Wishlist'));
 const Login = lazy(() => import('./components/auth/Login'));
 const Register = lazy(() => import('./components/auth/Register'));
 const UserProfile = lazy(() => import('./components/profile/UserProfile'));
+const OrdersPage = lazy(() => import('./pages/OrdersPage'));
 const HotDeals = lazy(() => import('./components/deals/HotDeals'));
 const AdminLayout = lazy(() => import('./components/admin/AdminLayout'));
 
@@ -38,8 +39,9 @@ function AppContent() {
   const { loading } = useAppSelector((state) => state.ui);
 
   useEffect(() => {
-    // Check for existing token and get user data
+    // If we have a token but no user data or not authenticated, fetch current user
     if (token && !isAuthenticated) {
+      console.log('🔄 Token found but not authenticated, fetching current user...');
       dispatch(getCurrentUser());
     }
   }, [dispatch, token, isAuthenticated]);
@@ -83,6 +85,14 @@ function AppContent() {
                 element={
                   <ProtectedRoute>
                     <UserProfile />
+                  </ProtectedRoute>
+                } 
+              />
+              <Route 
+                path="/orders" 
+                element={
+                  <ProtectedRoute>
+                    <OrdersPage />
                   </ProtectedRoute>
                 } 
               />

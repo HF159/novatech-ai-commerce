@@ -38,7 +38,7 @@ const initialState: ChatState = {
   settings: {
     soundEnabled: true,
     notificationsEnabled: true,
-    autoConnect: true,
+    autoConnect: false, // Disabled by default until chat service is properly configured
   },
 };
 

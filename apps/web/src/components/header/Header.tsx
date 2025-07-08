@@ -2,7 +2,9 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { logout } from '../../store/slices/authSlice';
+import { fetchCategories, selectActiveCategories } from '../../store/slices/categoriesSlice';
 import EnhancedSearch from '../search/EnhancedSearch';
+import SimpleSearch from '../search/SimpleSearch';
 
 const Header: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -10,6 +12,7 @@ const Header: React.FC = () => {
   const { isAuthenticated, user } = useAppSelector((state) => state.auth);
   const { items: cartItems } = useAppSelector((state) => state.cart);
   const { items: wishlistItems } = useAppSelector((state) => state.wishlist);
+  const categories = useAppSelector(selectActiveCategories);
   
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -66,6 +69,32 @@ const Header: React.FC = () => {
     cartItems.reduce((total, item) => total + item.quantity, 0), [cartItems]
   );
   const wishlistCount = useMemo(() => wishlistItems.length, [wishlistItems]);
+
+  // Fetch categories when component mounts (only if not already loaded)
+  useEffect(() => {
+    if (categories.length === 0) {
+      dispatch(fetchCategories(true));
+    }
+  }, [dispatch, categories.length]);
+
+  // Get icon for category
+  const getCategoryIcon = (categoryName: string) => {
+    const name = categoryName.toLowerCase();
+    if (name.includes('laptop')) {
+      return <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />;
+    } else if (name.includes('smartphone') || name.includes('phone') || name.includes('mobile')) {
+      return <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />;
+    } else if (name.includes('gaming') || name.includes('game')) {
+      return <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h1.01M15 10h1.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />;
+    } else if (name.includes('audio') || name.includes('headphone') || name.includes('speaker')) {
+      return <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />;
+    } else if (name.includes('accessories') || name.includes('accessory')) {
+      return <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v14a2 2 0 01-2 2h-4zM7 21h10a2 2 0 002-2v-9a2 2 0 00-2-2H9a2 2 0 00-2 2v9a2 2 0 002 2z" />;
+    } else {
+      // Default category icon
+      return <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />;
+    }
+  };
 
   return (
     <>
@@ -206,10 +235,11 @@ const Header: React.FC = () => {
 
           {/* Desktop Enhanced Search */}
           <div className="hidden md:flex flex-1 max-w-2xl mx-8">
-            <EnhancedSearch
+            <SimpleSearch
               placeholder="Search for products, brands, or categories..."
               className="w-full"
               onSearch={(query) => {
+                console.log('Header search:', query);
                 navigate(`/products?q=${encodeURIComponent(query)}`);
               }}
             />
@@ -278,11 +308,12 @@ const Header: React.FC = () => {
         {/* Mobile Enhanced Search */}
         {showMobileSearch && (
           <div className="md:hidden px-4 py-4 border-t border-white/10 animate-fade-in-up">
-            <EnhancedSearch
+            <SimpleSearch
               placeholder="Search products..."
               className="w-full"
               autoFocus
               onSearch={(query) => {
+                console.log('Mobile search:', query);
                 navigate(`/products?q=${encodeURIComponent(query)}`);
               }}
               onClose={() => setShowMobileSearch(false)}
@@ -311,56 +342,25 @@ const Header: React.FC = () => {
               {/* Categories Dropdown Menu */}
               {showCategoriesMenu && (
                 <div className="absolute top-full left-0 mt-2 w-48 bg-[var(--bg-secondary)] border border-white/30 rounded-xl py-2 z-50 animate-fade-in-up backdrop-blur-xl shadow-2xl">
-                  <Link
-                    to="/products?category=Laptops"
-                    className="flex items-center space-x-3 px-4 py-2 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] hover:bg-white/5 transition-all duration-300"
-                    onClick={() => setShowCategoriesMenu(false)}
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                    </svg>
-                    <span>Laptops</span>
-                  </Link>
-                  <Link
-                    to="/products?category=Smartphones"
-                    className="flex items-center space-x-3 px-4 py-2 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] hover:bg-white/5 transition-all duration-300"
-                    onClick={() => setShowCategoriesMenu(false)}
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                    </svg>
-                    <span>Smartphones</span>
-                  </Link>
-                  <Link
-                    to="/products?category=Gaming"
-                    className="flex items-center space-x-3 px-4 py-2 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] hover:bg-white/5 transition-all duration-300"
-                    onClick={() => setShowCategoriesMenu(false)}
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h1.01M15 10h1.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span>Gaming</span>
-                  </Link>
-                  <Link
-                    to="/products?category=Audio"
-                    className="flex items-center space-x-3 px-4 py-2 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] hover:bg-white/5 transition-all duration-300"
-                    onClick={() => setShowCategoriesMenu(false)}
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-                    </svg>
-                    <span>Audio</span>
-                  </Link>
-                  <Link
-                    to="/products?category=Accessories"
-                    className="flex items-center space-x-3 px-4 py-2 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] hover:bg-white/5 transition-all duration-300"
-                    onClick={() => setShowCategoriesMenu(false)}
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v14a2 2 0 01-2 2h-4zM7 21h10a2 2 0 002-2v-9a2 2 0 00-2-2H9a2 2 0 00-2 2v9a2 2 0 002 2z" />
-                    </svg>
-                    <span>Accessories</span>
-                  </Link>
+                  {categories.length > 0 ? (
+                    categories.map((category) => (
+                      <Link
+                        key={category.id}
+                        to={`/products?category=${category.slug}`}
+                        className="flex items-center space-x-3 px-4 py-2 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] hover:bg-white/5 transition-all duration-300"
+                        onClick={() => setShowCategoriesMenu(false)}
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          {getCategoryIcon(category.name)}
+                        </svg>
+                        <span>{category.name}</span>
+                      </Link>
+                    ))
+                  ) : (
+                    <div className="px-4 py-2 text-[var(--text-secondary)] text-sm">
+                      No categories available
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -387,25 +387,25 @@ const Header: React.FC = () => {
               <div>
                 <h3 className="text-sm font-semibold text-[var(--text-primary)] mb-3">Categories</h3>
                 <div className="space-y-2">
-                  {[
-                    { name: 'Laptops', icon: 'M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
-                    { name: 'Smartphones', icon: 'M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z' },
-                    { name: 'Gaming', icon: 'M14.828 14.828a4 4 0 01-5.656 0M9 10h1.01M15 10h1.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
-                    { name: 'Audio', icon: 'M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z' },
-                    { name: 'Accessories', icon: 'M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v14a2 2 0 01-2 2h-4zM7 21h10a2 2 0 002-2v-9a2 2 0 00-2-2H9a2 2 0 00-2 2v9a2 2 0 002 2z' }
-                  ].map((category) => (
-                    <Link
-                      key={category.name}
-                      to={`/products?category=${category.name}`}
-                      className="flex items-center space-x-3 px-3 py-2 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] hover:bg-white/5 rounded-lg transition-all duration-300"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    >
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={category.icon} />
-                      </svg>
-                      <span className="text-sm font-medium">{category.name}</span>
-                    </Link>
-                  ))}
+                  {categories.length > 0 ? (
+                    categories.map((category) => (
+                      <Link
+                        key={category.id}
+                        to={`/products?category=${category.slug}`}
+                        className="flex items-center space-x-3 px-3 py-2 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] hover:bg-white/5 rounded-lg transition-all duration-300"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                      >
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          {getCategoryIcon(category.name)}
+                        </svg>
+                        <span className="text-sm font-medium">{category.name}</span>
+                      </Link>
+                    ))
+                  ) : (
+                    <div className="px-3 py-2 text-[var(--text-secondary)] text-sm">
+                      No categories available
+                    </div>
+                  )}
                 </div>
               </div>
 

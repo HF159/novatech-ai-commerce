@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAppDispatch } from '../../store';
 import { addToast } from '../../store/slices/uiSlice';
 import { Card, Button, Input, LoadingSpinner } from '../shared';
@@ -14,6 +14,7 @@ const AdminOrders: React.FC = () => {
   const [totalOrders, setTotalOrders] = useState(0);
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [searchQuery, setSearchQuery] = useState(''); // This will be used for API calls
   const [statusFilter, setStatusFilter] = useState<OrderStatus | ''>('');
   const [sortBy, setSortBy] = useState('createdAt');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
@@ -23,17 +24,13 @@ const AdminOrders: React.FC = () => {
   const [showOrderModal, setShowOrderModal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    fetchAdminOrders();
-  }, [currentPage, searchTerm, statusFilter, sortBy, sortOrder]);
-
-  const fetchAdminOrders = async () => {
+  const fetchAdminOrders = useCallback(async () => {
     setLoadingOrders(true);
     try {
       const response = await adminService.getOrders({
         page: currentPage,
         limit: itemsPerPage,
-        search: searchTerm,
+        search: searchQuery,
         status: statusFilter || undefined
       });
       setOrders(response.orders);
@@ -48,7 +45,18 @@ const AdminOrders: React.FC = () => {
     } finally {
       setLoadingOrders(false);
     }
-  };
+  }, [currentPage, searchQuery, statusFilter, sortBy, sortOrder, itemsPerPage, dispatch]);
+
+  useEffect(() => {
+    fetchAdminOrders();
+  }, [fetchAdminOrders]);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    if (currentPage !== 1) {
+      setCurrentPage(1);
+    }
+  }, [searchQuery, statusFilter, sortBy, sortOrder, currentPage]);
 
   // Filter and sort orders (handled by backend)
   const filteredOrders = orders;
@@ -58,12 +66,24 @@ const AdminOrders: React.FC = () => {
   const startIndex = (currentPage - 1) * itemsPerPage;
   const paginatedOrders = filteredOrders.slice(0, itemsPerPage);
 
+  // Handle search on Enter key press
+  const handleSearchKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      setSearchQuery(searchTerm);
+    }
+  };
+
+  // Handle search button click
+  const handleSearchClick = () => {
+    setSearchQuery(searchTerm);
+  };
+
   // Statistics
-  const pendingOrders = orders.filter(o => o.status === 'pending').length;
-  const processingOrders = orders.filter(o => o.status === 'processing').length;
-  const shippedOrders = orders.filter(o => o.status === 'shipped').length;
-  const deliveredOrders = orders.filter(o => o.status === 'delivered').length;
-  const totalRevenue = orders.reduce((sum, order) => sum + (Number(order.total) || 0), 0);
+  const pendingOrders = (orders || []).filter(o => o?.status === 'pending').length;
+  const processingOrders = (orders || []).filter(o => o?.status === 'processing').length;
+  const shippedOrders = (orders || []).filter(o => o?.status === 'shipped').length;
+  const deliveredOrders = (orders || []).filter(o => o?.status === 'delivered').length;
+  const totalRevenue = (orders || []).reduce((sum, order) => sum + (Number(order?.total) || 0), 0);
 
   const handleStatusUpdate = async (orderId: string, newStatus: OrderStatus) => {
     setIsLoading(true);
@@ -275,18 +295,30 @@ const AdminOrders: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <Input
-            type="text"
-            placeholder="Search by order ID, email, or name..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            leftIcon={
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="relative">
+            <Input
+              type="text"
+              placeholder="Search by order ID, email, or name... (Press Enter to search)"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyPress={handleSearchKeyPress}
+              leftIcon={
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              }
+              fullWidth
+            />
+            <button
+              onClick={handleSearchClick}
+              className="absolute right-2 top-1/2 transform -translate-y-1/2 p-1.5 rounded-lg bg-[var(--accent-electric)] text-white hover:bg-[var(--accent-electric)]/80 transition-all duration-200"
+              title="Search"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
-            }
-            fullWidth
-          />
+            </button>
+          </div>
 
           <select
             value={statusFilter}
@@ -369,15 +401,23 @@ const AdminOrders: React.FC = () => {
                 >
                   <td className="py-4 px-6">
                     <span className="text-sm font-mono font-medium text-[var(--accent-electric)] group-hover:text-[var(--accent-purple)] transition-colors">
-                      #{order.id.slice(-8)}
+                      #{String(order.id).slice(-8)}
                     </span>
                   </td>
                   <td className="py-4 px-6">
                     <div className="space-y-1">
                       <p className="text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent-electric)] transition-colors">
-                        {(order.shippingAddress as any)?.firstName} {(order.shippingAddress as any)?.lastName}
+                        {(order.shippingAddress as any)?.firstName || order.customerName || 'N/A'} {(order.shippingAddress as any)?.lastName || ''}
                       </p>
-                      <p className="text-xs text-[var(--text-secondary)]">{(order as any).customerEmail}</p>
+                      <p className="text-xs text-[var(--text-secondary)]">{(order.shippingAddress as any)?.email || (order as any).customerEmail || order.customerEmail || 'N/A'}</p>
+                      {(order.shippingAddress as any)?.phone && (
+                        <p className="text-xs text-[var(--text-secondary)] flex items-center space-x-1">
+                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                          </svg>
+                          <span>{(order.shippingAddress as any).phone}</span>
+                        </p>
+                      )}
                     </div>
                   </td>
                   <td className="py-4 px-6">
@@ -416,10 +456,10 @@ const AdminOrders: React.FC = () => {
                   <td className="py-4 px-6">
                     <div className="flex items-center space-x-2">
                       <span className="text-sm text-[var(--text-primary)]">
-                        {order.items.length}
+                        {order.items?.length || 0}
                       </span>
                       <span className="text-xs text-[var(--text-secondary)]">
-                        item{order.items.length !== 1 ? 's' : ''}
+                        item{(order.items?.length || 0) !== 1 ? 's' : ''}
                       </span>
                     </div>
                   </td>
@@ -506,7 +546,7 @@ const AdminOrders: React.FC = () => {
                   <h2 className="text-2xl font-bold text-gradient">
                     Order Details
                   </h2>
-                  <p className="text-[var(--text-secondary)] font-mono">#{selectedOrder.id.slice(-8)}</p>
+                  <p className="text-[var(--text-secondary)] font-mono">#{String(selectedOrder.id).slice(-8)}</p>
                 </div>
               </div>
               <button
@@ -549,7 +589,11 @@ const AdminOrders: React.FC = () => {
                     </div>
                     <div className="flex justify-between items-center p-3 glass rounded-xl">
                       <span className="text-[var(--text-secondary)]">Customer Email:</span>
-                      <span className="text-[var(--text-primary)] font-medium">{(selectedOrder as any).customerEmail}</span>
+                      <span className="text-[var(--text-primary)] font-medium">{(selectedOrder.shippingAddress as any)?.email || (selectedOrder as any).customerEmail || selectedOrder.customerEmail || 'N/A'}</span>
+                    </div>
+                    <div className="flex justify-between items-center p-3 glass rounded-xl">
+                      <span className="text-[var(--text-secondary)]">Phone Number:</span>
+                      <span className="text-[var(--text-primary)] font-medium">{(selectedOrder.shippingAddress as any)?.phone || 'N/A'}</span>
                     </div>
                     <div className="flex justify-between items-center p-3 glass rounded-xl">
                       <span className="text-[var(--text-secondary)]">Payment Method:</span>
@@ -588,6 +632,22 @@ const AdminOrders: React.FC = () => {
                         {(selectedOrder.shippingAddress as any).city}, {(selectedOrder.shippingAddress as any).state} {(selectedOrder.shippingAddress as any).zipCode}
                       </p>
                       <p className="text-[var(--text-secondary)]">{(selectedOrder.shippingAddress as any).country}</p>
+                      {(selectedOrder.shippingAddress as any).phone && (
+                        <p className="text-[var(--text-secondary)] flex items-center space-x-2">
+                          <svg className="w-4 h-4 text-[var(--accent-electric)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                          </svg>
+                          <span>{(selectedOrder.shippingAddress as any).phone}</span>
+                        </p>
+                      )}
+                      {(selectedOrder.shippingAddress as any).email && (
+                        <p className="text-[var(--text-secondary)] flex items-center space-x-2">
+                          <svg className="w-4 h-4 text-[var(--accent-electric)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                          </svg>
+                          <span>{(selectedOrder.shippingAddress as any).email}</span>
+                        </p>
+                      )}
                     </div>
                   </Card>
                 )}
@@ -604,7 +664,7 @@ const AdminOrders: React.FC = () => {
                   <span>Order Items</span>
                 </h3>
                 <div className="space-y-3">
-                  {selectedOrder.items.map((item: any, index: number) => (
+                  {(selectedOrder.items || []).map((item: any, index: number) => (
                     <div key={index} className="flex items-center space-x-4 p-4 glass rounded-xl hover:bg-white/10 transition-all duration-300 group">
                       <div className="w-16 h-16 rounded-xl overflow-hidden bg-white/10 flex-shrink-0">
                         <img

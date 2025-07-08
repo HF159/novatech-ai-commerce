@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Search Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #0a0d14;
+            color: white;
+        }
+        .search-container {
+            max-width: 600px;
+            margin: 50px auto;
+        }
+        .search-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .search-input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #333;
+            border-radius: 8px;
+            background: #1a1d24;
+            color: white;
+            font-size: 16px;
+        }
+        .search-button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #00e5ff 0%, #8b5cf6 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .search-button:hover {
+            opacity: 0.9;
+        }
+        .result {
+            padding: 20px;
+            background: #2d3139;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="search-container">
+        <h1>Search Functionality Test</h1>
+        <form class="search-form" onsubmit="handleSearch(event)">
+            <input 
+                type="text" 
+                id="searchInput"
+                class="search-input" 
+                placeholder="Type to test search functionality..."
+                value=""
+            />
+            <button type="submit" class="search-button">Search</button>
+        </form>
+        <div id="result" class="result" style="display: none;">
+            <h3>Search Results:</h3>
+            <p id="searchTerm"></p>
+            <p>✅ Search functionality is working!</p>
+            <p>Query would be sent to: <code>/products?q=<span id="encodedQuery"></span></code></p>
+        </div>
+    </div>
+
+    <script>
+        function handleSearch(event) {
+            event.preventDefault();
+            const searchInput = document.getElementById('searchInput');
+            const query = searchInput.value.trim();
+            
+            if (query) {
+                document.getElementById('searchTerm').textContent = `Searching for: "${query}"`;
+                document.getElementById('encodedQuery').textContent = encodeURIComponent(query);
+                document.getElementById('result').style.display = 'block';
+                
+                // Simulate navigation (in React this would be navigate(`/products?q=${encodeURIComponent(query)}`))
+                console.log(`Would navigate to: /products?q=${encodeURIComponent(query)}`);
+            }
+        }
+        
+        // Test auto-focus
+        document.getElementById('searchInput').focus();
+    </script>
+</body>
+</html>

@@ -8,6 +8,7 @@ import productsReducer from './slices/productsSlice';
 import wishlistReducer from './slices/wishlistSlice';
 import uiReducer from './slices/uiSlice';
 import chatReducer from './slices/chatSlice';
+import categoriesReducer from './slices/categoriesSlice';
 
 export const store = configureStore({
   reducer: {
@@ -17,6 +18,7 @@ export const store = configureStore({
     wishlist: wishlistReducer,
     ui: uiReducer,
     chat: chatReducer,
+    categories: categoriesReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({

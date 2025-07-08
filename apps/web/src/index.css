@@ -963,6 +963,162 @@ textarea:focus-visible {
   }
 }
 
+/* Search-specific styles and animations */
+@keyframes searchPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes searchSlideDown {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes searchHighlight {
+  0% {
+    background-color: transparent;
+  }
+  50% {
+    background-color: rgba(0, 229, 255, 0.3);
+  }
+  100% {
+    background-color: rgba(0, 229, 255, 0.2);
+  }
+}
+
+/* Enhanced search suggestion styles */
+.search-suggestion {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.search-suggestion:hover {
+  background: rgba(255, 255, 255, 0.08);
+  transform: translateX(4px);
+}
+
+.search-suggestion.selected {
+  background: rgba(0, 229, 255, 0.15);
+  border-color: rgba(0, 229, 255, 0.3);
+  transform: translateX(6px);
+}
+
+/* Search highlight animations */
+.search-highlight {
+  animation: searchHighlight 0.6s ease-out;
+}
+
+/* Search loading indicator */
+.search-loading {
+  animation: searchPulse 1.5s ease-in-out infinite;
+}
+
+/* Search dropdown animation */
+.search-dropdown {
+  animation: searchSlideDown 0.3s ease-out;
+}
+
+/* Search input focus enhancement */
+.search-input:focus {
+  box-shadow: 
+    0 0 0 3px rgba(0, 229, 255, 0.1),
+    0 4px 16px rgba(0, 229, 255, 0.15);
+}
+
+/* Search result highlighting */
+.search-result-highlight {
+  background: linear-gradient(120deg, rgba(0, 229, 255, 0.2) 0%, rgba(139, 92, 246, 0.2) 100%);
+  border-radius: 4px;
+  padding: 0 2px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.search-result-highlight:hover {
+  background: linear-gradient(120deg, rgba(0, 229, 255, 0.3) 0%, rgba(139, 92, 246, 0.3) 100%);
+}
+
+/* Search history item styling */
+.search-history-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0.8;
+  transition: opacity 0.2s ease;
+}
+
+.search-history-item:hover {
+  opacity: 1;
+}
+
+.search-history-item::before {
+  content: '⏱️';
+  font-size: 12px;
+  opacity: 0.6;
+}
+
+/* Popular search styling */
+.popular-search-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.popular-search-item.trending::before {
+  content: '🔥';
+  font-size: 12px;
+  animation: searchPulse 2s ease-in-out infinite;
+}
+
+/* Search bar enhanced focus */
+.search-bar-container {
+  position: relative;
+}
+
+.search-bar-container::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(45deg, var(--accent-electric), var(--accent-purple));
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: subtract;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.search-bar-container:focus-within::after {
+  opacity: 0.6;
+}
+
+/* Mobile search overlay */
+.mobile-search-overlay {
+  backdrop-filter: blur(20px);
+  background: rgba(15, 20, 25, 0.95);
+}
+
+/* Search suggestion icons */
+.search-suggestion-icon {
+  transition: all 0.2s ease;
+}
+
+.search-suggestion:hover .search-suggestion-icon {
+  transform: scale(1.1);
+  color: var(--accent-electric);
+}
+
 /* Reduced motion support */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -976,7 +1132,10 @@ textarea:focus-visible {
   .animate-floating,
   .animate-pulse-glow,
   .animate-rotate-slow,
-  .animate-gradient {
+  .animate-gradient,
+  .search-loading,
+  .search-highlight,
+  .search-dropdown {
     animation: none !important;
   }
 }

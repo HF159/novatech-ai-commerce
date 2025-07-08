@@ -205,7 +205,7 @@ const HotDeals: React.FC = () => {
                 <Card variant="glass" className="hover:scale-105 transition-all duration-300 overflow-hidden">
                   <div className="relative">
                     <img
-                      src={deal.product.images[0]}
+                      src={deal.product.images && deal.product.images.length > 0 ? deal.product.images[0] : 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300&h=200&fit=crop'}
                       alt={deal.product.name}
                       className="w-full h-48 object-cover rounded-xl"
                       onError={(e) => {
@@ -303,7 +303,7 @@ const HotDeals: React.FC = () => {
                 <Card variant="glass" className="hover:scale-105 transition-all duration-300 overflow-hidden h-full">
                   <div className="relative">
                     <img
-                      src={deal.product.images[0]}
+                      src={deal.product.images && deal.product.images.length > 0 ? deal.product.images[0] : 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300&h=200&fit=crop'}
                       alt={deal.product.name}
                       className="w-full h-48 object-cover rounded-xl"
                       onError={(e) => {
@@ -359,7 +359,7 @@ const HotDeals: React.FC = () => {
                   <div className="flex items-center space-x-6">
                     <div className="relative">
                       <img
-                        src={deal.product.images[0]}
+                        src={deal.product.images && deal.product.images.length > 0 ? deal.product.images[0] : 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300&h=200&fit=crop'}
                         alt={deal.product.name}
                         className="w-24 h-24 object-cover rounded-xl"
                         onError={(e) => {
@@ -421,7 +421,7 @@ const HotDeals: React.FC = () => {
               <Card key={deal.id} variant="glass" className="hover:scale-105 transition-all duration-300 overflow-hidden">
                 <div className="relative">
                   <img
-                    src={deal.product.images[0]}
+                    src={deal.product.images && deal.product.images.length > 0 ? deal.product.images[0] : 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300&h=150&fit=crop'}
                     alt={deal.product.name}
                     className="w-full h-32 object-cover rounded-xl"
                     onError={(e) => {

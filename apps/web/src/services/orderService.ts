@@ -3,10 +3,41 @@ import type { Order, OrderItem, OrderAddress } from '../types/order';
 import type { CartItem } from '../types';
 
 export interface CreateOrderRequest {
-  items: CartItem[];
-  shippingAddress: OrderAddress;
-  billingAddress: OrderAddress;
-  paymentMethod?: string;
+  items: Array<{
+    product_id: string;
+    quantity: number;
+    price: number;
+    product_name: string;
+    product_image?: string;
+  }>;
+  shipping_address: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+    address: string;
+    city: string;
+    state: string;
+    zipCode: string;
+    country: string;
+  };
+  billing_address: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+    address: string;
+    city: string;
+    state: string;
+    zipCode: string;
+    country: string;
+  };
+  payment_method: string;
+  subtotal: number;
+  shipping_cost: number;
+  tax: number;
+  total: number;
+  notes?: string;
 }
 
 export interface OrderResponse {
@@ -23,14 +54,35 @@ class OrderService {
   async createOrder(orderData: CreateOrderRequest): Promise<Order> {
     try {
       const response = await api.post('/orders', {
-        items: orderData.items.map(item => ({
-          product_id: item.product.id,
-          quantity: item.quantity,
-          price: item.product.salePrice || item.product.price,
-        })),
-        shipping_address: this.transformAddressToLaravel(orderData.shippingAddress),
-        billing_address: this.transformAddressToLaravel(orderData.billingAddress),
-        payment_method: orderData.paymentMethod || 'cash_on_delivery',
+        items: orderData.items,
+        shipping_address: {
+          first_name: orderData.shipping_address.firstName,
+          last_name: orderData.shipping_address.lastName,
+          email: orderData.shipping_address.email,
+          phone: orderData.shipping_address.phone,
+          address: orderData.shipping_address.address,
+          city: orderData.shipping_address.city,
+          state: orderData.shipping_address.state,
+          zip_code: orderData.shipping_address.zipCode,
+          country: orderData.shipping_address.country,
+        },
+        billing_address: {
+          first_name: orderData.billing_address.firstName,
+          last_name: orderData.billing_address.lastName,
+          email: orderData.billing_address.email,
+          phone: orderData.billing_address.phone,
+          address: orderData.billing_address.address,
+          city: orderData.billing_address.city,
+          state: orderData.billing_address.state,
+          zip_code: orderData.billing_address.zipCode,
+          country: orderData.billing_address.country,
+        },
+        payment_method: orderData.payment_method,
+        subtotal: orderData.subtotal,
+        shipping_cost: orderData.shipping_cost,
+        tax: orderData.tax,
+        total: orderData.total,
+        notes: orderData.notes,
       });
       
       return this.transformLaravelOrder(response.data.data || response.data.order || response.data);
