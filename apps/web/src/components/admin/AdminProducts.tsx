@@ -18,15 +18,14 @@ interface AdminProduct extends Product {
 interface ProductFormData {
   name: string;
   description: string;
+  shortDescription: string;
   price: number;
-  originalPrice: number;
+  salePrice: number;
   category: string;
-  brand: string;
   stock: number;
   images: string[];
-  tags: string[];
-  specifications: Record<string, string>;
   isActive: boolean;
+  sku: string;
 }
 
 const AdminProducts: React.FC = () => {
@@ -37,13 +36,15 @@ const AdminProducts: React.FC = () => {
   
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [totalProducts, setTotalProducts] = useState(0);
-  const [loadingProducts, setLoadingProducts] = useState(true);
+  const [loadingProducts, setLoadingProducts] = useState(false);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
   
   const [showModal, setShowModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<any | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchQuery, setSearchQuery] = useState(''); // This will be used for API calls
   const [selectedCategory, setSelectedCategory] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [sortBy, setSortBy] = useState('name');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [currentPage, setCurrentPage] = useState(1);
@@ -54,30 +55,24 @@ const AdminProducts: React.FC = () => {
   const [formData, setFormData] = useState<ProductFormData>({
     name: '',
     description: '',
+    shortDescription: '',
     price: 0,
-    originalPrice: 0,
+    salePrice: 0,
     category: '',
-    brand: '',
     stock: 0,
     images: ['https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400'],
-    tags: [],
-    specifications: {},
     isActive: true,
+    sku: '',
   });
 
-  const [newTag, setNewTag] = useState('');
-  const [newSpecKey, setNewSpecKey] = useState('');
-  const [newSpecValue, setNewSpecValue] = useState('');
   const [validationErrors, setValidationErrors] = useState<any>(null);
   const [showErrorModal, setShowErrorModal] = useState(false);
 
   // Fetch admin categories directly from admin API
   const fetchAdminCategories = useCallback(async () => {
-    if (loadingCategories) return; // Prevent duplicate calls
-    
     setLoadingCategories(true);
     try {
-      console.log('🔄 Fetching admin categories from /admin/categories/all...');
+      console.log('🔄 Fetching admin categories from /admin/categories...');
       const response = await adminService.getAllCategories();
       const categoryNames = response.data.map((cat: any) => cat.name);
       setAdminCategories(categoryNames);
@@ -89,11 +84,12 @@ const AdminProducts: React.FC = () => {
     } finally {
       setLoadingCategories(false);
     }
-  }, [loadingCategories]);
+  }, []);  // Remove dependency to prevent infinite loops
 
   // Refresh categories function  
   const refreshCategories = useCallback(() => {
     console.log('🔄 Refreshing admin categories...');
+    setLoadingCategories(false); // Reset loading state
     fetchAdminCategories();
   }, [fetchAdminCategories]);
 
@@ -117,6 +113,7 @@ const AdminProducts: React.FC = () => {
         limit: itemsPerPage,
         search: searchQuery,
         category: selectedCategory,
+        status: statusFilter,
         sortBy: sortBy,
         sortOrder: sortOrder
       });
@@ -131,8 +128,9 @@ const AdminProducts: React.FC = () => {
       }));
     } finally {
       setLoadingProducts(false);
+      setIsInitialLoad(false);
     }
-  }, [currentPage, searchQuery, selectedCategory, sortBy, sortOrder, itemsPerPage, dispatch]);
+  }, [currentPage, searchQuery, selectedCategory, statusFilter, sortBy, sortOrder, itemsPerPage, dispatch]);
 
   useEffect(() => {
     fetchAdminProducts();
@@ -147,7 +145,7 @@ const AdminProducts: React.FC = () => {
     if (currentPage !== 1) {
       setCurrentPage(1);
     }
-  }, [searchQuery, selectedCategory, sortBy, sortOrder, currentPage]);
+  }, [searchQuery, selectedCategory, statusFilter, sortBy, sortOrder, currentPage]);
 
   // Listen for changes in category count to refresh when categories are added/removed
   useEffect(() => {
@@ -169,30 +167,28 @@ const AdminProducts: React.FC = () => {
       setFormData({
         name: product.name,
         description: product.description,
+        shortDescription: product.short_description || '',
         price: product.price,
-        originalPrice: (product as any).sale_price || (product as any).originalPrice || product.price,
+        salePrice: product.sale_price || 0,
         category: typeof product.category === 'object' ? product.category.name : product.category,
-        brand: product.brand,
         stock: product.stock_quantity || product.stock || 0,
         images: product.images || [],
-        tags: product.tags || [],
-        specifications: product.specifications || {},
-        isActive: (product as any).is_active ?? (product as any).isActive ?? true,
+        isActive: product.is_active ?? true,
+        sku: product.sku || '',
       });
     } else {
       setEditingProduct(null);
       setFormData({
         name: '',
         description: '',
+        shortDescription: '',
         price: 0,
-        originalPrice: 0,
+        salePrice: 0,
         category: '',
-        brand: '',
         stock: 0,
         images: ['https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400'],
-        tags: [],
-        specifications: {},
         isActive: true,
+        sku: '',
       });
     }
     setShowModal(true);
@@ -201,9 +197,6 @@ const AdminProducts: React.FC = () => {
   const handleCloseModal = () => {
     setShowModal(false);
     setEditingProduct(null);
-    setNewTag('');
-    setNewSpecKey('');
-    setNewSpecValue('');
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -295,45 +288,6 @@ const AdminProducts: React.FC = () => {
     }
   };
 
-  const handleAddTag = () => {
-    if (newTag.trim() && !formData.tags.includes(newTag.trim())) {
-      setFormData(prev => ({
-        ...prev,
-        tags: [...prev.tags, newTag.trim()]
-      }));
-      setNewTag('');
-    }
-  };
-
-  const handleRemoveTag = (tagToRemove: string) => {
-    setFormData(prev => ({
-      ...prev,
-      tags: prev.tags.filter(tag => tag !== tagToRemove)
-    }));
-  };
-
-  const handleAddSpecification = () => {
-    if (newSpecKey.trim() && newSpecValue.trim()) {
-      setFormData(prev => ({
-        ...prev,
-        specifications: {
-          ...prev.specifications,
-          [newSpecKey.trim()]: newSpecValue.trim()
-        }
-      }));
-      setNewSpecKey('');
-      setNewSpecValue('');
-    }
-  };
-
-  const handleRemoveSpecification = (keyToRemove: string) => {
-    setFormData(prev => ({
-      ...prev,
-      specifications: Object.fromEntries(
-        Object.entries(prev.specifications).filter(([key]) => key !== keyToRemove)
-      )
-    }));
-  };
 
   const handleImageChange = (index: number, value: string) => {
     setFormData(prev => ({
@@ -395,10 +349,16 @@ const AdminProducts: React.FC = () => {
     }
   };
 
-  if (loadingProducts) {
+  // Show loading skeleton only for initial load
+  if (isInitialLoad) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <LoadingSpinner size="lg" message="Loading products..." />
+      <div className="space-y-8 animate-pulse">
+        <div className="h-32 bg-white/10 rounded-2xl"></div>
+        <div className="h-20 bg-white/10 rounded-2xl"></div>
+        <div className="h-96 bg-white/10 rounded-2xl"></div>
+        <div className="flex justify-center">
+          <LoadingSpinner size="lg" message="Loading products..." />
+        </div>
       </div>
     );
   }
@@ -493,128 +453,194 @@ const AdminProducts: React.FC = () => {
       </Card>
 
       {/* Advanced Filters */}
-      <Card variant="glass" className="animate-fade-in-up" style={{animationDelay: '0.1s'}}>
+      <div className="card-modern p-6 animate-fade-in-up" style={{animationDelay: '0.1s'}}>
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-xl font-bold text-[var(--text-primary)] flex items-center space-x-3">
-            <div className="w-8 h-8 bg-gradient-to-br from-[var(--accent-purple)] to-[var(--accent-pink)] rounded-xl flex items-center justify-center">
-              <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="flex items-center space-x-4">
+            <div className="w-12 h-12 bg-gradient-to-br from-[var(--accent-purple)] to-[var(--accent-pink)] rounded-2xl flex items-center justify-center shadow-lg">
+              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
               </svg>
             </div>
-            <span>Advanced Filters</span>
-          </h3>
-          <Button
-            variant="ghost"
-            size="sm"
+            <div>
+              <h3 className="text-xl font-bold text-gradient">Advanced Filters</h3>
+              <p className="text-sm text-gray-400">Search and filter your products</p>
+            </div>
+          </div>
+          <button
             onClick={() => {
               setSearchTerm('');
               setSearchQuery('');
               setSelectedCategory('');
+              setStatusFilter('all');
               setSortBy('name');
               setSortOrder('asc');
             }}
-            icon={
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            }
+            className="btn-secondary px-4 py-2 flex items-center space-x-2"
           >
-            Clear All
-          </Button>
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+            <span>Clear All</span>
+          </button>
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <div className="relative">
-            <Input
-              type="text"
-              placeholder="Search products... (Press Enter to search)"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              onKeyPress={handleSearchKeyPress}
-              leftIcon={
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-6">
+          {/* Search Input */}
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-300">
+              Search Products
+            </label>
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Search products..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyPress={handleSearchKeyPress}
+                className="input-modern pl-10 pr-12 w-full"
+              />
+              <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
-              }
-              fullWidth
-            />
-            <button
-              onClick={handleSearchClick}
-              className="absolute right-2 top-1/2 transform -translate-y-1/2 p-1.5 rounded-lg bg-[var(--accent-electric)] text-white hover:bg-[var(--accent-electric)]/80 transition-all duration-200"
-              title="Search"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </button>
+              </div>
+              <button
+                onClick={handleSearchClick}
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 p-1.5 rounded-lg bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] text-white hover:scale-105 transition-all duration-200"
+                title="Search"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </button>
+            </div>
           </div>
 
-          <div className="relative">
+          {/* Category Filter */}
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-300 flex items-center justify-between">
+              <span>Category</span>
+              <span className="text-xs text-gray-500">{adminCategories.length} available</span>
+            </label>
+            <div className="relative">
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="input-modern pr-12 w-full"
+              >
+                <option value="">All Categories</option>
+                {adminCategories.map(category => (
+                  <option key={category} value={category}>{category}</option>
+                ))}
+              </select>
+              <button
+                onClick={refreshCategories}
+                disabled={loadingCategories}
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 p-1.5 rounded-lg bg-[var(--accent-electric)]/20 text-[var(--accent-electric)] hover:bg-[var(--accent-electric)]/30 transition-all duration-200 disabled:opacity-50"
+                title="Refresh categories"
+              >
+                <svg className={`w-4 h-4 ${loadingCategories ? 'animate-spin' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          {/* Status Filter */}
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-300">
+              Status
+            </label>
             <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="input-modern pr-12"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+              className="input-modern w-full"
             >
-              <option value="">All Categories ({adminCategories.length})</option>
-              {adminCategories.map(category => (
-                <option key={category} value={category}>{category}</option>
-              ))}
+              <option value="all">📊 All Status</option>
+              <option value="active">✅ Active</option>
+              <option value="inactive">❌ Inactive</option>
             </select>
-            <button
-              onClick={refreshCategories}
-              className="absolute right-1 top-1/2 transform -translate-y-1/2 p-1.5 rounded-lg bg-[var(--accent-electric)]/20 text-[var(--accent-electric)] hover:bg-[var(--accent-electric)]/30 transition-all duration-200"
-              title="Refresh categories"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-            </button>
           </div>
 
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="input-modern"
-          >
-            <option value="name">Sort by Name</option>
-            <option value="price">Sort by Price</option>
-            <option value="stock">Sort by Stock</option>
-            <option value="category">Sort by Category</option>
-          </select>
+          {/* Sort By */}
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-300">
+              Sort By
+            </label>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="input-modern w-full"
+            >
+              <option value="name">📝 Name</option>
+              <option value="price">💰 Price</option>
+              <option value="stock_quantity">📦 Stock</option>
+              <option value="created_at">📅 Date Created</option>
+            </select>
+          </div>
 
-          <select
-            value={sortOrder}
-            onChange={(e) => setSortOrder(e.target.value as 'asc' | 'desc')}
-            className="input-modern"
-          >
-            <option value="asc">Ascending ↑</option>
-            <option value="desc">Descending ↓</option>
-          </select>
+          {/* Sort Order */}
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-300">
+              Sort Order
+            </label>
+            <select
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value as 'asc' | 'desc')}
+              className="input-modern w-full"
+            >
+              <option value="asc">⬆️ Ascending</option>
+              <option value="desc">⬇️ Descending</option>
+            </select>
+          </div>
         </div>
 
         {/* Results Summary */}
         <div className="flex items-center justify-between pt-4 border-t border-white/10">
           <div className="flex items-center space-x-6 text-sm">
-            <span className="text-[var(--text-primary)] font-medium">
-              {filteredProducts.length} of {products.length} products
-            </span>
-            <span className="text-orange-400 font-medium">
-              {products.filter(p => (p.stock_quantity || p.stock || 0) < 10 && (p.stock_quantity || p.stock || 0) > 0).length} low stock
-            </span>
-            <span className="text-red-400 font-medium">
-              {products.filter(p => (p.stock_quantity || p.stock || 0) === 0).length} out of stock
-            </span>
+            <div className="flex items-center space-x-2">
+              <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
+              <span className="text-white font-medium">
+                {totalProducts} Total Products
+              </span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className="w-2 h-2 bg-orange-400 rounded-full"></div>
+              <span className="text-orange-400 font-medium">
+                {products.filter(p => (p.stock_quantity || p.stock || 0) < 10 && (p.stock_quantity || p.stock || 0) > 0).length} Low Stock
+              </span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className="w-2 h-2 bg-red-400 rounded-full"></div>
+              <span className="text-red-400 font-medium">
+                {products.filter(p => (p.stock_quantity || p.stock || 0) === 0).length} Out of Stock
+              </span>
+            </div>
           </div>
-          <span className="text-sm text-[var(--text-secondary)]">
-            Page {currentPage} of {totalPages}
-          </span>
+          <div className="flex items-center space-x-2 text-sm text-gray-400">
+            <span>Page {currentPage} of {totalPages}</span>
+            {loadingProducts && (
+              <div className="flex items-center space-x-2">
+                <div className="w-4 h-4 border-2 border-[var(--accent-electric)]/20 rounded-full animate-spin"></div>
+                <div className="absolute w-4 h-4 border-2 border-transparent border-t-[var(--accent-electric)] rounded-full animate-spin"></div>
+              </div>
+            )}
+          </div>
         </div>
-      </Card>
+      </div>
 
       {/* Products Table/Grid View */}
       {viewMode === 'table' ? (
         <Card variant="glass" className="overflow-hidden animate-fade-in-up" style={{animationDelay: '0.2s'}}>
-          <div className="overflow-x-auto">
+          {/* Non-blocking loading indicator */}
+          {loadingProducts && (
+            <div className="flex items-center justify-center space-x-2 py-3 border-b border-white/10">
+              <div className="w-4 h-4 border-2 border-[var(--accent-electric)]/20 rounded-full animate-spin"></div>
+              <div className="absolute w-4 h-4 border-2 border-transparent border-t-[var(--accent-electric)] rounded-full animate-spin"></div>
+              <span className="text-sm text-[var(--text-secondary)] font-medium">Updating products...</span>
+            </div>
+          )}
+          <div className={`overflow-x-auto transition-opacity duration-300 ${loadingProducts ? 'opacity-50' : 'opacity-100'}`}>
             <table className="w-full">
               <thead>
                 <tr className="border-b border-white/10">
@@ -666,7 +692,7 @@ const AdminProducts: React.FC = () => {
                             {product.name}
                           </p>
                           <p className="text-xs text-[var(--text-secondary)] truncate">
-                            {product.brand}
+                            {product.sku || 'No SKU'}
                           </p>
                         </div>
                       </div>
@@ -681,9 +707,9 @@ const AdminProducts: React.FC = () => {
                         <p className="text-sm font-bold text-[var(--accent-electric)]">
                           {formatPrice(product.price)}
                         </p>
-                        {product.salePrice && product.salePrice !== product.price && (
+                        {product.sale_price && product.sale_price !== product.price && (
                           <p className="text-xs text-[var(--text-secondary)] line-through">
-                            {formatPrice(product.salePrice)}
+                            {formatPrice(product.sale_price)}
                           </p>
                         )}
                       </div>
@@ -703,13 +729,20 @@ const AdminProducts: React.FC = () => {
                       </div>
                     </td>
                     <td className="py-4 px-6">
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        (product.stock_quantity || product.stock || 0) > 10 ? 'status-success' :
-                        (product.stock_quantity || product.stock || 0) > 0 ? 'status-warning' : 'status-error'
-                      }`}>
-                        {(product.stock_quantity || product.stock || 0) > 10 ? 'In Stock' :
-                         (product.stock_quantity || product.stock || 0) > 0 ? 'Low Stock' : 'Out of Stock'}
-                      </span>
+                      <div className="flex flex-col space-y-1">
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                          (product.stock_quantity || product.stock || 0) > 10 ? 'status-success' :
+                          (product.stock_quantity || product.stock || 0) > 0 ? 'status-warning' : 'status-error'
+                        }`}>
+                          {(product.stock_quantity || product.stock || 0) > 10 ? 'In Stock' :
+                           (product.stock_quantity || product.stock || 0) > 0 ? 'Low Stock' : 'Out of Stock'}
+                        </span>
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                          (product.is_active ?? true) ? 'bg-green-900/20 text-green-400 border border-green-500/30' : 'bg-red-900/20 text-red-400 border border-red-500/30'
+                        }`}>
+                          {(product.is_active ?? true) ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
                     </td>
                     <td className="py-4 px-6">
                       <div className="flex items-center space-x-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
@@ -745,7 +778,16 @@ const AdminProducts: React.FC = () => {
         </Card>
       ) : (
         /* Grid View */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div className="space-y-4">
+          {/* Non-blocking loading indicator for grid */}
+          {loadingProducts && (
+            <div className="flex items-center justify-center space-x-2 py-3">
+              <div className="w-4 h-4 border-2 border-[var(--accent-electric)]/20 rounded-full animate-spin"></div>
+              <div className="absolute w-4 h-4 border-2 border-transparent border-t-[var(--accent-electric)] rounded-full animate-spin"></div>
+              <span className="text-sm text-[var(--text-secondary)] font-medium">Updating products...</span>
+            </div>
+          )}
+          <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 transition-opacity duration-300 ${loadingProducts ? 'opacity-50' : 'opacity-100'}`}>
           {paginatedProducts.map((product, index) => (
             <Card key={product.id} variant="glass" className="hover:scale-105 transition-all duration-300 animate-fade-in-up group" style={{animationDelay: `${index * 0.1}s`}}>
               {/* Product Image */}
@@ -765,11 +807,18 @@ const AdminProducts: React.FC = () => {
                       (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300&h=200&fit=crop';
                     }}
                   />
-                  <div className={`absolute top-3 right-3 px-3 py-1 text-xs font-bold rounded-full glass backdrop-blur-xl border border-white/20 ${
-                    (product.stock_quantity || product.stock || 0) > 10 ? 'text-green-400' : 
-                    (product.stock_quantity || product.stock || 0) > 0 ? 'text-orange-400' : 'text-red-400'
-                  }`}>
-                    {(product.stock_quantity || product.stock || 0) > 0 ? `${product.stock_quantity || product.stock} in stock` : 'Out of stock'}
+                  <div className="absolute top-3 right-3 flex flex-col space-y-1">
+                    <div className={`px-3 py-1 text-xs font-bold rounded-full glass backdrop-blur-xl border border-white/20 ${
+                      (product.stock_quantity || product.stock || 0) > 10 ? 'text-green-400' : 
+                      (product.stock_quantity || product.stock || 0) > 0 ? 'text-orange-400' : 'text-red-400'
+                    }`}>
+                      {(product.stock_quantity || product.stock || 0) > 0 ? `${product.stock_quantity || product.stock} in stock` : 'Out of stock'}
+                    </div>
+                    <div className={`px-3 py-1 text-xs font-bold rounded-full glass backdrop-blur-xl border border-white/20 ${
+                      (product.is_active ?? true) ? 'text-green-400' : 'text-red-400'
+                    }`}>
+                      {(product.is_active ?? true) ? 'Active' : 'Inactive'}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -780,16 +829,16 @@ const AdminProducts: React.FC = () => {
                   <h3 className="font-semibold text-[var(--text-primary)] truncate group-hover:text-[var(--accent-electric)] transition-colors">
                     {product.name}
                   </h3>
-                  <p className="text-sm text-[var(--text-secondary)]">{product.category} • {product.brand}</p>
+                  <p className="text-sm text-[var(--text-secondary)]">{typeof product.category === 'object' ? product.category.name : product.category}</p>
                 </div>
 
                 <div className="flex items-center space-x-2">
                   <span className="text-lg font-bold text-[var(--accent-electric)]">
                     {formatPrice(product.price)}
                   </span>
-                  {product.salePrice && product.salePrice !== product.price && (
+                  {product.sale_price && product.sale_price !== product.price && (
                     <span className="text-sm text-[var(--text-secondary)] line-through">
-                      {formatPrice(product.salePrice)}
+                      {formatPrice(product.sale_price)}
                     </span>
                   )}
                 </div>
@@ -827,6 +876,7 @@ const AdminProducts: React.FC = () => {
               </div>
             </Card>
           ))}
+          </div>
         </div>
       )}
 
@@ -923,6 +973,19 @@ const AdminProducts: React.FC = () => {
                     />
                   </div>
 
+                  <div>
+                    <label className="block text-sm font-medium text-text-secondary mb-2">
+                      Short Description
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={formData.shortDescription}
+                      onChange={(e) => setFormData(prev => ({ ...prev, shortDescription: e.target.value }))}
+                      className="input-modern w-full resize-none"
+                      placeholder="Enter short product description"
+                    />
+                  </div>
+
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-text-secondary mb-2">
@@ -941,14 +1004,14 @@ const AdminProducts: React.FC = () => {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-text-secondary mb-2">
-                        Original Price
+                        Sale Price
                       </label>
                       <input
                         type="number"
                         min="0"
                         step="0.01"
-                        value={formData.originalPrice}
-                        onChange={(e) => setFormData(prev => ({ ...prev, originalPrice: parseFloat(e.target.value) || 0 }))}
+                        value={formData.salePrice}
+                        onChange={(e) => setFormData(prev => ({ ...prev, salePrice: parseFloat(e.target.value) || 0 }))}
                         className="input-modern w-full"
                         placeholder="0.00"
                       />
@@ -985,15 +1048,14 @@ const AdminProducts: React.FC = () => {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-text-secondary mb-2">
-                        Brand *
+                        SKU
                       </label>
                       <input
                         type="text"
-                        required
-                        value={formData.brand}
-                        onChange={(e) => setFormData(prev => ({ ...prev, brand: e.target.value }))}
+                        value={formData.sku}
+                        onChange={(e) => setFormData(prev => ({ ...prev, sku: e.target.value }))}
                         className="input-modern w-full"
-                        placeholder="Enter brand name"
+                        placeholder="Enter SKU or leave blank for auto-generation"
                       />
                     </div>
                   </div>
@@ -1071,96 +1133,6 @@ const AdminProducts: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Tags */}
-                  <div>
-                    <label className="block text-sm font-medium text-text-secondary mb-2">
-                      Tags
-                    </label>
-                    <div className="flex flex-wrap gap-2 mb-2">
-                      {formData.tags.map((tag, index) => (
-                        <span
-                          key={index}
-                          className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-accent-electric/20 text-accent-electric"
-                        >
-                          {tag}
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveTag(tag)}
-                            className="ml-2 text-accent-electric hover:text-accent-purple"
-                          >
-                            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <input
-                        type="text"
-                        value={newTag}
-                        onChange={(e) => setNewTag(e.target.value)}
-                        className="input-modern flex-1"
-                        placeholder="Add a tag"
-                        onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddTag())}
-                      />
-                      <button
-                        type="button"
-                        onClick={handleAddTag}
-                        className="btn-secondary text-sm py-2 px-4"
-                      >
-                        Add
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Specifications */}
-                  <div>
-                    <label className="block text-sm font-medium text-text-secondary mb-2">
-                      Specifications
-                    </label>
-                    <div className="space-y-2 mb-3">
-                      {Object.entries(formData.specifications).map(([key, value]) => (
-                        <div key={key} className="flex items-center space-x-2 p-2 bg-bg-glass rounded-lg">
-                          <span className="text-sm font-medium text-text-primary flex-1">
-                            {key}: {value}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveSpecification(key)}
-                            className="text-error hover:text-error-light transition-colors"
-                          >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <input
-                        type="text"
-                        value={newSpecKey}
-                        onChange={(e) => setNewSpecKey(e.target.value)}
-                        className="input-modern"
-                        placeholder="Specification name"
-                      />
-                      <input
-                        type="text"
-                        value={newSpecValue}
-                        onChange={(e) => setNewSpecValue(e.target.value)}
-                        className="input-modern"
-                        placeholder="Specification value"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleAddSpecification}
-                      className="btn-secondary text-sm py-2 px-4 mt-2"
-                    >
-                      Add Specification
-                    </button>
-                  </div>
                 </div>
               </div>
 

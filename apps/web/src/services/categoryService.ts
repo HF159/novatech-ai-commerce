@@ -30,6 +30,7 @@ class CategoryService {
     }
 
     try {
+      // Use single categories endpoint - let Laravel return what it has in database
       console.log('🔄 Fetching categories from API endpoint: /categories');
       const response = await api.get('/categories');
       console.log('📡 Raw API Response:', response.data);
@@ -69,70 +70,13 @@ class CategoryService {
         status: (error as any)?.response?.status || 500,
         errors: (error as any)?.response?.data?.errors || {}
       };
-      console.error('Failed to fetch categories:', apiError);
+      console.error('❌ Failed to fetch categories:', apiError);
       
-      // Return mock categories for development when backend is not available
-      console.warn('🔥 Laravel backend not available, using mock categories for development');
+      // Clear cache on error
+      this.clearCache();
       
-      const mockCategories: Category[] = [
-        {
-          id: '1',
-          name: 'Laptops',
-          slug: 'laptops',
-          description: 'High-performance laptops and notebooks',
-          level: 0,
-          productCount: 25,
-          isActive: true,
-          sortOrder: 1
-        },
-        {
-          id: '2',
-          name: 'Smartphones',
-          slug: 'smartphones',
-          description: 'Latest smartphones and mobile devices',
-          level: 0,
-          productCount: 18,
-          isActive: true,
-          sortOrder: 2
-        },
-        {
-          id: '3',
-          name: 'Gaming',
-          slug: 'gaming',
-          description: 'Gaming hardware and accessories',
-          level: 0,
-          productCount: 12,
-          isActive: true,
-          sortOrder: 3
-        },
-        {
-          id: '4',
-          name: 'Audio',
-          slug: 'audio',
-          description: 'Audio equipment and accessories',
-          level: 0,
-          productCount: 15,
-          isActive: true,
-          sortOrder: 4
-        },
-        {
-          id: '5',
-          name: 'Accessories',
-          slug: 'accessories',
-          description: 'Computer and mobile accessories',
-          level: 0,
-          productCount: 20,
-          isActive: true,
-          sortOrder: 5
-        }
-      ];
-
-      // Cache the mock data
-      this.categoriesCache = mockCategories;
-      this.cacheTimestamp = Date.now();
-      
-      console.log(`✅ Using ${mockCategories.length} mock categories for development`);
-      return mockCategories;
+      // Return empty array instead of mock data
+      return [];
     }
   }
 
@@ -153,7 +97,7 @@ class CategoryService {
     try {
       console.log('🔄 Creating category with data:', categoryData);
       console.log('📡 Making POST request to: /admin/categories');
-      const response = await api.post('/admin/categories', categoryData);
+      const response = await api.post('/categories', categoryData);
       console.log('📡 Create category response:', response.data);
       
       // Clear cache after creating
@@ -162,28 +106,9 @@ class CategoryService {
       console.log('✅ Category created successfully');
       return response.data.category || response.data;
     } catch (error: unknown) {
-      console.warn('🔥 Laravel backend not available, creating mock category for development');
-      console.error('API Error details:', error);
-      
-      // Create a mock category for development
-      const mockCategory: Category = {
-        id: String(Date.now()), // Use timestamp as unique ID
-        name: categoryData.name,
-        slug: categoryData.name.toLowerCase().replace(/\s+/g, '-'),
-        description: categoryData.description || '',
-        level: 0,
-        productCount: 0,
-        isActive: categoryData.is_active !== false,
-        sortOrder: Date.now()
-      };
-      
-      // Add to cache if it exists
-      if (this.categoriesCache) {
-        this.categoriesCache.push(mockCategory);
-        console.log(`✅ Mock category "${mockCategory.name}" added to cache`);
-      }
-      
-      return mockCategory;
+      console.error('❌ Failed to create category:', error);
+      this.clearCache();
+      throw error;
     }
   }
 
@@ -191,7 +116,7 @@ class CategoryService {
   async updateCategory(categoryId: string | number, categoryData: { name?: string; description?: string; is_active?: boolean }): Promise<Category> {
     try {
       console.log('Updating category:', categoryId, categoryData);
-      const response = await api.put(`/admin/categories/${categoryId}`, categoryData);
+      const response = await api.put(`/categories/${categoryId}`, categoryData);
       
       // Clear cache after updating
       this.clearCache();
@@ -199,26 +124,9 @@ class CategoryService {
       console.log('✅ Category updated successfully');
       return response.data.category || response.data;
     } catch (error: unknown) {
-      console.warn('🔥 Laravel backend not available, updating mock category for development');
-      console.error('API Error details:', error);
-      
-      // Update mock category in cache
-      if (this.categoriesCache) {
-        const categoryIndex = this.categoriesCache.findIndex(cat => cat.id === String(categoryId));
-        if (categoryIndex !== -1) {
-          const updatedCategory = {
-            ...this.categoriesCache[categoryIndex],
-            name: categoryData.name || this.categoriesCache[categoryIndex].name,
-            description: categoryData.description || this.categoriesCache[categoryIndex].description,
-            isActive: categoryData.is_active !== undefined ? categoryData.is_active : this.categoriesCache[categoryIndex].isActive
-          };
-          this.categoriesCache[categoryIndex] = updatedCategory;
-          console.log(`✅ Mock category "${updatedCategory.name}" updated in cache`);
-          return updatedCategory;
-        }
-      }
-      
-      throw new Error('Category not found in cache');
+      console.error('❌ Failed to update category:', error);
+      this.clearCache();
+      throw error;
     }
   }
 
@@ -226,28 +134,16 @@ class CategoryService {
   async deleteCategory(categoryId: string | number): Promise<void> {
     try {
       console.log('Deleting category:', categoryId);
-      await api.delete(`/admin/categories/${categoryId}`);
+      await api.delete(`/categories/${categoryId}`);
       
       // Clear cache after deleting
       this.clearCache();
       
       console.log('✅ Category deleted successfully');
     } catch (error: unknown) {
-      console.warn('🔥 Laravel backend not available, deleting mock category for development');
-      console.error('API Error details:', error);
-      
-      // Delete mock category from cache
-      if (this.categoriesCache) {
-        const categoryIndex = this.categoriesCache.findIndex(cat => cat.id === String(categoryId));
-        if (categoryIndex !== -1) {
-          const deletedCategory = this.categoriesCache[categoryIndex];
-          this.categoriesCache.splice(categoryIndex, 1);
-          console.log(`✅ Mock category "${deletedCategory.name}" deleted from cache`);
-          return;
-        }
-      }
-      
-      throw new Error('Category not found in cache');
+      console.error('❌ Failed to delete category:', error);
+      this.clearCache();
+      throw error;
     }
   }
 

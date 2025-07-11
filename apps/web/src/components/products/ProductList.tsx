@@ -325,15 +325,7 @@ const ProductList: React.FC = () => {
 
           {/* Products Grid */}
           <div className="flex-1">
-            {isLoading ? (
-              <div className="flex flex-col items-center justify-center h-64 space-y-4">
-                <div className="relative">
-                  <div className="w-16 h-16 border-4 border-[var(--accent-electric)]/20 rounded-full animate-spin"></div>
-                  <div className="absolute top-0 left-0 w-16 h-16 border-4 border-transparent border-t-[var(--accent-electric)] rounded-full animate-spin"></div>
-                </div>
-                <p className="text-[var(--text-secondary)] font-medium animate-pulse">Loading premium products...</p>
-              </div>
-            ) : products.length === 0 ? (
+            {products.length === 0 && !isLoading ? (
               <div className="text-center py-20 space-y-8">
                 <div className="relative mx-auto w-32 h-32">
                   <div className="absolute inset-0 bg-gradient-to-br from-[var(--accent-electric)]/20 to-[var(--accent-purple)]/20 rounded-3xl rotate-12 animate-pulse"></div>
@@ -378,8 +370,17 @@ const ProductList: React.FC = () => {
               </div>
             ) : (
               <>
+                {/* Loading indicator that doesn't block content */}
+                {isLoading && (
+                  <div className="mb-4 flex items-center justify-center space-x-2 py-2">
+                    <div className="w-4 h-4 border-2 border-[var(--accent-electric)]/20 rounded-full animate-spin"></div>
+                    <div className="absolute w-4 h-4 border-2 border-transparent border-t-[var(--accent-electric)] rounded-full animate-spin"></div>
+                    <span className="text-sm text-[var(--text-secondary)] font-medium">Updating results...</span>
+                  </div>
+                )}
+                
                 <div 
-                  className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6"
+                  className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 transition-opacity duration-300 ${isLoading ? 'opacity-70' : 'opacity-100'}`}
                   role="main"
                   aria-label={`${products.length} products found`}
                   aria-live="polite"

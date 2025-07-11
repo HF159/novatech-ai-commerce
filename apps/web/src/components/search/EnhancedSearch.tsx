@@ -195,8 +195,6 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
       abortControllerRef.current.abort();
     }
     
-    setIsLoading(true);
-    
     // For empty query, show cached suggestions immediately
     if (!debouncedQuery.trim()) {
       const newSuggestions = generateSuggestions('');
@@ -213,13 +211,27 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
     abortControllerRef.current = new AbortController();
     
     const fetchSuggestions = async () => {
+      // Don't block input - only set loading after starting the search
+      let searchStarted = false;
+      
       try {
-        // Generate local suggestions first
+        // Generate local suggestions first (immediate, no loading state)
         const localSuggestions = generateSuggestions(debouncedQuery);
+        setSuggestions(localSuggestions);
+        
+        // Only show suggestions if the input is focused
+        if (document.activeElement === inputRef.current) {
+          setShowSuggestions(true);
+        }
+        setSelectedIndex(-1);
         
         // For queries longer than 2 characters, also fetch from API
         if (debouncedQuery.length >= 2) {
           try {
+            // Set loading only when actually making API call
+            setIsLoading(true);
+            searchStarted = true;
+            
             const searchResults = await productService.searchProducts(
               { query: debouncedQuery, limit: 5 },
               abortControllerRef.current?.signal
@@ -247,31 +259,26 @@ const EnhancedSearch: React.FC<EnhancedSearchProps> = ({
             
             setSuggestions(combinedSuggestions);
           } catch (error: any) {
-            // If API call fails or is aborted, use local suggestions
+            // If API call fails or is aborted, keep local suggestions
             if (error.name !== 'AbortError') {
               console.warn('Search API failed, using local suggestions:', error);
             }
-            setSuggestions(localSuggestions);
+            // Local suggestions are already set above
           }
-        } else {
-          setSuggestions(localSuggestions);
         }
-        
-        // Only show suggestions if the input is focused
-        if (document.activeElement === inputRef.current) {
-          setShowSuggestions(true);
-        }
-        setSelectedIndex(-1);
       } catch (error) {
         console.error('Error generating suggestions:', error);
         setSuggestions([]);
       } finally {
-        setIsLoading(false);
+        // Only clear loading if we actually started an API search
+        if (searchStarted) {
+          setIsLoading(false);
+        }
       }
     };
     
-    // Small delay to prevent excessive API calls
-    const timer = setTimeout(fetchSuggestions, 150);
+    // Small delay to prevent excessive API calls, but allow immediate local suggestions
+    const timer = setTimeout(fetchSuggestions, 50); // Reduced delay for better responsiveness
     
     return () => {
       clearTimeout(timer);

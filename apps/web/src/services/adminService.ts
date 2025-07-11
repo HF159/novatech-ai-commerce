@@ -99,8 +99,8 @@ export class AdminService {
           outOfStock: 3
         },
         recentOrders: [
-          { id: '1', userId: 'user123', total: 299.99, status: 'delivered', createdAt: '2025-07-01T10:00:00Z' },
-          { id: '2', userId: 'user456', total: 159.99, status: 'processing', createdAt: '2025-07-01T09:30:00Z' }
+          { id: '1', userId: 'user123', customerName: 'John Doe', total: 299.99, status: 'delivered', createdAt: '2025-07-01T10:00:00Z' },
+          { id: '2', userId: 'user456', customerName: 'Jane Smith', total: 159.99, status: 'processing', createdAt: '2025-07-01T09:30:00Z' }
         ],
         topProducts: [
           { id: '1', name: 'Gaming Laptop RTX 4070', sales: 156, revenue: 249999 },
@@ -137,7 +137,11 @@ export class AdminService {
       if (params?.role) laravelParams.role = params.role;
       
       console.log('Fetching users with params:', laravelParams);
-      const response = await api.get('/admin/users', { params: laravelParams });
+      // Add admin flag to get all users (must be boolean/number, not string)
+      laravelParams.admin = 1;
+      
+      console.log('🔧 FIXED VERSION: Using /users endpoint with admin=1');
+      const response = await api.get('/users', { params: laravelParams });
       console.log('Users API response:', response.data);
       
       // Handle different Laravel response formats
@@ -188,7 +192,11 @@ export class AdminService {
       if (params?.search) laravelParams.search = params.search;
       if (params?.status) laravelParams.status = params.status;
       
-      const response = await api.get('/admin/orders', { params: laravelParams });
+      // Add admin flag to get all orders (must be boolean/number, not string)
+      laravelParams.admin = 1;
+      
+      console.log('🔧 FIXED VERSION: Using /orders endpoint with admin=1');
+      const response = await api.get('/orders', { params: laravelParams });
       return response.data;
     } catch (error) {
       console.error('Failed to fetch orders:', error);
@@ -260,35 +268,32 @@ export class AdminService {
     }
   }
 
-  async createUser(userData: {
-    firstName: string;
-    lastName: string;
+  async createCustomer(customerData: {
+    name: string;
     email: string;
-    role: string;
+    phone?: string;
     password: string;
   }): Promise<any> {
     try {
-      console.log('Creating user with data:', userData);
+      console.log('🔄 Creating customer:', customerData);
       
       // Transform data to match Laravel backend expectations
       const laravelData = {
-        name: `${userData.firstName} ${userData.lastName}`,
-        firstName: userData.firstName,
-        lastName: userData.lastName,
-        email: userData.email,
-        role: userData.role,
-        password: userData.password,
-        password_confirmation: userData.password, // Laravel typically requires password confirmation
+        name: customerData.name,
+        email: customerData.email,
+        phone: customerData.phone || '',
+        password: customerData.password,
+        password_confirmation: customerData.password,
+        role: 'user', // Always create as user role for customers
       };
       
-      console.log('Transformed data for Laravel:', laravelData);
-      const response = await api.post('/admin/users', laravelData);
-      console.log('User created successfully:', response.data);
+      console.log('🔄 Sending data to Laravel API:', laravelData);
+      const response = await api.post('/auth/register', laravelData);
+      console.log('✅ Customer created successfully:', response.data);
       return response.data;
     } catch (error: any) {
-      console.error('Failed to create user:', error);
+      console.error('❌ Failed to create customer:', error);
       console.error('Error response:', error.response?.data);
-      console.error('Error status:', error.response?.status);
       console.error('Validation errors:', error.response?.data?.errors);
       
       // If it's a network error or 404/500 (Laravel backend not running), provide a mock response
@@ -296,17 +301,18 @@ export class AdminService {
           error.message?.includes('Network Error') ||
           error.response?.status === 404 ||
           error.response?.status === 500) {
-        console.warn('Laravel backend not available, creating mock user for testing');
+        console.warn('Laravel backend not available, creating mock customer for testing');
         // Return a mock successful response for testing
-        const mockUser = {
+        const mockCustomer = {
           id: Math.random().toString(36).substr(2, 9),
-          name: `${userData.firstName} ${userData.lastName}`,
-          email: userData.email,
-          role: userData.role,
+          name: customerData.name,
+          email: customerData.email,
+          phone: customerData.phone || '',
+          role: 'user',
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
         };
-        return { user: mockUser };
+        return { customer: mockCustomer };
       }
       
       throw error;
@@ -315,7 +321,7 @@ export class AdminService {
 
   async updateOrderStatus(orderId: string, status: string): Promise<AdminOrder> {
     try {
-      const response = await api.patch(`/admin/orders/${orderId}/status`, { status });
+      const response = await api.patch(`/orders/${orderId}/status`, { status });
       return response.data;
     } catch (error: any) {
       console.error('Failed to update order status:', error);
@@ -325,37 +331,79 @@ export class AdminService {
   }
 
   // User Management Methods
-  async updateUser(userId: string, userData: {
-    firstName?: string;
-    lastName?: string;
-    email?: string;
+  async createUser(userData: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
     role?: string;
-    status?: 'active' | 'inactive';
-  }): Promise<AdminUser> {
+  }): Promise<any> {
     try {
-      // Transform frontend data to Laravel format
-      const laravelData: any = {};
-      if (userData.firstName && userData.lastName) {
-        laravelData.name = `${userData.firstName} ${userData.lastName}`;
-      }
-      if (userData.email) laravelData.email = userData.email;
-      if (userData.role) laravelData.role = userData.role;
-      if (userData.status) laravelData.status = userData.status;
-
-      const response = await api.put(`/admin/users/${userId}`, laravelData);
+      console.log('🔄 Creating user:', userData);
+      const response = await api.post('/admin/users', userData);
+      console.log('✅ User created:', response.data);
       return response.data;
     } catch (error: any) {
-      console.error('Failed to update user:', error);
+      console.error('Failed to create user:', error);
+      throw error;
+    }
+  }
+
+  async deleteUser(userId: string): Promise<any> {
+    try {
+      console.log('🔄 Deleting user:', userId);
+      const response = await api.delete(`/admin/users/${userId}`);
+      console.log('✅ User deleted:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error('Failed to delete user:', error);
+      throw error;
+    }
+  }
+
+  // Customer Management Methods
+  async updateCustomer(customerId: string, customerData: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    password?: string;
+    email_verified_at?: string | null;
+  }): Promise<any> {
+    try {
+      console.log('🔄 Updating customer:', customerId, customerData);
+      
+      // Transform data to match Laravel backend expectations
+      const laravelData: any = {};
+      if (customerData.name) laravelData.name = customerData.name;
+      if (customerData.email) laravelData.email = customerData.email;
+      if (customerData.phone) laravelData.phone = customerData.phone;
+      if (customerData.password) {
+        laravelData.password = customerData.password;
+        laravelData.password_confirmation = customerData.password;
+      }
+      if (customerData.email_verified_at !== undefined) {
+        laravelData.email_verified_at = customerData.email_verified_at;
+      }
+
+      console.log('🔄 Sending update data to Laravel API:', laravelData);
+      const response = await api.put(`/admin/users/${customerId}`, laravelData);
+      console.log('✅ Customer updated successfully:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error('❌ Failed to update customer:', error);
       console.error('Error response:', error.response?.data);
       throw error;
     }
   }
 
-  async deleteUser(userId: string): Promise<void> {
+  async deleteCustomer(customerId: string): Promise<any> {
     try {
-      await api.delete(`/admin/users/${userId}`);
+      console.log('🔄 Deleting customer with ID:', customerId);
+      const response = await api.delete(`/admin/users/${customerId}`);
+      console.log('✅ Customer deleted successfully:', response.data);
+      return response.data;
     } catch (error: any) {
-      console.error('Failed to delete user:', error);
+      console.error('❌ Failed to delete customer:', error);
       console.error('Error response:', error.response?.data);
       throw error;
     }
@@ -363,7 +411,7 @@ export class AdminService {
 
   async getUserById(userId: string): Promise<AdminUser> {
     try {
-      const response = await api.get(`/admin/users/${userId}`);
+      const response = await api.get(`/users/${userId}`);
       return response.data;
     } catch (error: any) {
       console.error('Failed to get user:', error);
@@ -374,7 +422,7 @@ export class AdminService {
 
   async toggleUserStatus(userId: string, status: 'active' | 'inactive'): Promise<AdminUser> {
     try {
-      const response = await api.patch(`/admin/users/${userId}/status`, { status });
+      const response = await api.patch(`/users/${userId}/status`, { status });
       return response.data;
     } catch (error: any) {
       console.error('Failed to toggle user status:', error);
@@ -385,7 +433,7 @@ export class AdminService {
 
   async resetUserPassword(userId: string, newPassword: string): Promise<void> {
     try {
-      await api.patch(`/admin/users/${userId}/password`, { 
+      await api.patch(`/users/${userId}/password`, { 
         password: newPassword,
         password_confirmation: newPassword
       });
@@ -396,87 +444,7 @@ export class AdminService {
     }
   }
 
-  async getUserRoles(): Promise<any[]> {
-    try {
-      const response = await api.get('/admin/roles');
-      return response.data;
-    } catch (error: any) {
-      console.error('Failed to get user roles:', error);
-      console.error('Error response:', error.response?.data);
-      
-      // Return mock roles as fallback
-      return [
-        {
-          id: 1,
-          name: 'admin',
-          display_name: 'Administrator',
-          description: 'Full administrative access to all system features',
-          permissions: ['*']
-        },
-        {
-          id: 2,
-          name: 'manager',
-          display_name: 'Manager',
-          description: 'Management access to products, orders, and customers',
-          permissions: ['products.manage', 'orders.manage', 'customers.view']
-        },
-        {
-          id: 3,
-          name: 'moderator',
-          display_name: 'Moderator',
-          description: 'Limited access to moderate content and reviews',
-          permissions: ['reviews.moderate', 'content.manage']
-        }
-      ];
-    }
-  }
 
-  // Settings Management Methods
-  async getSettings(): Promise<any> {
-    try {
-      const response = await api.get('/admin/settings');
-      return response.data;
-    } catch (error: any) {
-      console.error('Failed to get settings:', error);
-      console.error('Error response:', error.response?.data);
-      
-      // Return mock settings as fallback
-      return {
-        store_name: 'TechStore Pro',
-        store_description: 'Premium electronics and gadgets',
-        store_email: 'admin@techstore.com',
-        store_phone: '+1 (555) 123-4567',
-        store_address: '123 Tech Street, Silicon Valley, CA 94000',
-        business_hours: '9:00 AM - 6:00 PM',
-        timezone: 'America/Los_Angeles',
-        currency: 'USD',
-        tax_rate: 8.25,
-        shipping_cost: 9.99,
-        maintenance_mode: false,
-        maintenance_message: "We're currently performing scheduled maintenance to improve your shopping experience. We'll be back online shortly. Thank you for your patience!",
-        maintenance_completion_time: '',
-        two_factor_enabled: true,
-        password_min_length: 8,
-        session_timeout: 30,
-        max_login_attempts: 5,
-        theme: 'dark',
-        logo_url: '',
-        primary_color: '#3b82f6',
-        secondary_color: '#8b5cf6'
-      };
-    }
-  }
-
-  async updateSettings(settings: any): Promise<any> {
-    try {
-      const response = await api.put('/admin/settings', settings);
-      return response.data;
-    } catch (error: any) {
-      console.error('Failed to update settings:', error);
-      console.error('Error response:', error.response?.data);
-      throw error;
-    }
-  }
 
   async getProducts(params?: {
     page?: number;
@@ -485,6 +453,7 @@ export class AdminService {
     category?: string;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
+    status?: 'active' | 'inactive' | 'all';
   }): Promise<{ products: any[]; total: number; totalPages: number; meta?: any }> {
     try {
       // Transform frontend parameters to Laravel expected parameters
@@ -493,6 +462,7 @@ export class AdminService {
       if (params?.page) laravelParams.page = params.page;
       if (params?.limit) laravelParams.per_page = params.limit; // Laravel expects 'per_page', not 'limit'
       if (params?.search) laravelParams.search = params.search;
+      if (params?.status) laravelParams.status = params.status;
       if (params?.category && params.category !== '') {
         // Convert category name to category_id by fetching categories first
         try {
@@ -519,7 +489,7 @@ export class AdminService {
       }
       if (params?.sortOrder) laravelParams.sort_direction = params.sortOrder;
       
-      console.log('🔄 Fetching real products from Laravel API...', laravelParams);
+      console.log('🔄 Fetching products from Laravel API (admin view)...', laravelParams);
       const response = await api.get('/admin/products', { params: laravelParams });
       console.log('✅ Real products data loaded:', response.data);
       return response.data;
@@ -745,14 +715,12 @@ export class AdminService {
       const laravelData = {
         name: productData.name || '',
         description: productData.description || '',
+        short_description: productData.shortDescription || '',
         price: parseFloat(productData.price) || 0,
-        sale_price: parseFloat(productData.originalPrice) || parseFloat(productData.price) || 0, // Laravel expects 'sale_price'
+        sale_price: productData.salePrice ? parseFloat(productData.salePrice) : null,
         category_id: categoryId, // Use dynamically resolved category ID
-        brand: productData.brand || '',
         stock_quantity: parseInt(productData.stock) || 0,
         images: Array.isArray(productData.images) ? productData.images.filter((img: any) => img.trim()) : [productData.images].filter((img: any) => img && img.trim()), // Keep as array
-        tags: Array.isArray(productData.tags) ? productData.tags : [],
-        specifications: typeof productData.specifications === 'object' ? productData.specifications : {},
         is_active: productData.isActive ?? true,
         sku: productData.sku || `SKU-${Date.now()}`, // Generate SKU if not provided
       };
@@ -789,12 +757,52 @@ export class AdminService {
 
   async updateProduct(productId: string, productData: any): Promise<any> {
     try {
-      console.log('Updating product with data:', productData);
-      const response = await api.put(`/admin/products/${productId}`, productData);
-      console.log('Product updated successfully:', response.data);
+      console.log('🔄 Updating product with data:', productData);
+      
+      // Dynamic category mapping - try to get from categories API first
+      let categoryId = 1; // default fallback
+      
+      if (productData.category) {
+        try {
+          const categoriesResponse = await this.getAllCategories();
+          const categories = categoriesResponse.data || [];
+          const matchedCategory = categories.find(cat => cat.name === productData.category);
+          if (matchedCategory) {
+            categoryId = matchedCategory.id;
+          }
+        } catch {
+          // Use static mapping as fallback
+          const categoryMapping = {
+            'Laptops': 1,
+            'Smartphones': 2,
+            'Gaming': 3,
+            'Audio': 4,
+            'Accessories': 5
+          };
+          categoryId = categoryMapping[productData.category as keyof typeof categoryMapping] || 1;
+        }
+      }
+      
+      // Transform data to match Laravel backend expectations
+      const laravelData = {
+        name: productData.name || '',
+        description: productData.description || '',
+        short_description: productData.shortDescription || '',
+        price: parseFloat(productData.price) || 0,
+        sale_price: productData.salePrice ? parseFloat(productData.salePrice) : null,
+        category_id: categoryId,
+        stock_quantity: parseInt(productData.stock) || 0,
+        images: Array.isArray(productData.images) ? productData.images.filter((img: any) => img.trim()) : [productData.images].filter((img: any) => img && img.trim()),
+        is_active: productData.isActive ?? true,
+        sku: productData.sku || `SKU-${Date.now()}`,
+      };
+      
+      console.log('🔄 Sending update data to Laravel API:', laravelData);
+      const response = await api.put(`/admin/products/${productId}`, laravelData);
+      console.log('✅ Product updated successfully:', response.data);
       return response.data;
     } catch (error: any) {
-      console.error('Failed to update product:', error);
+      console.error('❌ Failed to update product:', error);
       console.error('Error response:', error.response?.data);
       console.error('Error status:', error.response?.status);
       throw error;
@@ -802,23 +810,39 @@ export class AdminService {
   }
 
   async deleteProduct(productId: string): Promise<void> {
-    await api.delete(`/admin/products/${productId}`);
+    try {
+      console.log('🔄 Deleting product with ID:', productId);
+      await api.delete(`/admin/products/${productId}`);
+      console.log('✅ Product deleted successfully');
+    } catch (error: any) {
+      console.error('❌ Failed to delete product:', error);
+      console.error('Error response:', error.response?.data);
+      throw error;
+    }
   }
 
   async getCustomers(params?: {
     page?: number;
     limit?: number;
     search?: string;
+    status?: 'active' | 'inactive' | 'all';
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
   }): Promise<{ customers: any[]; total: number; totalPages: number }> {
     try {
       // Transform frontend parameters to Laravel expected parameters
       const laravelParams: any = {};
       
       if (params?.page) laravelParams.page = params.page;
-      if (params?.limit) laravelParams.per_page = params.limit; // Laravel expects 'per_page', not 'limit'
+      if (params?.limit) laravelParams.limit = params.limit; // Use limit for the customers endpoint
       if (params?.search) laravelParams.search = params.search;
+      if (params?.status) laravelParams.status = params.status;
+      if (params?.sortBy) laravelParams.sort_by = params.sortBy;
+      if (params?.sortOrder) laravelParams.sort_order = params.sortOrder;
       
+      console.log('🔄 Fetching customers from /admin/customers with params:', laravelParams);
       const response = await api.get('/admin/customers', { params: laravelParams });
+      console.log('✅ Customers response:', response.data);
       return response.data;
     } catch (error) {
       console.error('Failed to fetch customers:', error);
@@ -880,7 +904,7 @@ export class AdminService {
     }
     
     try {
-      const response = await api.get('/admin/categories/all');
+      const response = await api.get('/admin/categories');
       console.log('Categories API response:', response.data);
       
       let categories: any[] = [];
@@ -941,11 +965,93 @@ export class AdminService {
     }
   }
 
-  async createCategory(categoryData: { name: string; description?: string; is_active?: boolean }): Promise<any> {
+  async getCategories(params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: 'active' | 'inactive' | 'all';
+    parent_id?: number | null;
+  }): Promise<{ categories: any[]; total: number; totalPages: number }> {
+    try {
+      const laravelParams: any = {};
+      
+      if (params?.page) laravelParams.page = params.page;
+      if (params?.limit) laravelParams.per_page = params.limit;
+      if (params?.search) laravelParams.search = params.search;
+      if (params?.status) laravelParams.status = params.status;
+      if (params?.parent_id !== undefined) laravelParams.parent_id = params.parent_id;
+      
+      console.log('Fetching categories with params:', laravelParams);
+      const response = await api.get('/admin/categories', { params: laravelParams });
+      
+      // Handle Laravel paginated response
+      if (response.data.data && response.data.meta) {
+        return {
+          categories: response.data.data,
+          total: response.data.meta.total,
+          totalPages: response.data.meta.last_page
+        };
+      }
+      
+      // Fallback format
+      return {
+        categories: Array.isArray(response.data) ? response.data : [],
+        total: Array.isArray(response.data) ? response.data.length : 0,
+        totalPages: 1
+      };
+    } catch (error: any) {
+      console.error('Failed to fetch categories:', error);
+      console.error('Error details:', error.response?.data);
+      
+      // Return mock data as fallback
+      return {
+        categories: [
+          {
+            id: 1,
+            name: 'Laptops',
+            slug: 'laptops',
+            description: 'High-performance laptops and notebooks',
+            is_active: true,
+            products_count: 25,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          },
+          {
+            id: 2,
+            name: 'Smartphones',
+            slug: 'smartphones',
+            description: 'Latest smartphones and mobile devices',
+            is_active: true,
+            products_count: 18,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          },
+          {
+            id: 3,
+            name: 'Gaming',
+            slug: 'gaming',
+            description: 'Gaming hardware and accessories',
+            is_active: true,
+            products_count: 12,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          }
+        ],
+        total: 3,
+        totalPages: 1
+      };
+    }
+  }
+
+  async createCategory(categoryData: { name: string; description?: string; is_active?: boolean; parent_id?: number }): Promise<any> {
     try {
       console.log('Creating category with data:', categoryData);
       const response = await api.post('/admin/categories', categoryData);
       console.log('Category created successfully:', response.data);
+      
+      // Clear cache after successful creation
+      this.categoriesCache = null;
+      
       return response.data;
     } catch (error: any) {
       console.error('Failed to create category:', error);
@@ -966,6 +1072,7 @@ export class AdminService {
           slug: categoryData.name.toLowerCase().replace(/\s+/g, '-'),
           description: categoryData.description || '',
           is_active: categoryData.is_active ?? true,
+          parent_id: categoryData.parent_id || null,
           products_count: 0,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
@@ -977,11 +1084,15 @@ export class AdminService {
     }
   }
 
-  async updateCategory(categoryId: number, categoryData: { name?: string; description?: string; is_active?: boolean }): Promise<any> {
+  async updateCategory(categoryId: number, categoryData: { name?: string; description?: string; is_active?: boolean; parent_id?: number }): Promise<any> {
     try {
       console.log('Updating category:', categoryId, 'with data:', categoryData);
       const response = await api.put(`/admin/categories/${categoryId}`, categoryData);
       console.log('Category updated successfully:', response.data);
+      
+      // Clear cache after successful update
+      this.categoriesCache = null;
+      
       return response.data;
     } catch (error: any) {
       console.error('Failed to update category:', error);
@@ -991,11 +1102,16 @@ export class AdminService {
     }
   }
 
-  async deleteCategory(categoryId: number): Promise<void> {
+  async deleteCategory(categoryId: number): Promise<any> {
     try {
       console.log('Deleting category:', categoryId);
-      await api.delete(`/admin/categories/${categoryId}`);
-      console.log('Category deleted successfully');
+      const response = await api.delete(`/admin/categories/${categoryId}`);
+      console.log('Category deletion response:', response.data);
+      
+      // Clear cache after successful deletion
+      this.categoriesCache = null;
+      
+      return response.data;
     } catch (error: any) {
       console.error('Failed to delete category:', error);
       console.error('Error response:', error.response?.data);
@@ -1004,9 +1120,9 @@ export class AdminService {
     }
   }
 
-  async getCategories(): Promise<{ categories: string[] }> {
+  async getCategoryNames(): Promise<{ categories: string[] }> {
     try {
-      const response = await api.get('/admin/products/categories');
+      const response = await api.get('/categories');
       return response.data;
     } catch (error: any) {
       console.warn('Laravel categories endpoint not available, using fallback categories');

@@ -4,14 +4,33 @@ import { useAppDispatch, useAppSelector } from '../../store';
 import { loadCart, removeFromCart, updateCartItemQuantity, clearCart } from '../../store/slices/cartSlice';
 import { addToWishlist } from '../../store/slices/wishlistSlice';
 import { addToast } from '../../store/slices/uiSlice';
-import CheckoutForm from '../checkout/CheckoutForm';
+import { orderService } from '../../services/orderService';
+import { api } from '../../services/api';
 import type { CartItem } from '../../types';
+
+interface CheckoutFormData {
+  name: string;
+  phone: string;
+  address: string;
+  city: string;
+  notes?: string;
+}
 
 const Cart: React.FC = () => {
   const dispatch = useAppDispatch();
   const { items, total, itemCount, isLoading } = useAppSelector((state) => state.cart);
-  const { isAuthenticated } = useAppSelector((state) => state.auth);
-  const [showCheckout, setShowCheckout] = useState(false);
+  const { isAuthenticated, user } = useAppSelector((state) => state.auth);
+  
+  // Checkout state
+  const [showCheckoutModal, setShowCheckoutModal] = useState(false);
+  const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
+  const [checkoutFormData, setCheckoutFormData] = useState<CheckoutFormData>({
+    name: '',
+    phone: '',
+    address: '',
+    city: '',
+    notes: '',
+  });
 
   useEffect(() => {
     dispatch(loadCart());
@@ -51,6 +70,138 @@ const Cart: React.FC = () => {
       title: 'Cart Cleared',
       message: 'All items have been removed from your cart.',
     }));
+  };
+
+  const handleCheckout = () => {
+    setShowCheckoutModal(true);
+    // Pre-fill form with user info if available
+    if (user) {
+      setCheckoutFormData(prev => ({
+        ...prev,
+        name: `${user.firstName} ${user.lastName}`.trim() || '',
+      }));
+    }
+  };
+
+  const handleCloseCheckoutModal = () => {
+    setShowCheckoutModal(false);
+    setCheckoutFormData({
+      name: '',
+      phone: '',
+      address: '',
+      city: '',
+      notes: '',
+    });
+  };
+
+  const handleSubmitOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!user) {
+      dispatch(addToast({
+        type: 'error',
+        title: 'Authentication Required',
+        message: 'Please log in to complete your order.',
+      }));
+      return;
+    }
+
+    if (items.length === 0) {
+      dispatch(addToast({
+        type: 'error',
+        title: 'Empty Cart',
+        message: 'Your cart is empty. Please add some items before placing an order.',
+      }));
+      return;
+    }
+
+    setIsSubmittingOrder(true);
+    
+    try {
+      // First, sync cart items with the backend so the order can be created
+      console.log('🔄 Syncing cart items with backend...');
+      const cartSyncData = {
+        items: items.map(item => ({
+          product: {
+            id: item.product.id,
+          },
+          quantity: item.quantity,
+        }))
+      };
+      
+      try {
+        await api.post('/cart/sync', cartSyncData);
+        console.log('✅ Cart synced successfully');
+      } catch (syncError) {
+        console.warn('⚠️ Cart sync failed, continuing with order creation:', syncError);
+        // Continue with order creation even if sync fails
+      }
+      
+      // Now create the order using the correct format expected by Laravel API
+      const orderData = {
+        shipping_address: {
+          name: checkoutFormData.name,
+          address_line_1: checkoutFormData.address,
+          city: checkoutFormData.city,
+          state: 'N/A',
+          postal_code: '00000',
+          country: 'Palestine',
+          phone: checkoutFormData.phone || '',
+        },
+        payment_method: 'cash_on_delivery',
+        notes: checkoutFormData.notes || '',
+      };
+
+      console.log('🔄 Creating order with data:', orderData);
+      const response = await api.post('/orders', orderData);
+      console.log('✅ Order response:', response.data);
+      const order = response.data.order || response.data;
+      
+      // Clear cart after successful order
+      dispatch(clearCart());
+      
+      // Show success message
+      dispatch(addToast({
+        type: 'success',
+        title: 'Order Placed Successfully!',
+        message: `Your order #${order.order_number || order.id} has been placed and will be delivered soon.`,
+      }));
+      
+      // Close modal
+      handleCloseCheckoutModal();
+      
+    } catch (error: any) {
+      console.error('Order creation failed:', error);
+      console.error('Error response:', error.response?.data);
+      
+      let errorMessage = 'Failed to place order. Please try again.';
+      let errorTitle = 'Order Failed';
+      
+      if (error.code === 'ECONNREFUSED' || error.message?.includes('Network Error')) {
+        errorTitle = 'Backend Not Available';
+        errorMessage = 'The Laravel backend server is not running on port 8000. Please start the backend server first.';
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.response?.data?.errors) {
+        errorTitle = 'Validation Failed';
+        const errors = Object.values(error.response.data.errors).flat();
+        errorMessage = errors.join(', ');
+      } else if (error.response?.status === 422) {
+        errorTitle = 'Validation Failed';
+        errorMessage = 'Please check all required fields are filled correctly.';
+      } else if (error.response?.status === 500) {
+        errorTitle = 'Server Error';
+        errorMessage = 'Internal server error. Please check the Laravel backend logs.';
+      }
+      
+      dispatch(addToast({
+        type: 'error',
+        title: errorTitle,
+        message: errorMessage,
+      }));
+    } finally {
+      setIsSubmittingOrder(false);
+    }
   };
 
   const calculateItemTotal = (item: CartItem) => {
@@ -367,35 +518,24 @@ const Cart: React.FC = () => {
               <div className="mt-8 space-y-4">
                 {isAuthenticated ? (
                   <button 
-                    onClick={() => setShowCheckout(true)}
+                    onClick={handleCheckout}
                     className="group w-full btn-primary-gradient py-4 px-6 rounded-2xl font-bold text-lg hover:scale-105 transition-all duration-300 shadow-xl flex items-center justify-center space-x-3"
                   >
                     <svg className="w-5 h-5 group-hover:rotate-12 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
                     </svg>
-                    <span>Place Order (Cash on Delivery)</span>
+                    <span>Proceed to Checkout</span>
                   </button>
                 ) : (
-                  <>
-                    <Link
-                      to="/login"
-                      className="group w-full btn-primary-gradient py-4 px-6 rounded-2xl font-bold text-lg hover:scale-105 transition-all duration-300 shadow-xl text-center flex items-center justify-center space-x-3"
-                    >
-                      <svg className="w-5 h-5 group-hover:rotate-12 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                      </svg>
-                      <span>Sign In for Cash on Delivery</span>
-                    </Link>
-                    <button 
-                      onClick={() => setShowCheckout(true)}
-                      className="group w-full btn-secondary py-4 px-6 rounded-2xl font-bold text-lg hover:scale-105 transition-all duration-300 flex items-center justify-center space-x-3"
-                    >
-                      <svg className="w-5 h-5 group-hover:rotate-12 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-                      </svg>
-                      <span>Order as Guest (COD)</span>
-                    </button>
-                  </>
+                  <Link
+                    to="/login"
+                    className="group w-full btn-primary-gradient py-4 px-6 rounded-2xl font-bold text-lg hover:scale-105 transition-all duration-300 shadow-xl text-center flex items-center justify-center space-x-3"
+                  >
+                    <svg className="w-5 h-5 group-hover:rotate-12 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                    </svg>
+                    <span>Sign In to Checkout</span>
+                  </Link>
                 )}
               </div>
 
@@ -443,10 +583,185 @@ const Cart: React.FC = () => {
         </div>
       </div>
     </div>
-    {showCheckout && (
-      <CheckoutForm onClose={() => setShowCheckout(false)} />
+
+    {/* Checkout Modal */}
+    {showCheckoutModal && (
+      <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+        <div className="bg-[var(--bg-secondary)] border border-white/30 rounded-2xl p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto backdrop-blur-xl">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-2xl font-bold text-[var(--text-primary)] flex items-center space-x-3">
+              <div className="w-8 h-8 bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-xl flex items-center justify-center">
+                <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+              </div>
+              <span>Complete Your Order</span>
+            </h2>
+            <button
+              onClick={handleCloseCheckoutModal}
+              className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmitOrder} className="space-y-6">
+            {/* Order Summary */}
+            <div className="glass rounded-xl p-6 border border-white/10">
+              <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-4">Order Summary</h3>
+              <div className="space-y-3">
+                <div className="flex justify-between">
+                  <span className="text-[var(--text-secondary)]">Subtotal ({itemCount} items)</span>
+                  <span className="text-[var(--text-primary)] font-semibold">${total.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--text-secondary)]">Shipping</span>
+                  <span className="text-[var(--text-primary)] font-semibold">
+                    {shippingCost === 0 ? 'Free' : `$${shippingCost.toFixed(2)}`}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--text-secondary)]">Tax</span>
+                  <span className="text-[var(--text-primary)] font-semibold">${tax.toFixed(2)}</span>
+                </div>
+                <div className="border-t border-white/10 pt-3">
+                  <div className="flex justify-between">
+                    <span className="text-xl font-bold text-[var(--text-primary)]">Total</span>
+                    <span className="text-xl font-bold text-[var(--accent-electric)]">${finalTotal.toFixed(2)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Delivery Information */}
+            <div className="glass rounded-xl p-6 border border-white/10">
+              <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-4">Delivery Information</h3>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">
+                    Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={checkoutFormData.name}
+                    onChange={(e) => setCheckoutFormData(prev => ({ ...prev, name: e.target.value }))}
+                    className="input-modern w-full"
+                    placeholder="Enter your full name"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">
+                    Phone Number *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={checkoutFormData.phone}
+                    onChange={(e) => setCheckoutFormData(prev => ({ ...prev, phone: e.target.value }))}
+                    className="input-modern w-full"
+                    placeholder="Enter your phone number"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">
+                    Address *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={checkoutFormData.address}
+                    onChange={(e) => setCheckoutFormData(prev => ({ ...prev, address: e.target.value }))}
+                    className="input-modern w-full"
+                    placeholder="Enter your delivery address"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">
+                    City *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={checkoutFormData.city}
+                    onChange={(e) => setCheckoutFormData(prev => ({ ...prev, city: e.target.value }))}
+                    className="input-modern w-full"
+                    placeholder="Enter your city"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">
+                    Order Notes (Optional)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={checkoutFormData.notes}
+                    onChange={(e) => setCheckoutFormData(prev => ({ ...prev, notes: e.target.value }))}
+                    className="input-modern w-full resize-none"
+                    placeholder="Any special instructions for your order..."
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Payment Method */}
+            <div className="glass rounded-xl p-6 border border-white/10">
+              <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-4">Payment Method</h3>
+              <div className="glass rounded-xl p-4 border border-green-500/30">
+                <div className="flex items-center space-x-3">
+                  <div className="w-12 h-12 bg-gradient-to-br from-green-500/20 to-green-600/20 rounded-xl flex items-center justify-center">
+                    <svg className="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-[var(--text-primary)]">Cash on Delivery</h4>
+                    <p className="text-sm text-[var(--text-secondary)]">Pay when you receive your order</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Form Actions */}
+            <div className="flex items-center justify-end space-x-4 pt-6 border-t border-white/10">
+              <button
+                type="button"
+                onClick={handleCloseCheckoutModal}
+                className="btn-secondary px-6 py-2"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmittingOrder}
+                className="btn-primary px-6 py-2 flex items-center space-x-2"
+              >
+                {isSubmittingOrder ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white/20 rounded-full animate-spin border-t-white"></div>
+                    <span>Placing Order...</span>
+                  </>
+                ) : (
+                  <>
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>Place Order</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
     )}
-  </>
+    </>
   );
 };
 

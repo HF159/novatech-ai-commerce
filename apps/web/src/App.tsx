@@ -30,8 +30,7 @@ import StockNotifications from './components/shared/StockNotifications';
 import ScrollToTop from './components/shared/ScrollToTop';
 import ProtectedRoute from './components/shared/ProtectedRoute';
 
-// Chat Widget
-import ChatWidget from './components/chat/ChatWidget';
+// Chat Widget - removed
 
 function AppContent() {
   const dispatch = useAppDispatch();
@@ -131,8 +130,7 @@ function AppContent() {
           />
         )}
 
-        {/* AI Chat Widget */}
-        <ChatWidget />
+        {/* AI Chat Widget - removed */}
       </div>
     </Router>
   );

@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { logout } from '../../store/slices/authSlice';
-import { fetchCategories, selectActiveCategories } from '../../store/slices/categoriesSlice';
+import { fetchCategories, selectActiveCategories, selectCategoriesCount } from '../../store/slices/categoriesSlice';
 import EnhancedSearch from '../search/EnhancedSearch';
 import SimpleSearch from '../search/SimpleSearch';
 
@@ -13,6 +13,7 @@ const Header: React.FC = () => {
   const { items: cartItems } = useAppSelector((state) => state.cart);
   const { items: wishlistItems } = useAppSelector((state) => state.wishlist);
   const categories = useAppSelector(selectActiveCategories);
+  const categoriesCount = useAppSelector(selectCategoriesCount);
   
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -72,10 +73,10 @@ const Header: React.FC = () => {
 
   // Fetch categories when component mounts (only if not already loaded)
   useEffect(() => {
-    if (categories.length === 0) {
+    if (categoriesCount === 0) {
       dispatch(fetchCategories(true));
     }
-  }, [dispatch, categories.length]);
+  }, [dispatch, categoriesCount]);
 
   // Get icon for category
   const getCategoryIcon = (categoryName: string) => {

@@ -12,7 +12,8 @@ const AdminOrders: React.FC = () => {
   
   const [orders, setOrders] = useState<any[]>([]);
   const [totalOrders, setTotalOrders] = useState(0);
-  const [loadingOrders, setLoadingOrders] = useState(true);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchQuery, setSearchQuery] = useState(''); // This will be used for API calls
   const [statusFilter, setStatusFilter] = useState<OrderStatus | ''>('');
@@ -44,6 +45,7 @@ const AdminOrders: React.FC = () => {
       }));
     } finally {
       setLoadingOrders(false);
+      setIsInitialLoad(false);
     }
   }, [currentPage, searchQuery, statusFilter, sortBy, sortOrder, itemsPerPage, dispatch]);
 
@@ -129,10 +131,16 @@ const AdminOrders: React.FC = () => {
     return formatPrice(amount);
   };
 
-  if (loadingOrders) {
+  // Show loading skeleton only for initial load
+  if (isInitialLoad) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <LoadingSpinner size="lg" message="Loading orders..." />
+      <div className="space-y-8 animate-pulse">
+        <div className="h-32 bg-white/10 rounded-2xl"></div>
+        <div className="h-20 bg-white/10 rounded-2xl"></div>
+        <div className="h-96 bg-white/10 rounded-2xl"></div>
+        <div className="flex justify-center">
+          <LoadingSpinner size="lg" message="Loading orders..." />
+        </div>
       </div>
     );
   }
@@ -379,7 +387,15 @@ const AdminOrders: React.FC = () => {
 
       {/* Premium Orders Table */}
       <Card variant="glass" className="overflow-hidden animate-fade-in-up" style={{animationDelay: '0.7s'}}>
-        <div className="overflow-x-auto">
+        {/* Non-blocking loading indicator */}
+        {loadingOrders && (
+          <div className="flex items-center justify-center space-x-2 py-3 border-b border-white/10">
+            <div className="w-4 h-4 border-2 border-[var(--accent-electric)]/20 rounded-full animate-spin"></div>
+            <div className="absolute w-4 h-4 border-2 border-transparent border-t-[var(--accent-electric)] rounded-full animate-spin"></div>
+            <span className="text-sm text-[var(--text-secondary)] font-medium">Updating orders...</span>
+          </div>
+        )}
+        <div className={`overflow-x-auto transition-opacity duration-300 ${loadingOrders ? 'opacity-50' : 'opacity-100'}`}>
           <table className="w-full">
             <thead>
               <tr className="border-b border-white/10">

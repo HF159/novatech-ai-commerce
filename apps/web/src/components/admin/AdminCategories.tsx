@@ -1,335 +1,335 @@
 import React, { useState, useEffect } from 'react';
-import { useAppDispatch, useAppSelector } from '../../store';
-import { addToast } from '../../store/slices/uiSlice';
-import { fetchCategories, createCategory, deleteCategory, updateCategory, selectCategories } from '../../store/slices/categoriesSlice';
-import type { Category } from '../../types/product';
 import { adminService } from '../../services/adminService';
 
-interface NewCategory {
+interface Category {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  is_active: boolean;
+  parent_id: number | null;
+  products_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+interface CategoryFormData {
   name: string;
   description: string;
+  is_active: boolean;
+  parent_id?: number;
 }
 
 const AdminCategories: React.FC = () => {
-  const dispatch = useAppDispatch();
-  const categories = useAppSelector(selectCategories);
-  const [isLoading, setIsLoading] = useState(true);
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [newCategory, setNewCategory] = useState<NewCategory>({
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [formData, setFormData] = useState<CategoryFormData>({
     name: '',
-    description: ''
+    description: '',
+    is_active: true,
+    parent_id: undefined
   });
 
-
-  // Add new category
-  const handleAddCategory = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newCategory.name.trim()) {
-      dispatch(addToast({ 
-        type: 'error',
-        title: 'Validation Error',
-        message: 'Category name is required'
-      }));
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      const categoryData = {
-        name: newCategory.name.trim(),
-        description: newCategory.description.trim(),
-        is_active: true
-      };
-      
-      // Use Redux action to create category
-      await dispatch(createCategory(categoryData)).unwrap();
-      
-      dispatch(addToast({ 
-        type: 'success',
-        title: 'Category Created',
-        message: 'Category has been created successfully'
-      }));
-      
-      setNewCategory({ name: '', description: '' });
-      setShowAddModal(false);
-    } catch (error: any) {
-      console.error('Error creating category:', error);
-      
-      // Extract validation errors if available
-      let errorMessage = 'Failed to create category. Please try again.';
-      if (error.response?.data?.errors) {
-        const validationErrors = Object.values(error.response.data.errors).flat();
-        errorMessage = validationErrors.join(', ');
-      } else if (error.response?.data?.message) {
-        errorMessage = error.response.data.message;
-      } else if (error.message) {
-        errorMessage = error.message;
-      }
-      
-      dispatch(addToast({ 
-        type: 'error',
-        title: 'Error',
-        message: errorMessage
-      }));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  // Delete category
-  const handleDeleteCategory = async () => {
-    if (!selectedCategory) return;
-
-    setIsSubmitting(true);
-    try {
-      await dispatch(deleteCategory(selectedCategory.id)).unwrap();
-      dispatch(addToast({ 
-        type: 'success',
-        title: 'Category Deleted',
-        message: 'Category has been deleted successfully'
-      }));
-      setShowDeleteModal(false);
-      setSelectedCategory(null);
-    } catch (error: any) {
-      console.error('Error deleting category:', error);
-      dispatch(addToast({ 
-        type: 'error',
-        title: 'Error',
-        message: error.message || 'Failed to delete category. Please try again.'
-      }));
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  // Toggle category status
-  const handleToggleStatus = async (category: Category) => {
-    try {
-      await dispatch(updateCategory({
-        id: category.id,
-        data: { is_active: !category.isActive }
-      })).unwrap();
-      
-      dispatch(addToast({ 
-        type: 'success',
-        title: 'Category Updated',
-        message: `Category ${!category.isActive ? 'activated' : 'deactivated'} successfully`
-      }));
-    } catch (error: any) {
-      console.error('Error updating category status:', error);
-      dispatch(addToast({ 
-        type: 'error',
-        title: 'Error',
-        message: 'Failed to update category status. Please try again.'
-      }));
-    }
-  };
+  // Pagination and filtering
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
 
   useEffect(() => {
-    dispatch(fetchCategories(false));
-    setIsLoading(false);
-  }, [dispatch]);
+    fetchCategories();
+  }, [currentPage, searchTerm, statusFilter]);
 
-  if (isLoading) {
+  const fetchCategories = async () => {
+    try {
+      setLoading(true);
+      const response = await adminService.getCategories({
+        page: currentPage,
+        limit: 10,
+        search: searchTerm || undefined,
+        status: statusFilter === 'all' ? undefined : statusFilter
+      });
+      setCategories(response.categories);
+      setTotalPages(response.totalPages);
+    } catch (err) {
+      setError('Failed to load categories');
+      console.error('Error fetching categories:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (editingCategory) {
+        await adminService.updateCategory(editingCategory.id, formData);
+      } else {
+        await adminService.createCategory(formData);
+      }
+      setShowForm(false);
+      setEditingCategory(null);
+      setFormData({ name: '', description: '', is_active: true, parent_id: undefined });
+      fetchCategories();
+    } catch (err) {
+      setError('Failed to save category');
+      console.error('Error saving category:', err);
+    }
+  };
+
+  const handleEdit = (category: Category) => {
+    setEditingCategory(category);
+    setFormData({
+      name: category.name,
+      description: category.description,
+      is_active: category.is_active,
+      parent_id: category.parent_id || undefined
+    });
+    setShowForm(true);
+  };
+
+  const handleDelete = async (categoryId: number) => {
+    if (window.confirm('Are you sure you want to delete this category?')) {
+      try {
+        await adminService.deleteCategory(categoryId);
+        fetchCategories();
+      } catch (err) {
+        setError('Failed to delete category');
+        console.error('Error deleting category:', err);
+      }
+    }
+  };
+
+  const handleCloseForm = () => {
+    setShowForm(false);
+    setEditingCategory(null);
+    setFormData({ name: '', description: '', is_active: true, parent_id: undefined });
+  };
+
+  const getStatusColor = (isActive: boolean) => {
+    return isActive ? 'status-success' : 'status-error';
+  };
+
+  if (loading && categories.length === 0) {
     return (
-      <div className="flex items-center justify-center min-h-64">
-        <div className="relative">
-          <div className="w-16 h-16 border-4 border-[var(--accent-electric)]/30 border-t-[var(--accent-electric)] rounded-full animate-spin"></div>
-          <div className="absolute inset-0 w-16 h-16 border-4 border-[var(--accent-purple)]/20 border-b-[var(--accent-purple)] rounded-full animate-spin" style={{animationDirection: 'reverse', animationDuration: '1.5s'}}></div>
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="glass p-8 rounded-2xl animate-pulse-glow">
+          <div className="flex items-center space-x-4">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-400"></div>
+            <div className="text-xl text-gradient font-semibold">Loading categories...</div>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-gradient">Category Management</h2>
-          <p className="text-[var(--text-secondary)] mt-1">
-            Manage product categories and organize your inventory
-          </p>
-        </div>
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="btn-primary-gradient px-6 py-3 rounded-xl font-semibold transition-all duration-300 hover:scale-105"
-        >
-          <div className="flex items-center space-x-2">
+    <div className="min-h-screen p-6 space-y-8">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="flex justify-between items-center mb-8 animate-fade-in-up">
+          <div>
+            <h1 className="text-4xl font-bold text-gradient mb-2">Categories Management</h1>
+            <p className="text-lg text-gray-300">Manage your product categories</p>
+          </div>
+          <button
+            onClick={() => setShowForm(true)}
+            className="btn-primary px-6 py-3 flex items-center space-x-2"
+          >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
             <span>Add Category</span>
-          </div>
-        </button>
-      </div>
+          </button>
+        </div>
 
-      {/* Categories Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {categories.map((category) => (
-          <div
-            key={category.id}
-            className="glass rounded-2xl p-6 border border-white/10 hover:border-[var(--accent-electric)]/50 transition-all duration-300"
-          >
-            <div className="flex items-start justify-between mb-4">
-              <div className="flex-1">
-                <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-1">
-                  {category.name}
-                </h3>
-                <p className="text-sm text-[var(--text-secondary)] mb-2">
-                  {category.description || 'No description'}
-                </p>
-                <div className="flex items-center space-x-4 text-xs text-[var(--text-secondary)]">
-                  <span className="flex items-center space-x-1">
-                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                    </svg>
-                    <span>{category.productCount} products</span>
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={() => handleToggleStatus(category)}
-                  className={`p-2 rounded-xl transition-all duration-300 ${
-                    category.isActive
-                      ? 'bg-green-500/20 text-green-400 hover:bg-green-500/30'
-                      : 'bg-gray-500/20 text-gray-400 hover:bg-gray-500/30'
-                  }`}
-                  title={category.isActive ? 'Deactivate category' : 'Activate category'}
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={category.isActive ? "M5.636 5.636l12.728 12.728m0-12.728L5.636 18.364" : "M5 13l4 4L19 7"} />
-                  </svg>
-                </button>
-                <button
-                  onClick={() => {
-                    setSelectedCategory(category);
-                    setShowDeleteModal(true);
-                  }}
-                  className="p-2 rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-all duration-300"
-                  title="Delete category"
-                >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </button>
-              </div>
+        {/* Error Message */}
+        {error && (
+          <div className="glass p-4 rounded-xl border-red-500/20 mb-6 animate-fade-in-up">
+            <div className="flex items-center space-x-2 text-red-400">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>{error}</span>
             </div>
-            
-            <div className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-              category.isActive
-                ? 'bg-green-500/20 text-green-400'
-                : 'bg-gray-500/20 text-gray-400'
-            }`}>
-              {category.isActive ? 'Active' : 'Inactive'}
-            </div>
-          </div>
-        ))}
-
-        {categories.length === 0 && (
-          <div className="col-span-full text-center py-12">
-            <svg className="w-12 h-12 text-[var(--text-secondary)] mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-            </svg>
-            <p className="text-[var(--text-secondary)]">No categories found</p>
           </div>
         )}
+
+        {/* Filters */}
+        <div className="card-modern p-6 mb-8 animate-fade-in-up">
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex-1">
+              <input
+                type="text"
+                placeholder="Search categories..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="input-modern w-full"
+              />
+            </div>
+            <div className="flex gap-2">
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+                className="input-modern"
+              >
+                <option value="all">All Status</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Categories Table */}
+        <div className="card-modern p-6 animate-fade-in-up">
+          <div className="overflow-x-auto">
+            <table className="min-w-full">
+              <thead>
+                <tr className="border-b border-gray-700">
+                  <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">Name</th>
+                  <th className="text-left py-3 px-4 text-sm font-medium text-gray-400">Description</th>
+                  <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">Products</th>
+                  <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">Status</th>
+                  <th className="text-center py-3 px-4 text-sm font-medium text-gray-400">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {categories.map((category) => (
+                  <tr key={category.id} className="border-b border-gray-700 last:border-b-0 hover-lift">
+                    <td className="py-4 px-4">
+                      <div className="font-medium text-white">{category.name}</div>
+                      <div className="text-sm text-gray-400">{category.slug}</div>
+                    </td>
+                    <td className="py-4 px-4">
+                      <div className="text-gray-300 line-clamp-2">{category.description}</div>
+                    </td>
+                    <td className="py-4 px-4 text-center">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-900 text-blue-200">
+                        {category.products_count}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4 text-center">
+                      <span className={`inline-block px-3 py-1 text-xs rounded-full font-medium ${getStatusColor(category.is_active)}`}>
+                        {category.is_active ? 'Active' : 'Inactive'}
+                      </span>
+                    </td>
+                    <td className="py-4 px-4 text-center">
+                      <div className="flex justify-center space-x-2">
+                        <button
+                          onClick={() => handleEdit(category)}
+                          className="p-2 text-blue-400 hover:text-blue-300 hover:bg-blue-900/20 rounded-lg transition-colors"
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                          </svg>
+                        </button>
+                        <button
+                          onClick={() => handleDelete(category.id)}
+                          className="p-2 text-red-400 hover:text-red-300 hover:bg-red-900/20 rounded-lg transition-colors"
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="mt-6 flex justify-center">
+              <div className="flex space-x-2">
+                <button
+                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                  disabled={currentPage === 1}
+                  className="px-4 py-2 text-sm font-medium text-gray-300 bg-gray-700 rounded-lg hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Previous
+                </button>
+                <span className="flex items-center px-4 py-2 text-sm text-gray-300">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <button
+                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                  disabled={currentPage === totalPages}
+                  className="px-4 py-2 text-sm font-medium text-gray-300 bg-gray-700 rounded-lg hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Add Category Modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="glass rounded-2xl p-8 w-full max-w-md border border-white/20">
-            <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-6">Add New Category</h3>
+      {/* Modal Form */}
+      {showForm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+          <div className="glass p-8 rounded-2xl w-full max-w-md animate-scale-in">
+            <h2 className="text-2xl font-bold text-gradient mb-6">
+              {editingCategory ? 'Edit Category' : 'Add Category'}
+            </h2>
             
-            <form onSubmit={handleAddCategory} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">
-                  Category Name *
-                </label>
+                <label className="block text-sm font-medium text-gray-300 mb-2">Name</label>
                 <input
                   type="text"
-                  value={newCategory.name}
-                  onChange={(e) => setNewCategory(prev => ({ ...prev, name: e.target.value }))}
-                  className="w-full px-4 py-3 glass rounded-xl border border-white/20 text-[var(--text-primary)] placeholder-[var(--text-secondary)] focus:border-[var(--accent-electric)] focus:outline-none transition-all duration-300"
-                  placeholder="Enter category name"
                   required
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  className="input-modern w-full"
+                  placeholder="Enter category name"
                 />
               </div>
-              
+
               <div>
-                <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">
-                  Description
-                </label>
+                <label className="block text-sm font-medium text-gray-300 mb-2">Description</label>
                 <textarea
-                  value={newCategory.description}
-                  onChange={(e) => setNewCategory(prev => ({ ...prev, description: e.target.value }))}
-                  className="w-full px-4 py-3 glass rounded-xl border border-white/20 text-[var(--text-primary)] placeholder-[var(--text-secondary)] focus:border-[var(--accent-electric)] focus:outline-none transition-all duration-300 resize-none"
-                  placeholder="Enter category description"
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  className="input-modern w-full"
                   rows={3}
+                  placeholder="Enter category description"
                 />
               </div>
-              
-              <div className="flex items-center space-x-3 pt-4">
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="flex-1 btn-primary-gradient py-3 rounded-xl font-semibold transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
-                >
-                  {isSubmitting ? 'Creating...' : 'Create Category'}
-                </button>
+
+              <div>
+                <label className="flex items-center space-x-3">
+                  <input
+                    type="checkbox"
+                    checked={formData.is_active}
+                    onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
+                    className="rounded border-gray-600 text-blue-600 focus:ring-blue-500"
+                  />
+                  <span className="text-sm text-gray-300">Active</span>
+                </label>
+              </div>
+
+              <div className="flex space-x-3 pt-4">
                 <button
                   type="button"
-                  onClick={() => {
-                    setShowAddModal(false);
-                    setNewCategory({ name: '', description: '' });
-                  }}
-                  className="flex-1 px-6 py-3 glass rounded-xl border border-white/20 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all duration-300"
+                  onClick={handleCloseForm}
+                  className="btn-secondary flex-1"
                 >
                   Cancel
                 </button>
+                <button
+                  type="submit"
+                  className="btn-primary flex-1"
+                >
+                  {editingCategory ? 'Update' : 'Create'}
+                </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* Delete Confirmation Modal */}
-      {showDeleteModal && selectedCategory && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="glass rounded-2xl p-8 w-full max-w-md border border-white/20">
-            <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-4">Delete Category</h3>
-            <p className="text-[var(--text-secondary)] mb-6">
-              Are you sure you want to delete the category <strong className="text-[var(--text-primary)]">"{selectedCategory.name}"</strong>? 
-              {selectedCategory.productCount > 0 && (
-                <span className="text-red-400 block mt-2">
-                  Warning: This category has {selectedCategory.productCount} product(s). Deleting it may affect those products.
-                </span>
-              )}
-            </p>
-            
-            <div className="flex items-center space-x-3">
-              <button
-                onClick={handleDeleteCategory}
-                disabled={isSubmitting}
-                className="flex-1 bg-red-500 hover:bg-red-600 text-white py-3 rounded-xl font-semibold transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
-              >
-                {isSubmitting ? 'Deleting...' : 'Delete'}
-              </button>
-              <button
-                onClick={() => {
-                  setShowDeleteModal(false);
-                  setSelectedCategory(null);
-                }}
-                className="flex-1 px-6 py-3 glass rounded-xl border border-white/20 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all duration-300"
-              >
-                Cancel
-              </button>
-            </div>
           </div>
         </div>
       )}

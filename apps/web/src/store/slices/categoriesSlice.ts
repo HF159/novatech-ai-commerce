@@ -153,7 +153,7 @@ const categoriesSlice = createSlice({
 
 export const { clearError, clearCache } = categoriesSlice.actions;
 
-// Selectors
+// Base selectors
 export const selectCategories = (state: { categories: CategoriesState }) => state.categories.categories;
 export const selectCategoriesLoading = (state: { categories: CategoriesState }) => state.categories.isLoading;
 export const selectCategoriesError = (state: { categories: CategoriesState }) => state.categories.error;
@@ -161,9 +161,49 @@ export const selectCategoriesError = (state: { categories: CategoriesState }) =>
 // Memoized selectors to prevent unnecessary re-renders
 export const selectActiveCategories = createSelector(
   [selectCategories],
-  (categories) => categories.filter(cat => cat.isActive)
+  (categories) => {
+    // Return categories from database - let Laravel decide what to send
+    if (!Array.isArray(categories)) return [];
+    return categories.filter(cat => {
+      // Ensure consistent boolean comparison to avoid memoization issues
+      if (!cat) return false;
+      const isActive = cat.isActive ?? true;
+      return isActive === true;
+    });
+  }
 );
 
-// Removed unused selectCategoryNames selector
+export const selectAllCategories = createSelector(
+  [selectCategories],
+  (categories) => {
+    // Return all categories from database
+    if (!Array.isArray(categories)) return [];
+    return categories;
+  }
+);
+
+export const selectCategoryNames = createSelector(
+  [selectActiveCategories],
+  (categories) => {
+    // Ensure we always return the same reference for the same data
+    if (!Array.isArray(categories)) return [];
+    return categories.map(cat => {
+      // Use the correct property name from the Category interface
+      const name = cat?.name || '';
+      return typeof name === 'string' ? name : '';
+    }).filter(Boolean);
+  }
+);
+
+// Category count selectors
+export const selectCategoriesCount = createSelector(
+  [selectAllCategories],
+  (categories) => categories.length
+);
+
+export const selectActiveCategoriesCount = createSelector(
+  [selectActiveCategories],
+  (categories) => categories.length
+);
 
 export default categoriesSlice.reducer;

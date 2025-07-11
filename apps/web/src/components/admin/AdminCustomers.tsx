@@ -5,20 +5,37 @@ import { Card, Button, LoadingSpinner } from '../shared';
 import { formatPrice } from '../../utils';
 import { adminService } from '../../services/adminService';
 
+interface CustomerFormData {
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+}
+
 const AdminCustomers: React.FC = () => {
   const dispatch = useAppDispatch();
   
   const [customers, setCustomers] = useState<any[]>([]);
   const [totalCustomers, setTotalCustomers] = useState(0);
-  const [loadingCustomers, setLoadingCustomers] = useState(true);
+  const [loadingCustomers, setLoadingCustomers] = useState(false);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [searchQuery, setSearchQuery] = useState(''); // This will be used for API calls
-  const [sortBy, setSortBy] = useState('createdAt');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [sortBy, setSortBy] = useState('created_at');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(12);
-  const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
-  const [showCustomerModal, setShowCustomerModal] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [editingCustomer, setEditingCustomer] = useState<any | null>(null);
+  const [formData, setFormData] = useState<CustomerFormData>({
+    name: '',
+    email: '',
+    phone: '',
+    password: '',
+  });
+  const [validationErrors, setValidationErrors] = useState<any>(null);
+  const [showErrorModal, setShowErrorModal] = useState(false);
 
   const fetchAdminCustomers = useCallback(async () => {
     setLoadingCustomers(true);
@@ -26,7 +43,10 @@ const AdminCustomers: React.FC = () => {
       const response = await adminService.getCustomers({
         page: currentPage,
         limit: itemsPerPage,
-        search: searchQuery
+        search: searchQuery,
+        status: statusFilter,
+        sortBy: sortBy,
+        sortOrder: sortOrder
       });
       setCustomers(response.customers);
       setTotalCustomers(response.total);
@@ -39,8 +59,9 @@ const AdminCustomers: React.FC = () => {
       }));
     } finally {
       setLoadingCustomers(false);
+      setIsInitialLoad(false);
     }
-  }, [currentPage, searchQuery, sortBy, sortOrder, itemsPerPage, dispatch]);
+  }, [currentPage, searchQuery, statusFilter, sortBy, sortOrder, itemsPerPage, dispatch]);
 
   useEffect(() => {
     fetchAdminCustomers();
@@ -51,7 +72,7 @@ const AdminCustomers: React.FC = () => {
     if (currentPage !== 1) {
       setCurrentPage(1);
     }
-  }, [searchQuery, sortBy, sortOrder, currentPage]);
+  }, [searchQuery, statusFilter, sortBy, sortOrder, currentPage]);
 
   // Handle search on Enter key press
   const handleSearchKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -77,46 +98,154 @@ const AdminCustomers: React.FC = () => {
   const paginatedCustomers = filteredCustomers.slice(0, itemsPerPage);
 
   // Statistics
-  const activeCustomers = customers.filter(c => c.status === 'active').length;
-  const totalRevenue = customers.reduce((sum, customer) => sum + (Number(customer.totalSpent) || 0), 0);
+  const activeCustomers = customers.filter(c => c.email_verified_at).length;
+  const totalRevenue = customers.reduce((sum, customer) => sum + (Number(customer.total_spent) || 0), 0);
   const avgOrderValue = totalRevenue / (activeCustomers || 1);
 
-  const handleViewCustomer = (customer: any) => {
-    setSelectedCustomer(customer);
-    setShowCustomerModal(true);
+
+  const handleOpenForm = (customer?: any) => {
+    if (customer) {
+      setEditingCustomer(customer);
+      setFormData({
+        name: customer.name || '',
+        email: customer.email || '',
+        phone: customer.phone || '',
+        password: '',
+      });
+    } else {
+      setEditingCustomer(null);
+      setFormData({
+        name: '',
+        email: '',
+        phone: '',
+        password: '',
+      });
+    }
+    setShowForm(true);
   };
 
-  const handleCloseModal = () => {
-    setShowCustomerModal(false);
-    setSelectedCustomer(null);
+  const handleCloseForm = () => {
+    setShowForm(false);
+    setEditingCustomer(null);
+    setValidationErrors(null);
   };
 
-  const handleSendEmail = (customerEmail: string) => {
-    dispatch(addToast({
-      type: 'info',
-      title: 'Email Feature',
-      message: `Email functionality for ${customerEmail} would open here in a real application.`,
-    }));
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    try {
+      if (editingCustomer) {
+        await adminService.updateCustomer(editingCustomer.id, formData);
+        dispatch(addToast({
+          type: 'success',
+          title: 'Customer Updated',
+          message: `${formData.name} has been updated successfully.`,
+        }));
+      } else {
+        await adminService.createCustomer(formData);
+        dispatch(addToast({
+          type: 'success',
+          title: 'Customer Created',
+          message: `${formData.name} has been created successfully.`,
+        }));
+      }
+      
+      handleCloseForm();
+      fetchAdminCustomers();
+    } catch (error: any) {
+      console.error('Customer save error:', error);
+      
+      let errorMessage = 'Failed to save customer. Please try again.';
+      
+      // Handle validation errors
+      if (error.response?.data?.errors) {
+        const errors = error.response.data.errors;
+        setValidationErrors(errors);
+        setShowErrorModal(true);
+        errorMessage = `Validation failed. Click to see details.`;
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.response?.status === 422) {
+        errorMessage = 'Validation failed. Please check your input fields.';
+      }
+      
+      dispatch(addToast({
+        type: 'error',
+        title: 'Error',
+        message: errorMessage,
+      }));
+    }
   };
+
+  const handleDelete = async (customerId: string, customerName: string) => {
+    if (window.confirm(`Are you sure you want to delete ${customerName}?`)) {
+      try {
+        const response = await adminService.deleteCustomer(customerId);
+        dispatch(addToast({
+          type: 'success',
+          title: 'Customer Deleted',
+          message: response.message || 'Customer has been deleted successfully.',
+        }));
+        fetchAdminCustomers();
+      } catch (error) {
+        dispatch(addToast({
+          type: 'error',
+          title: 'Error',
+          message: 'Failed to delete customer. Please try again.',
+        }));
+      }
+    }
+  };
+
+  const handleToggleStatus = async (customerId: string, currentStatus: boolean) => {
+    try {
+      await adminService.updateCustomer(customerId, {
+        email_verified_at: currentStatus ? null : new Date().toISOString()
+      });
+      dispatch(addToast({
+        type: 'success',
+        title: 'Status Updated',
+        message: `Customer has been ${currentStatus ? 'deactivated' : 'activated'} successfully.`,
+      }));
+      fetchAdminCustomers();
+    } catch (error) {
+      dispatch(addToast({
+        type: 'error',
+        title: 'Error',
+        message: 'Failed to update customer status. Please try again.',
+      }));
+    }
+  };
+
 
   const formatCurrency = (amount: number | undefined | null) => {
     return formatPrice(amount);
   };
 
   const getCustomerSegment = (customer: any) => {
-    const totalSpent = customer.totalSpent || 0;
-    const orderCount = customer.totalOrders || customer.orderCount || 0;
+    const totalSpent = customer.total_spent || 0;
+    const orderCount = customer.orders_count || 0;
     
     if (totalSpent > 1000) return { label: 'VIP', color: 'status-success' };
-    if (totalSpent > 500) return { label: 'Premium', color: 'status-info' };
+    if (totalSpent > 500) return { label: 'Premium', color: 'bg-blue-900/20 text-blue-400 border border-blue-500/30' };
     if (orderCount > 0) return { label: 'Active', color: 'status-warning' };
-    return { label: 'New', color: 'bg-border-secondary text-text-muted' };
+    return { label: 'New', color: 'bg-gray-900/20 text-gray-400 border border-gray-500/30' };
   };
 
-  if (loadingCustomers) {
+  const isCustomerActive = (customer: any) => {
+    return customer.email_verified_at !== null;
+  };
+
+  // Show loading skeleton only for initial load
+  if (isInitialLoad) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <LoadingSpinner size="lg" message="Loading customers..." />
+      <div className="space-y-8 animate-pulse">
+        <div className="h-32 bg-white/10 rounded-2xl"></div>
+        <div className="h-20 bg-white/10 rounded-2xl"></div>
+        <div className="h-96 bg-white/10 rounded-2xl"></div>
+        <div className="flex justify-center">
+          <LoadingSpinner size="lg" message="Loading customers..." />
+        </div>
       </div>
     );
   }
@@ -156,6 +285,17 @@ const AdminCustomers: React.FC = () => {
               }
             >
               Export Customers
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => handleOpenForm()}
+              icon={
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+              }
+            >
+              Add Customer
             </Button>
           </div>
         </div>
@@ -220,89 +360,180 @@ const AdminCustomers: React.FC = () => {
         </Card>
       </div>
 
-      {/* Filters and Search */}
-      <div className="card-modern p-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Search */}
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Search customers... (Press Enter to search)"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              onKeyPress={handleSearchKeyPress}
-              className="input-modern w-full pl-11 pr-12"
-            />
-            <button
-              onClick={handleSearchClick}
-              className="absolute right-2 top-1/2 transform -translate-y-1/2 p-1.5 rounded-lg bg-[var(--accent-electric)] text-white hover:bg-[var(--accent-electric)]/80 transition-all duration-200"
-              title="Search"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+      {/* Advanced Filters */}
+      <div className="card-modern p-6 animate-fade-in-up" style={{animationDelay: '0.1s'}}>
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center space-x-4">
+            <div className="w-12 h-12 bg-gradient-to-br from-[var(--accent-purple)] to-[var(--accent-pink)] rounded-2xl flex items-center justify-center shadow-lg">
+              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
               </svg>
-            </button>
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <svg className="w-5 h-5 text-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
+            </div>
+            <div>
+              <h3 className="text-xl font-bold text-gradient">Advanced Filters</h3>
+              <p className="text-sm text-gray-400">Search and filter your customers</p>
+            </div>
+          </div>
+          <button
+            onClick={() => {
+              setSearchTerm('');
+              setSearchQuery('');
+              setStatusFilter('all');
+              setSortBy('created_at');
+              setSortOrder('desc');
+            }}
+            className="btn-secondary px-4 py-2 flex items-center space-x-2"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+            <span>Clear All</span>
+          </button>
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+          {/* Search Input */}
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-300">
+              Search Customers
+            </label>
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Search customers..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyPress={handleSearchKeyPress}
+                className="input-modern pl-10 pr-12 w-full"
+              />
+              <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400">
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </div>
+              <button
+                onClick={handleSearchClick}
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 p-1.5 rounded-lg bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] text-white hover:scale-105 transition-all duration-200"
+                title="Search"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+              </button>
             </div>
           </div>
 
+          {/* Status Filter */}
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-300">
+              Status
+            </label>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+              className="input-modern w-full"
+            >
+              <option value="all">📊 All Status</option>
+              <option value="active">✅ Active</option>
+              <option value="inactive">❌ Inactive</option>
+            </select>
+          </div>
+
           {/* Sort By */}
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="input-modern"
-          >
-            <option value="createdAt">Registration Date</option>
-            <option value="firstName">First Name</option>
-            <option value="lastName">Last Name</option>
-            <option value="totalSpent">Total Spent</option>
-            <option value="orderCount">Order Count</option>
-            <option value="lastOrderDate">Last Order</option>
-          </select>
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-300">
+              Sort By
+            </label>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="input-modern w-full"
+            >
+              <option value="created_at">📅 Registration Date</option>
+              <option value="name">📝 Name</option>
+              <option value="total_spent">💰 Total Spent</option>
+              <option value="orders_count">📦 Order Count</option>
+            </select>
+          </div>
 
           {/* Sort Order */}
-          <select
-            value={sortOrder}
-            onChange={(e) => setSortOrder(e.target.value as 'asc' | 'desc')}
-            className="input-modern"
-          >
-            <option value="desc">Descending</option>
-            <option value="asc">Ascending</option>
-          </select>
+          <div className="space-y-2">
+            <label className="block text-sm font-medium text-gray-300">
+              Sort Order
+            </label>
+            <select
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value as 'asc' | 'desc')}
+              className="input-modern w-full"
+            >
+              <option value="asc">⬆️ Ascending</option>
+              <option value="desc">⬇️ Descending</option>
+            </select>
+          </div>
         </div>
 
-        {/* Summary */}
-        <div className="mt-4 flex items-center justify-between text-sm text-text-muted">
-          <span>
-            Showing {startIndex + 1}-{Math.min(startIndex + itemsPerPage, filteredCustomers.length)} of {filteredCustomers.length} customers
-          </span>
-          <span>
-            {formatCurrency(filteredCustomers.reduce((sum, customer) => sum + customer.totalSpent, 0))} total value
-          </span>
+        {/* Results Summary */}
+        <div className="flex items-center justify-between pt-4 border-t border-white/10">
+          <div className="flex items-center space-x-6 text-sm">
+            <div className="flex items-center space-x-2">
+              <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
+              <span className="text-white font-medium">
+                {totalCustomers} Total Customers
+              </span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+              <span className="text-green-400 font-medium">
+                {activeCustomers} Active
+              </span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <div className="w-2 h-2 bg-[var(--accent-electric)] rounded-full"></div>
+              <span className="text-[var(--accent-electric)] font-medium">
+                {formatCurrency(totalRevenue)} Total Revenue
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center space-x-2 text-sm text-gray-400">
+            <span>Page {currentPage} of {totalPages}</span>
+            {loadingCustomers && (
+              <div className="flex items-center space-x-2">
+                <div className="w-4 h-4 border-2 border-[var(--accent-electric)]/20 rounded-full animate-spin"></div>
+                <div className="absolute w-4 h-4 border-2 border-transparent border-t-[var(--accent-electric)] rounded-full animate-spin"></div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Customers Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      <div className="space-y-4">
+        {/* Non-blocking loading indicator */}
+        {loadingCustomers && (
+          <div className="flex items-center justify-center space-x-2 py-3">
+            <div className="w-4 h-4 border-2 border-[var(--accent-electric)]/20 rounded-full animate-spin"></div>
+            <div className="absolute w-4 h-4 border-2 border-transparent border-t-[var(--accent-electric)] rounded-full animate-spin"></div>
+            <span className="text-sm text-[var(--text-secondary)] font-medium">Updating customers...</span>
+          </div>
+        )}
+        <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 transition-opacity duration-300 ${loadingCustomers ? 'opacity-50' : 'opacity-100'}`}>
         {paginatedCustomers.map((customer, index) => {
           const segment = getCustomerSegment(customer);
           return (
             <div key={customer.id} className="card-modern p-6 hover:scale-105 transition-all duration-300 animate-fade-in-up" style={{animationDelay: `${index * 0.1}s`}}>
               {/* Customer Avatar */}
               <div className="flex items-center space-x-4 mb-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-accent-electric to-accent-purple rounded-full flex items-center justify-center">
+                <div className="w-12 h-12 bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-full flex items-center justify-center">
                   <span className="text-white font-semibold text-lg">
-                    {customer.firstName?.charAt(0) || 'U'}{customer.lastName?.charAt(0) || 'U'}
+                    {customer.name ? customer.name.charAt(0).toUpperCase() : 'U'}
+                    {customer.name && customer.name.split(' ').length > 1 ? customer.name.split(' ')[1].charAt(0).toUpperCase() : ''}
                   </span>
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-semibold text-text-primary">
-                    {customer.firstName || 'Unknown'} {customer.lastName || 'User'}
+                  <h3 className="font-semibold text-[var(--text-primary)]">
+                    {customer.name || 'Unknown User'}
                   </h3>
-                  <p className="text-sm text-text-muted">{customer.email}</p>
+                  <p className="text-sm text-[var(--text-secondary)]">{customer.email}</p>
                 </div>
               </div>
 
@@ -316,30 +547,30 @@ const AdminCustomers: React.FC = () => {
                 </div>
                 
                 <div className="flex justify-between items-center">
-                  <span className="text-sm text-text-muted">Orders:</span>
-                  <span className="text-sm font-medium text-text-primary">{customer.totalOrders || customer.orderCount || 0}</span>
+                  <span className="text-sm text-[var(--text-secondary)]">Orders:</span>
+                  <span className="text-sm font-medium text-[var(--text-primary)]">{customer.orders_count || 0}</span>
                 </div>
                 
                 <div className="flex justify-between items-center">
-                  <span className="text-sm text-text-muted">Total Spent:</span>
-                  <span className="text-sm font-medium text-accent-electric">
-                    {formatCurrency(customer.totalSpent)}
+                  <span className="text-sm text-[var(--text-secondary)]">Total Spent:</span>
+                  <span className="text-sm font-medium text-[var(--accent-electric)]">
+                    {formatCurrency(customer.total_spent || 0)}
                   </span>
                 </div>
                 
-                {customer.lastOrderDate && (
+                {customer.last_order_date && (
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-text-muted">Last Order:</span>
-                    <span className="text-sm text-text-primary">
-                      {customer.lastOrderDate.toLocaleDateString()}
+                    <span className="text-sm text-[var(--text-secondary)]">Last Order:</span>
+                    <span className="text-sm text-[var(--text-primary)]">
+                      {new Date(customer.last_order_date).toLocaleDateString()}
                     </span>
                   </div>
                 )}
                 
                 <div className="flex justify-between items-center">
-                  <span className="text-sm text-text-muted">Avg Order:</span>
-                  <span className="text-sm text-text-primary">
-                    {formatCurrency(customer.avgOrderValue)}
+                  <span className="text-sm text-[var(--text-secondary)]">Member Since:</span>
+                  <span className="text-sm text-[var(--text-primary)]">
+                    {customer.created_at ? new Date(customer.created_at).toLocaleDateString() : 'Unknown'}
                   </span>
                 </div>
               </div>
@@ -347,27 +578,40 @@ const AdminCustomers: React.FC = () => {
               {/* Actions */}
               <div className="flex items-center space-x-2">
                 <button
-                  onClick={() => handleViewCustomer(customer)}
+                  onClick={() => handleOpenForm(customer)}
                   className="flex-1 btn-secondary text-xs py-2"
+                  title="Edit Customer"
                 >
                   <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                   </svg>
-                  View
+                  Edit
                 </button>
                 <button
-                  onClick={() => handleSendEmail(customer.email)}
-                  className="px-3 py-2 bg-accent-electric hover:bg-accent-purple text-white rounded-lg transition-colors text-xs"
+                  onClick={() => handleToggleStatus(customer.id, isCustomerActive(customer))}
+                  className={`px-3 py-2 text-white rounded-lg transition-colors text-xs ${
+                    isCustomerActive(customer) ? 'bg-orange-500 hover:bg-orange-600' : 'bg-green-500 hover:bg-green-600'
+                  }`}
+                  title={isCustomerActive(customer) ? 'Deactivate Customer' : 'Activate Customer'}
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={isCustomerActive(customer) ? "M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728L5.636 5.636m12.728 12.728L18.364 5.636M5.636 18.364l12.728-12.728" : "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"} />
+                  </svg>
+                </button>
+                <button
+                  onClick={() => handleDelete(customer.id, customer.name)}
+                  className="px-3 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors text-xs"
+                  title="Delete Customer"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                   </svg>
                 </button>
               </div>
             </div>
           );
         })}
+        </div>
       </div>
 
       {/* Pagination */}
@@ -414,17 +658,18 @@ const AdminCustomers: React.FC = () => {
         </div>
       )}
 
-      {/* Customer Details Modal */}
-      {showCustomerModal && selectedCustomer && (
+
+      {/* Customer Form Modal */}
+      {showForm && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
           <div className="bg-[var(--bg-secondary)] border border-white/30 rounded-2xl p-8 max-w-4xl w-full max-h-[90vh] overflow-y-auto backdrop-blur-xl">
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold text-headline text-text-primary">
-                Customer Details
+              <h2 className="text-2xl font-bold text-headline text-[var(--text-primary)]">
+                {editingCustomer ? 'Edit Customer' : 'Add New Customer'}
               </h2>
               <button
-                onClick={handleCloseModal}
-                className="text-text-muted hover:text-text-primary transition-colors"
+                onClick={handleCloseForm}
+                className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
               >
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -432,131 +677,253 @@ const AdminCustomers: React.FC = () => {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              {/* Customer Information */}
-              <div className="space-y-6">
-                <div className="flex items-center space-x-4">
-                  <div className="w-16 h-16 bg-gradient-to-br from-accent-electric to-accent-purple rounded-full flex items-center justify-center">
-                    <span className="text-white font-bold text-xl">
-                      {selectedCustomer.firstName.charAt(0)}{selectedCustomer.lastName.charAt(0)}
-                    </span>
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-text-primary">
-                      {selectedCustomer.firstName} {selectedCustomer.lastName}
-                    </h3>
-                    <p className="text-text-muted">{selectedCustomer.email}</p>
-                    <span className={`inline-block px-3 py-1 text-xs font-medium rounded-full mt-2 ${getCustomerSegment(selectedCustomer).color}`}>
-                      {getCustomerSegment(selectedCustomer).label} Customer
-                    </span>
-                  </div>
-                </div>
-
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Basic Information */}
                 <div className="space-y-4">
-                  <h4 className="text-lg font-semibold text-text-primary">Customer Stats</h4>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-bg-glass p-4 rounded-lg">
-                      <p className="text-sm text-text-muted">Total Orders</p>
-                      <p className="text-2xl font-bold text-text-primary">{selectedCustomer.orderCount}</p>
-                    </div>
-                    <div className="bg-bg-glass p-4 rounded-lg">
-                      <p className="text-sm text-text-muted">Total Spent</p>
-                      <p className="text-2xl font-bold text-accent-electric">{formatCurrency(selectedCustomer.totalSpent)}</p>
-                    </div>
-                    <div className="bg-bg-glass p-4 rounded-lg">
-                      <p className="text-sm text-text-muted">Avg Order Value</p>
-                      <p className="text-2xl font-bold text-text-primary">{formatCurrency(selectedCustomer.avgOrderValue)}</p>
-                    </div>
-                    <div className="bg-bg-glass p-4 rounded-lg">
-                      <p className="text-sm text-text-muted">Member Since</p>
-                      <p className="text-sm font-medium text-text-primary">
-                        {new Date(selectedCustomer.createdAt).toLocaleDateString()}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Customer Info */}
-                <div>
-                  <h4 className="text-lg font-semibold text-text-primary mb-4">Contact Information</h4>
-                  <div className="space-y-3">
-                    <div className="flex justify-between">
-                      <span className="text-text-muted">Email:</span>
-                      <span className="text-text-primary">{selectedCustomer.email}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-text-muted">Phone:</span>
-                      <span className="text-text-primary">{selectedCustomer.phone || 'Not provided'}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-text-muted">Role:</span>
-                      <span className="text-text-primary capitalize">{selectedCustomer.role}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Order History */}
-              <div>
-                <h4 className="text-lg font-semibold text-text-primary mb-4">Recent Orders</h4>
-                <div className="space-y-3 max-h-96 overflow-y-auto">
-                  {selectedCustomer.orders.slice(0, 10).map((order: any) => (
-                    <div key={order.id} className="bg-bg-glass p-4 rounded-lg">
-                      <div className="flex justify-between items-start mb-2">
-                        <span className="text-sm font-medium text-accent-electric">#{order.id}</span>
-                        <span className="text-sm text-text-muted">
-                          {new Date(order.createdAt).toLocaleDateString()}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm text-text-muted">
-                          {order.items.length} item{order.items.length !== 1 ? 's' : ''}
-                        </span>
-                        <span className="text-sm font-medium text-text-primary">
-                          {formatCurrency(order.total)}
-                        </span>
-                      </div>
-                      <div className="mt-2">
-                        <span className={`inline-block px-2 py-1 text-xs font-medium rounded-full ${
-                          order.status === 'delivered' ? 'status-success' :
-                          order.status === 'processing' ? 'status-info' :
-                          order.status === 'shipped' ? 'status-warning' :
-                          'status-error'
-                        }`}>
-                          {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
+                  <h3 className="text-lg font-semibold text-[var(--text-primary)] border-b border-white/10 pb-2">
+                    Basic Information
+                  </h3>
                   
-                  {selectedCustomer.orders.length === 0 && (
-                    <div className="text-center py-8 text-text-muted">
-                      <svg className="w-12 h-12 mx-auto mb-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                      </svg>
-                      <p>No orders yet</p>
+                  <div>
+                    <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">
+                      Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={formData.name}
+                      onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                      className="input-modern w-full"
+                      placeholder="Enter customer name"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">
+                      Email Address *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={formData.email}
+                      onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+                      className="input-modern w-full"
+                      placeholder="Enter email address"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">
+                      Phone Number
+                    </label>
+                    <input
+                      type="tel"
+                      value={formData.phone}
+                      onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
+                      className="input-modern w-full"
+                      placeholder="Enter phone number"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">
+                      Password {editingCustomer ? '(leave blank to keep current)' : '*'}
+                    </label>
+                    <input
+                      type="password"
+                      required={!editingCustomer}
+                      value={formData.password}
+                      onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
+                      className="input-modern w-full"
+                      placeholder={editingCustomer ? "Enter new password or leave blank" : "Enter password"}
+                      minLength={8}
+                    />
+                  </div>
+                </div>
+
+                {/* Customer Information */}
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold text-[var(--text-primary)] border-b border-white/10 pb-2">
+                    Customer Information
+                  </h3>
+
+                  <div className="space-y-3">
+                    <div className="glass p-4 rounded-xl border border-white/10">
+                      <div className="flex items-center space-x-3 mb-3">
+                        <div className="w-10 h-10 bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-full flex items-center justify-center">
+                          <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                          </svg>
+                        </div>
+                        <div>
+                          <h4 className="font-semibold text-[var(--text-primary)]">Customer Profile</h4>
+                          <p className="text-sm text-[var(--text-secondary)]">Customer account settings</p>
+                        </div>
+                      </div>
+
+                      <div className="space-y-3">
+                        <div className="flex justify-between items-center">
+                          <span className="text-sm text-[var(--text-secondary)]">Account Status:</span>
+                          <span className="text-sm font-medium text-green-400">Active</span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-sm text-[var(--text-secondary)]">Role:</span>
+                          <span className="text-sm font-medium text-[var(--text-primary)]">Customer</span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-sm text-[var(--text-secondary)]">Email Notifications:</span>
+                          <span className="text-sm font-medium text-[var(--accent-electric)]">Enabled</span>
+                        </div>
+                      </div>
                     </div>
-                  )}
+
+                    {editingCustomer && (
+                      <div className="glass p-4 rounded-xl border border-white/10">
+                        <div className="flex items-center space-x-3 mb-3">
+                          <div className="w-10 h-10 bg-gradient-to-br from-[var(--accent-orange)] to-[var(--accent-pink)] rounded-full flex items-center justify-center">
+                            <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                            </svg>
+                          </div>
+                          <div>
+                            <h4 className="font-semibold text-[var(--text-primary)]">Customer Statistics</h4>
+                            <p className="text-sm text-[var(--text-secondary)]">Purchase history and metrics</p>
+                          </div>
+                        </div>
+
+                        <div className="space-y-3">
+                          <div className="flex justify-between items-center">
+                            <span className="text-sm text-[var(--text-secondary)]">Total Orders:</span>
+                            <span className="text-sm font-medium text-[var(--text-primary)]">{editingCustomer.orders_count || 0}</span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-sm text-[var(--text-secondary)]">Total Spent:</span>
+                            <span className="text-sm font-medium text-[var(--accent-electric)]">{formatCurrency(editingCustomer.total_spent || 0)}</span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-sm text-[var(--text-secondary)]">Member Since:</span>
+                            <span className="text-sm font-medium text-[var(--text-primary)]">
+                              {editingCustomer.created_at ? new Date(editingCustomer.created_at).toLocaleDateString() : 'Unknown'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="glass p-4 rounded-xl border border-white/10">
+                      <div className="flex items-center space-x-3 mb-3">
+                        <div className="w-10 h-10 bg-gradient-to-br from-[var(--accent-purple)] to-[var(--accent-pink)] rounded-full flex items-center justify-center">
+                          <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                        </div>
+                        <div>
+                          <h4 className="font-semibold text-[var(--text-primary)]">Quick Actions</h4>
+                          <p className="text-sm text-[var(--text-secondary)]">Post-creation actions available</p>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="flex items-center space-x-2 text-sm text-[var(--text-secondary)]">
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                          </svg>
+                          <span>Send welcome email</span>
+                        </div>
+                        <div className="flex items-center space-x-2 text-sm text-[var(--text-secondary)]">
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                          </svg>
+                          <span>Add to marketing list</span>
+                        </div>
+                        <div className="flex items-center space-x-2 text-sm text-[var(--text-secondary)]">
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                          </svg>
+                          <span>Enable notifications</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* Action Buttons */}
-            <div className="flex items-center justify-end space-x-4 mt-8 pt-6 border-t border-border-primary">
+              {/* Form Actions */}
+              <div className="flex items-center justify-end space-x-4 pt-6 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={handleCloseForm}
+                  className="btn-secondary px-6 py-2"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn-primary px-6 py-2"
+                >
+                  {editingCustomer ? 'Update Customer' : 'Create Customer'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Validation Errors Modal */}
+      {showErrorModal && validationErrors && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="bg-[var(--bg-secondary)] border border-red-500/30 rounded-2xl p-6 max-w-2xl w-full mx-4 max-h-[80vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-xl font-bold text-red-400 flex items-center">
+                <svg className="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Laravel Validation Errors
+              </h3>
               <button
-                onClick={handleCloseModal}
-                className="btn-secondary px-6 py-2"
+                onClick={() => {
+                  setShowErrorModal(false);
+                  setValidationErrors(null);
+                }}
+                className="p-2 glass rounded-xl border border-white/20 text-[var(--text-secondary)] hover:text-red-400 transition-colors"
               >
-                Close
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
               </button>
+            </div>
+            
+            <div className="space-y-4">
+              {Object.entries(validationErrors).map(([field, messages]) => {
+                const fieldMessages = Array.isArray(messages) ? messages : [messages];
+                return (
+                  <div key={field} className="glass p-4 rounded-xl border border-red-500/20">
+                    <div className="font-semibold text-red-400 mb-2 capitalize">
+                      {field.replace(/_/g, ' ')}:
+                    </div>
+                    <ul className="space-y-1">
+                      {fieldMessages.map((message, index) => (
+                        <li key={index} className="text-[var(--text-secondary)] text-sm flex items-start">
+                          <span className="text-red-400 mr-2">•</span>
+                          {message}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+            
+            <div className="mt-6 flex justify-end">
               <button
-                onClick={() => handleSendEmail(selectedCustomer.email)}
+                onClick={() => {
+                  setShowErrorModal(false);
+                  setValidationErrors(null);
+                }}
                 className="btn-primary px-6 py-2"
               >
-                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                </svg>
-                Send Email
+                Got it
               </button>
             </div>
           </div>
