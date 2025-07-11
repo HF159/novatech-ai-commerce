@@ -266,6 +266,7 @@ class OrderController extends Controller
         $validator = Validator::make($request->all(), [
             'status' => ['sometimes', 'in:pending,processing,shipped,delivered,cancelled'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'admin' => ['sometimes', 'boolean'],
         ]);
 
         if ($validator->fails()) {
@@ -277,14 +278,28 @@ class OrderController extends Controller
 
         try {
             $user = $request->user();
+            $isAdmin = $request->boolean('admin', false);
 
             // Build query
-            $query = Order::with(['orderItems.product'])
-                         ->byUser($user->id);
+            $query = Order::with(['orderItems.product', 'user']);
+
+            // If not admin request, filter by user
+            if (!$isAdmin) {
+                $query->byUser($user->id);
+            }
 
             // Apply status filter
             if ($request->has('status')) {
                 $query->status($request->status);
+            }
+
+            // Apply search filter for admin
+            if ($isAdmin && $request->has('search')) {
+                $search = $request->get('search');
+                $query->whereHas('user', function ($q) use ($search) {
+                    $q->where('name', 'LIKE', "%{$search}%")
+                      ->orWhere('email', 'LIKE', "%{$search}%");
+                });
             }
 
             // Order by creation date (newest first)
@@ -306,6 +321,7 @@ class OrderController extends Controller
                 ],
                 'filters_applied' => [
                     'status' => $request->status,
+                    'admin' => $isAdmin,
                 ]
             ], Response::HTTP_OK);
 
@@ -505,62 +521,6 @@ class OrderController extends Controller
         }
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/orders/stats",
-     *     summary="Get user order statistics",
-     *     description="Retrieve order statistics for the authenticated user",
-     *     operationId="getUserOrderStats",
-     *     tags={"Orders"},
-     *     security={{"sanctum":{}}},
-     *     @OA\Response(
-     *         response=200,
-     *         description="Order statistics retrieved successfully",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="data", type="object",
-     *                 @OA\Property(property="total_orders", type="integer", example=15),
-     *                 @OA\Property(property="pending_orders", type="integer", example=2),
-     *                 @OA\Property(property="processing_orders", type="integer", example=1),
-     *                 @OA\Property(property="delivered_orders", type="integer", example=10),
-     *                 @OA\Property(property="cancelled_orders", type="integer", example=2),
-     *                 @OA\Property(property="total_spent", type="number", format="float", example=2499.85),
-     *                 @OA\Property(property="recent_orders", type="integer", example=3, description="Orders in last 30 days")
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="Unauthenticated")
-     * )
-     */
-    public function stats(Request $request)
-    {
-        try {
-            $user = $request->user();
-
-            $stats = [
-                'total_orders' => Order::byUser($user->id)->count(),
-                'pending_orders' => Order::byUser($user->id)->status(Order::STATUS_PENDING)->count(),
-                'processing_orders' => Order::byUser($user->id)->status(Order::STATUS_PROCESSING)->count(),
-                'delivered_orders' => Order::byUser($user->id)->status(Order::STATUS_DELIVERED)->count(),
-                'cancelled_orders' => Order::byUser($user->id)->status(Order::STATUS_CANCELLED)->count(),
-                'total_spent' => Order::byUser($user->id)
-                                   ->whereNotIn('status', [Order::STATUS_CANCELLED])
-                                   ->sum('total_amount'),
-                'recent_orders' => Order::byUser($user->id)
-                                       ->recent(30)
-                                       ->count(),
-            ];
-
-            return response()->json([
-                'data' => $stats
-            ], Response::HTTP_OK);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'message' => 'Failed to fetch order statistics',
-                'error' => 'Something went wrong while fetching statistics'
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
-        }
-    }
 
     /**
      * @OA\Get(

@@ -129,6 +129,7 @@ class ProductController extends Controller
             'sort_direction' => ['sometimes', 'in:asc,desc'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
             'in_stock' => ['sometimes', 'boolean'],
+            'admin' => ['sometimes', 'boolean'], // Admin flag to get all products including inactive
         ]);
 
         if ($validator->fails()) {
@@ -167,9 +168,13 @@ class ProductController extends Controller
      */
     private function fetchProducts(Request $request)
     {
-        // Start with active products
-        $query = Product::with(['category', 'approvedReviews'])
-                       ->active();
+        // Start with products query - include inactive if admin flag is set
+        $query = Product::with(['category', 'approvedReviews']);
+        
+        // Only filter to active products if not admin request
+        if (!$request->boolean('admin')) {
+            $query->active();
+        }
 
         // Apply filters
         if ($request->has('category_id')) {

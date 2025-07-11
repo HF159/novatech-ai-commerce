@@ -91,6 +91,7 @@ class UserController extends Controller
             'sort_by' => ['sometimes', 'in:name,email,created_at,orders_count,total_spent'],
             'sort_direction' => ['sometimes', 'in:asc,desc'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'admin' => ['sometimes', 'boolean'],
         ]);
 
         if ($validator->fails()) {
@@ -101,6 +102,16 @@ class UserController extends Controller
         }
 
         try {
+            $user = $request->user();
+            $isAdmin = $request->boolean('admin', false);
+
+            // Only allow admin parameter if user is admin
+            if ($isAdmin && $user->role !== User::ROLE_ADMIN) {
+                return response()->json([
+                    'message' => 'Unauthorized access'
+                ], Response::HTTP_FORBIDDEN);
+            }
+
             // Build query with user statistics
             $query = User::withCount(['orders', 'reviews', 'cartItems', 'wishlistItems'])
                         ->withSum('orders as total_spent', 'total_amount');
@@ -181,126 +192,6 @@ class UserController extends Controller
             return response()->json([
                 'message' => 'Failed to fetch users',
                 'error' => 'Something went wrong while fetching users'
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
-        }
-    }
-
-    /**
-     * @OA\Get(
-     *     path="/api/admin/users/{id}",
-     *     summary="Get single user for admin",
-     *     description="Get detailed user information including order history and statistics",
-     *     operationId="getAdminUser",
-     *     tags={"Admin - Users"},
-     *     security={{"sanctum":{}}},
-     *     @OA\Parameter(
-     *         name="id",
-     *         in="path",
-     *         description="User ID",
-     *         required=true,
-     *         @OA\Schema(type="integer", example=1)
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="User retrieved successfully",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="data", type="object",
-     *                 @OA\Property(property="id", type="integer", example=1),
-     *                 @OA\Property(property="name", type="string", example="John Doe"),
-     *                 @OA\Property(property="email", type="string", example="john@example.com"),
-     *                 @OA\Property(property="role", type="string", example="user"),
-     *                 @OA\Property(property="is_verified", type="boolean", example=true),
-     *                 @OA\Property(property="statistics", type="object",
-     *                     @OA\Property(property="orders_count", type="integer", example=5),
-     *                     @OA\Property(property="total_spent", type="number", format="float", example=299.99),
-     *                     @OA\Property(property="account_age_days", type="integer", example=365)
-     *                 ),
-     *                 @OA\Property(property="recent_orders", type="array", @OA\Items(type="object")),
-     *                 @OA\Property(property="recent_reviews", type="array", @OA\Items(type="object"))
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="Unauthenticated"),
-     *     @OA\Response(response=403, description="Unauthorized - Admin access required"),
-     *     @OA\Response(response=404, description="User not found")
-     * )
-     */
-    public function show($id)
-    {
-        try {
-            $user = User::with(['orders.orderItems.product', 'reviews.product'])
-                       ->withCount(['orders', 'reviews', 'cartItems', 'wishlistItems'])
-                       ->withSum('orders as total_spent', 'total_amount')
-                       ->findOrFail($id);
-
-            // Add additional user statistics
-            $userData = [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'role' => $user->role,
-                'role_label' => $user->role_label,
-                'email_verified_at' => $user->email_verified_at,
-                'is_verified' => !is_null($user->email_verified_at),
-                'created_at' => $user->created_at,
-                'updated_at' => $user->updated_at,
-                'statistics' => [
-                    'orders_count' => $user->orders_count,
-                    'reviews_count' => $user->reviews_count,
-                    'cart_items_count' => $user->cart_items_count,
-                    'wishlist_items_count' => $user->wishlist_items_count,
-                    'total_spent' => $user->total_spent ?? 0,
-                    'average_order_value' => $user->orders_count > 0 ? ($user->total_spent / $user->orders_count) : 0,
-                    'account_age_days' => $user->created_at->diffInDays(now()),
-                    'last_order_date' => $user->orders()->latest()->value('created_at'),
-                    'last_review_date' => $user->reviews()->latest()->value('created_at'),
-                ],
-                'recent_orders' => $user->orders()
-                                      ->with(['orderItems.product:id,name'])
-                                      ->latest()
-                                      ->take(5)
-                                      ->get()
-                                      ->map(function ($order) {
-                                          return [
-                                              'id' => $order->id,
-                                              'order_number' => $order->order_number,
-                                              'status' => $order->status,
-                                              'status_label' => $order->status_label,
-                                              'total_amount' => $order->total_amount,
-                                              'items_count' => $order->items_count,
-                                              'created_at' => $order->created_at,
-                                          ];
-                                      }),
-                'recent_reviews' => $user->reviews()
-                                        ->with(['product:id,name,slug'])
-                                        ->latest()
-                                        ->take(5)
-                                        ->get()
-                                        ->map(function ($review) {
-                                            return [
-                                                'id' => $review->id,
-                                                'rating' => $review->rating,
-                                                'title' => $review->title,
-                                                'comment' => \Illuminate\Support\Str::limit($review->comment, 100),
-                                                'is_approved' => $review->is_approved,
-                                                'created_at' => $review->created_at,
-                                                'product' => $review->product,
-                                            ];
-                                        }),
-            ];
-
-            return response()->json([
-                'data' => $userData
-            ], Response::HTTP_OK);
-
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            return response()->json([
-                'message' => 'User not found'
-            ], Response::HTTP_NOT_FOUND);
-        } catch (\Exception $e) {
-            return response()->json([
-                'message' => 'Failed to fetch user',
-                'error' => 'Something went wrong while fetching user details'
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }
@@ -489,155 +380,6 @@ class UserController extends Controller
             return response()->json([
                 'message' => 'Failed to delete user',
                 'error' => 'Something went wrong while deleting the user'
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
-        }
-    }
-
-    /**
-     * @OA\Post(
-     *     path="/api/admin/users",
-     *     summary="Create new admin user",
-     *     description="Create a new admin user account",
-     *     operationId="createAdminUser",
-     *     tags={"Admin - Users"},
-     *     security={{"sanctum":{}}},
-     *     @OA\RequestBody(
-     *         required=true,
-     *         @OA\JsonContent(
-     *             @OA\Property(property="firstName", type="string", maxLength=255, example="John"),
-     *             @OA\Property(property="lastName", type="string", maxLength=255, example="Doe"),
-     *             @OA\Property(property="email", type="string", format="email", example="john.doe@example.com"),
-     *             @OA\Property(property="password", type="string", minLength=8, example="password123"),
-     *             @OA\Property(property="role", type="string", enum={"admin"}, example="admin")
-     *         )
-     *     ),
-     *     @OA\Response(
-     *         response=201,
-     *         description="Admin user created successfully",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="message", type="string", example="Admin user created successfully"),
-     *             @OA\Property(property="user", type="object",
-     *                 @OA\Property(property="id", type="integer", example=1),
-     *                 @OA\Property(property="firstName", type="string", example="John"),
-     *                 @OA\Property(property="lastName", type="string", example="Doe"),
-     *                 @OA\Property(property="email", type="string", example="john.doe@example.com"),
-     *                 @OA\Property(property="role", type="string", example="admin"),
-     *                 @OA\Property(property="created_at", type="string", format="date-time")
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="Unauthenticated"),
-     *     @OA\Response(response=403, description="Unauthorized - Admin access required"),
-     *     @OA\Response(response=422, description="Validation error")
-     * )
-     */
-    public function store(Request $request)
-    {
-        try {
-            // Validate input data
-            $validator = Validator::make($request->all(), [
-                'firstName' => ['required', 'string', 'max:255'],
-                'lastName' => ['required', 'string', 'max:255'],
-                'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-                'password' => ['required', 'string', 'min:8'],
-                'role' => ['sometimes', 'in:admin'],
-            ]);
-
-            if ($validator->fails()) {
-                return response()->json([
-                    'message' => 'Validation failed',
-                    'errors' => $validator->errors()
-                ], Response::HTTP_UNPROCESSABLE_ENTITY);
-            }
-
-            // Create the admin user
-            $user = User::create([
-                'firstName' => $request->firstName,
-                'lastName' => $request->lastName,
-                'name' => $request->firstName . ' ' . $request->lastName,
-                'email' => $request->email,
-                'password' => Hash::make($request->password),
-                'role' => $request->get('role', User::ROLE_ADMIN),
-                'email_verified_at' => now(), // Auto-verify admin users
-            ]);
-
-            return response()->json([
-                'message' => 'Admin user created successfully',
-                'user' => [
-                    'id' => $user->id,
-                    'firstName' => $user->firstName,
-                    'lastName' => $user->lastName,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'role' => $user->role,
-                    'status' => 'active',
-                    'twoFactorEnabled' => false,
-                    'lastLogin' => $user->created_at,
-                    'created_at' => $user->created_at,
-                    'permissions' => ['all']
-                ]
-            ], Response::HTTP_CREATED);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'message' => 'Failed to create admin user',
-                'error' => 'Something went wrong while creating the user'
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
-        }
-    }
-
-    /**
-     * @OA\Get(
-     *     path="/api/admin/users/stats",
-     *     summary="Get user statistics",
-     *     description="Retrieve comprehensive user statistics for admin dashboard",
-     *     operationId="getUserStats",
-     *     tags={"Admin - Users"},
-     *     security={{"sanctum":{}}},
-     *     @OA\Response(
-     *         response=200,
-     *         description="User statistics retrieved successfully",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="data", type="object",
-     *                 @OA\Property(property="total_users", type="integer", example=150),
-     *                 @OA\Property(property="admin_users", type="integer", example=5),
-     *                 @OA\Property(property="regular_users", type="integer", example=145),
-     *                 @OA\Property(property="verified_users", type="integer", example=120),
-     *                 @OA\Property(property="unverified_users", type="integer", example=30),
-     *                 @OA\Property(property="users_with_orders", type="integer", example=75),
-     *                 @OA\Property(property="users_without_orders", type="integer", example=75),
-     *                 @OA\Property(property="new_users_this_month", type="integer", example=15),
-     *                 @OA\Property(property="new_users_this_week", type="integer", example=3)
-     *             )
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="Unauthenticated"),
-     *     @OA\Response(response=403, description="Unauthorized - Admin access required")
-     * )
-     */
-    public function stats(Request $request)
-    {
-        try {
-            $stats = [
-                'total_users' => User::count(),
-                'admin_users' => User::where('role', User::ROLE_ADMIN)->count(),
-                'regular_users' => User::where('role', User::ROLE_USER)->count(),
-                'verified_users' => User::whereNotNull('email_verified_at')->count(),
-                'unverified_users' => User::whereNull('email_verified_at')->count(),
-                'users_with_orders' => User::has('orders')->count(),
-                'users_without_orders' => User::doesntHave('orders')->count(),
-                'new_users_this_month' => User::where('created_at', '>=', Carbon::now()->startOfMonth())->count(),
-                'new_users_this_week' => User::where('created_at', '>=', Carbon::now()->startOfWeek())->count(),
-            ];
-
-            return response()->json([
-                'data' => $stats
-            ], Response::HTTP_OK);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'message' => 'Failed to fetch user statistics',
-                'error' => 'Something went wrong while fetching statistics'
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }

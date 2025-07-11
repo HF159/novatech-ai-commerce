@@ -15,14 +15,11 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\WishlistController;
-use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\Admin\AdminDashboardController;
-use App\Http\Controllers\Api\FileController;
-use App\Http\Controllers\Api\HealthController;
 
 /*
 |--------------------------------------------------------------------------
@@ -35,10 +32,6 @@ use App\Http\Controllers\Api\HealthController;
 |
 */
 
-// Health Check Routes
-Route::get('/health', [HealthController::class, 'check']);
-Route::get('/health/detailed', [HealthController::class, 'detailed']);
-
 // Public Authentication Routes
 Route::prefix('auth')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
@@ -47,23 +40,17 @@ Route::prefix('auth')->group(function () {
     Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 });
 
-// Public Product Routes
+// Product Routes (Public)
 Route::prefix('products')->group(function () {
     Route::get('/', [ProductController::class, 'index']);
     Route::get('/search', [ProductController::class, 'search']);
     Route::get('/{slug}', [ProductController::class, 'show']);
-    Route::get('/{productId}/reviews', [ReviewController::class, 'index']);
-    Route::get('/{productId}/can-review', [ReviewController::class, 'canReview'])->middleware('sanctum.auth');
     Route::get('/{productId}/related', [ProductController::class, 'related']);
 });
 
-// Public Category Routes
+// Category Routes (Public)
 Route::prefix('categories')->group(function () {
     Route::get('/', [CategoryController::class, 'index']);
-    Route::get('/search', [CategoryController::class, 'search']);
-    Route::get('/tree', [CategoryController::class, 'tree']);
-    Route::get('/{slug}', [CategoryController::class, 'show']);
-    Route::get('/{slug}/products', [CategoryController::class, 'products']);
 });
 
 // Protected User Routes (Require Authentication)
@@ -78,19 +65,16 @@ Route::middleware('sanctum.auth')->group(function () {
     // Shopping Cart Routes
     Route::prefix('cart')->group(function () {
         Route::get('/', [CartController::class, 'index']);
-        Route::get('/summary', [CartController::class, 'summary']);
         Route::post('/', [CartController::class, 'store']);
         Route::put('/{id}', [CartController::class, 'update']);
         Route::delete('/{id}', [CartController::class, 'destroy']);
         Route::delete('/', [CartController::class, 'clear']);
-        Route::post('/validate', [CartController::class, 'validate']);
         Route::post('/sync', [CartController::class, 'sync']);
     });
     
     // Order Routes
     Route::prefix('orders')->group(function () {
         Route::get('/', [OrderController::class, 'index']);
-        Route::get('/stats', [OrderController::class, 'stats']);
         Route::post('/', [OrderController::class, 'store']);
         Route::get('/{orderNumber}', [OrderController::class, 'show']);
         Route::post('/{orderNumber}/cancel', [OrderController::class, 'cancel']);
@@ -100,6 +84,17 @@ Route::middleware('sanctum.auth')->group(function () {
     // User-specific order routes (Expected by React order service)
     Route::get('/users/{user_id}/orders', [OrderController::class, 'getOrdersByUserId']);
     
+    // User Routes (Protected)
+    Route::prefix('users')->group(function () {
+        Route::get('/', [AdminUserController::class, 'index']);
+        
+        // Admin-only user management
+        Route::middleware('admin')->group(function () {
+            Route::put('/{id}', [AdminUserController::class, 'update']);
+            Route::delete('/{id}', [AdminUserController::class, 'destroy']);
+        });
+    });
+    
     // Wishlist Routes
     Route::prefix('wishlist')->group(function () {
         Route::get('/', [WishlistController::class, 'index']);
@@ -108,20 +103,20 @@ Route::middleware('sanctum.auth')->group(function () {
         Route::delete('/product/{productId}', [WishlistController::class, 'removeByProduct']);
         Route::delete('/', [WishlistController::class, 'clear']);
         Route::post('/{id}/move-to-cart', [WishlistController::class, 'moveToCart']);
-        Route::get('/check/{productId}', [WishlistController::class, 'check']);
     });
     
-    // Review Routes
-    Route::get('/reviews/my-reviews', [ReviewController::class, 'myReviews']);
-    Route::post('/products/{productId}/reviews', [ReviewController::class, 'store']);
-    Route::put('/reviews/{id}', [ReviewController::class, 'update']);
-    Route::delete('/reviews/{id}', [ReviewController::class, 'destroy']);
+    // Product Management (Admin only)
+    Route::middleware('admin')->prefix('products')->group(function () {
+        Route::post('/', [AdminProductController::class, 'store']);
+        Route::put('/{id}', [AdminProductController::class, 'update']);
+        Route::delete('/{id}', [AdminProductController::class, 'destroy']);
+    });
     
-    // File Upload Routes
-    Route::prefix('upload')->group(function () {
-        Route::post('/image', [FileController::class, 'uploadImage']);
-        Route::post('/images/multiple', [FileController::class, 'uploadMultipleImages']);
-        Route::delete('/image', [FileController::class, 'deleteImage']);
+    // Category Management (Admin only)
+    Route::middleware('admin')->prefix('categories')->group(function () {
+        Route::post('/', [AdminCategoryController::class, 'store']);
+        Route::put('/{id}', [AdminCategoryController::class, 'update']);
+        Route::delete('/{id}', [AdminCategoryController::class, 'destroy']);
     });
 });
 
@@ -131,67 +126,15 @@ Route::middleware(['sanctum.auth', 'admin'])->prefix('admin')->group(function ()
     // Admin Dashboard Routes (Expected by React Admin Service)
     Route::get('/dashboard/stats', [AdminDashboardController::class, 'stats']);
     
-    // Admin Product Management
-    Route::prefix('products')->group(function () {
-        Route::get('/', [AdminProductController::class, 'index']);
-        Route::get('/stats', [AdminProductController::class, 'stats']);
-        Route::post('/bulk-update', [AdminProductController::class, 'bulkUpdate']);
-        // Categories for product management (Expected by React Admin Service) - MOVED BEFORE {id} route
-        Route::get('/categories', function() {
-            return response()->json([
-                'categories' => [
-                    'Laptops',
-                    'Smartphones', 
-                    'Gaming',
-                    'Audio',
-                    'Accessories'
-                ]
-            ], 200);
-        });
-        Route::get('/{id}', [AdminProductController::class, 'show']);
-        Route::post('/', [AdminProductController::class, 'store']);
-        Route::put('/{id}', [AdminProductController::class, 'update']);
-        Route::delete('/{id}', [AdminProductController::class, 'destroy']);
-    });
-    
-    // Admin Category Management
-    Route::prefix('categories')->group(function () {
-        Route::get('/all', [AdminCategoryController::class, 'index']);
-        Route::get('/tree', [AdminCategoryController::class, 'tree']);
-        Route::get('/stats', [AdminCategoryController::class, 'stats']);
-        Route::get('/{id}', [AdminCategoryController::class, 'show']);
-        Route::post('/', [AdminCategoryController::class, 'store']);
-        Route::put('/{id}', [AdminCategoryController::class, 'update']);
-        Route::delete('/{id}', [AdminCategoryController::class, 'destroy']);
-    });
-    
-    // Admin Order Management
-    Route::prefix('orders')->group(function () {
-        Route::get('/', [AdminOrderController::class, 'index']);
-        Route::get('/stats', [AdminOrderController::class, 'stats']);
-        Route::post('/bulk-update', [AdminOrderController::class, 'bulkUpdate']);
-        Route::get('/{orderNumber}', [AdminOrderController::class, 'show']);
-        Route::put('/{orderNumber}', [AdminOrderController::class, 'update']);
-        // Route expected by React Admin Service for order status updates
-        Route::patch('/{id}/status', [AdminOrderController::class, 'updateStatus']);
-    });
-    
-    // Admin User Management
-    Route::prefix('users')->group(function () {
-        Route::get('/', [AdminUserController::class, 'index']);
-        Route::post('/', [AdminUserController::class, 'store']);
-        Route::get('/stats', [AdminUserController::class, 'stats']);
-        Route::get('/{id}', [AdminUserController::class, 'show']);
-        Route::put('/{id}', [AdminUserController::class, 'update']);
-        Route::delete('/{id}', [AdminUserController::class, 'destroy']);
-    });
-    
     // Admin Customer Management (Expected by React Admin Service)
     Route::get('/customers', [AdminUserController::class, 'customers']);
-
+    
+    // Admin Category Management (Expected by React Admin Service)
+    Route::get('/categories', [AdminCategoryController::class, 'index']);
+    Route::post('/categories', [AdminCategoryController::class, 'store']);
+    Route::put('/categories/{id}', [AdminCategoryController::class, 'update']);
+    Route::delete('/categories/{id}', [AdminCategoryController::class, 'destroy']);
 });
-
-
 
 // Fallback route for undefined API endpoints
 Route::fallback(function () {

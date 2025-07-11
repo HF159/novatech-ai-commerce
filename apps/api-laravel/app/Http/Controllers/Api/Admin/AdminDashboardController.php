@@ -58,10 +58,19 @@ class AdminDashboardController extends Controller
             ->limit(5)
             ->get()
             ->map(function ($order) {
+                $customerName = 'Unknown';
+                if ($order->user) {
+                    if ($order->user->firstName && $order->user->lastName) {
+                        $customerName = $order->user->firstName . ' ' . $order->user->lastName;
+                    } else {
+                        $customerName = $order->user->name ?? 'Unknown';
+                    }
+                }
+                
                 return [
                     'id' => $order->id,
                     'userId' => $order->user_id,
-                    'customerName' => $order->user->name ?? 'Unknown',
+                    'customerName' => $customerName,
                     'total' => $order->total_amount,
                     'status' => $order->status,
                     'createdAt' => $order->created_at->toISOString(),

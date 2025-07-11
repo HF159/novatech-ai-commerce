@@ -407,47 +407,4 @@ class WishlistController extends Controller
         }
     }
 
-    /**
-     * @OA\Get(
-     *     path="/api/wishlist/check/{productId}",
-     *     summary="Check if product is in wishlist",
-     *     description="Check whether a specific product is in user's wishlist",
-     *     operationId="checkWishlistStatus",
-     *     tags={"Wishlist"},
-     *     security={{"sanctum":{}}},
-     *     @OA\Parameter(
-     *         name="productId",
-     *         in="path",
-     *         description="Product ID to check",
-     *         required=true,
-     *         @OA\Schema(type="integer", example=1)
-     *     ),
-     *     @OA\Response(
-     *         response=200,
-     *         description="Wishlist status retrieved successfully",
-     *         @OA\JsonContent(
-     *             @OA\Property(property="in_wishlist", type="boolean", example=true)
-     *         )
-     *     ),
-     *     @OA\Response(response=401, description="Unauthenticated")
-     * )
-     */
-    public function check(Request $request, $productId)
-    {
-        try {
-            $user = $request->user();
-            
-            $isInWishlist = Wishlist::isInWishlist($user->id, $productId);
-
-            return response()->json([
-                'in_wishlist' => $isInWishlist
-            ], Response::HTTP_OK);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'message' => 'Failed to check wishlist status',
-                'error' => 'Something went wrong while checking wishlist'
-            ], Response::HTTP_INTERNAL_SERVER_ERROR);
-        }
-    }
 }

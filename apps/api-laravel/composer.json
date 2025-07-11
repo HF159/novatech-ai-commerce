@@ -52,9 +52,6 @@
         "dev": [
             "@php artisan serve"
         ],
-        "dev-ps": [
-            "powershell -ExecutionPolicy Bypass -File start-dev.ps1"
-        ],
         "serve": [
             "php artisan serve"
         ],
@@ -87,33 +84,6 @@
             "@php artisan migrate --path=database/migrations/2024_01_01_000007_create_wishlists_table.php",
             "@php artisan db:seed --class=SimpleCategorySeeder",
             "@php artisan db:seed --class=UserSeeder"
-        ],
-        "check": [
-            "@php check-database.php"
-        ],
-        "debug": [
-            "@php debug-auth-user.php"
-        ],
-        "check-admin": [
-            "@php check-admin-user.php"
-        ],
-        "test-db": [
-            "@php test-db-connection.php"
-        ],
-        "seed-categories": [
-            "@php quick-seed.php"
-        ],
-        "test-login": [
-            "@php test-login-api.php"
-        ],
-        "test-admin-products": [
-            "@php test-admin-products.php"
-        ],
-        "test-server": [
-            "@php test-server-api.php"
-        ],
-        "test-complete-flow": [
-            "@php test-complete-admin-flow.php"
         ]
     },
     "extra": {
