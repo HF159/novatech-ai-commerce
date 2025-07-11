@@ -75,7 +75,10 @@ Route::middleware('sanctum.auth')->group(function () {
     // Order Routes
     Route::prefix('orders')->group(function () {
         Route::get('/', [OrderController::class, 'index']);
-        Route::post('/', [OrderController::class, 'store']);
+        Route::post('/', function(Request $request) {
+            \Log::info('Order route hit', ['user' => $request->user() ? $request->user()->id : 'anonymous']);
+            return app(OrderController::class)->store($request);
+        });
         Route::get('/{orderNumber}', [OrderController::class, 'show']);
         Route::post('/{orderNumber}/cancel', [OrderController::class, 'cancel']);
         Route::patch('/{id}/status', [OrderController::class, 'updateStatus']);
@@ -129,11 +132,28 @@ Route::middleware(['sanctum.auth', 'admin'])->prefix('admin')->group(function ()
     // Admin Customer Management (Expected by React Admin Service)
     Route::get('/customers', [AdminUserController::class, 'customers']);
     
+    // Admin User Management (Expected by React Admin Service)
+    Route::get('/users', [AdminUserController::class, 'index']);
+    Route::post('/users', [AdminUserController::class, 'store']);
+    Route::put('/users/{id}', [AdminUserController::class, 'update']);
+    Route::delete('/users/{id}', [AdminUserController::class, 'destroy']);
+    
+    // Admin Order Management (Expected by React Admin Service)
+    Route::get('/orders', [AdminOrderController::class, 'index']);
+    Route::get('/orders/{id}', [AdminOrderController::class, 'show']);
+    Route::patch('/orders/{id}/status', [AdminOrderController::class, 'updateStatus']);
+    
     // Admin Category Management (Expected by React Admin Service)
     Route::get('/categories', [AdminCategoryController::class, 'index']);
     Route::post('/categories', [AdminCategoryController::class, 'store']);
     Route::put('/categories/{id}', [AdminCategoryController::class, 'update']);
     Route::delete('/categories/{id}', [AdminCategoryController::class, 'destroy']);
+    
+    // Admin Product Management (Expected by React Admin Service)
+    Route::get('/products', [AdminProductController::class, 'index']);
+    Route::post('/products', [AdminProductController::class, 'store']);
+    Route::put('/products/{id}', [AdminProductController::class, 'update']);
+    Route::delete('/products/{id}', [AdminProductController::class, 'destroy']);
 });
 
 // Fallback route for undefined API endpoints

@@ -16,15 +16,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->command->info('Starting database seeding...');
+        $this->command->info('Starting simple database seeding...');
         
-        // Call individual seeders in order
+        // Use simple data seeder that matches database schema
         $this->call([
-            UserSeeder::class,
-            SimpleCategorySeeder::class, // Use new simplified categories and products
-            OrderSeeder::class,
-            ReviewSeeder::class,
-            CartWishlistSeeder::class,
+            SimpleDataSeeder::class,
         ]);
         
         $this->command->info('Database seeding completed successfully!');

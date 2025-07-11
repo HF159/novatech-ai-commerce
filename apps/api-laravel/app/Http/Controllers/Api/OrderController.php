@@ -69,6 +69,12 @@ class OrderController extends Controller
      */
     public function store(Request $request)
     {
+        // Log incoming request for debugging
+        \Log::info('Order creation request:', [
+            'user_id' => $request->user() ? $request->user()->id : 'anonymous',
+            'data' => $request->all()
+        ]);
+        
         // Validate shipping address and order data
         $validator = Validator::make($request->all(), [
             'shipping_address' => ['required', 'array'],
@@ -146,7 +152,7 @@ class OrderController extends Controller
                     'total_amount' => $totalAmount,
                     'shipping_address' => $request->shipping_address,
                     'payment_method' => 'cash_on_delivery',
-                    'payment_status' => 'cash_on_delivery',
+                    'payment_status' => 'pending',
                     'notes' => $request->notes,
                 ]);
 
@@ -203,9 +209,16 @@ class OrderController extends Controller
             });
 
         } catch (\Exception $e) {
+            \Log::error('Order creation failed:', [
+                'user_id' => $request->user() ? $request->user()->id : 'anonymous',
+                'error' => $e->getMessage(),
+                'stack' => $e->getTraceAsString()
+            ]);
+            
             return response()->json([
                 'message' => 'Failed to create order',
-                'error' => 'Something went wrong while creating the order'
+                'error' => 'Something went wrong while creating the order',
+                'debug' => app()->environment('local') ? $e->getMessage() : null
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }

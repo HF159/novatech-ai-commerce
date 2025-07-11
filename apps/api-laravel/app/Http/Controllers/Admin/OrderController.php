@@ -177,9 +177,42 @@ class OrderController extends Controller
             // Calculate statistics
             $stats = $this->calculateStatistics($request);
 
+            // Transform orders to match React admin service expectations
+            $transformedOrders = collect($orders->items())->map(function($order) {
+                return [
+                    'id' => $order->id,
+                    'order_number' => $order->order_number,
+                    'status' => $order->status,
+                    'total' => $order->total_amount, // React expects 'total'
+                    'createdAt' => $order->created_at->toISOString(), // React expects 'createdAt'
+                    'customerName' => $order->user ? $order->user->name : 'N/A', // React expects 'customerName'
+                    'customerEmail' => $order->user ? $order->user->email : 'N/A', // React expects 'customerEmail'
+                    'items' => $order->orderItems->map(function($item) {
+                        return [
+                            'id' => $item->id,
+                            'product_name' => $item->product ? $item->product->name : 'N/A',
+                            'quantity' => $item->quantity,
+                            'price' => $item->price,
+                            'subtotal' => $item->quantity * $item->price,
+                        ];
+                    }),
+                    'shippingAddress' => $order->shipping_address,
+                    'payment_method' => $order->payment_method,
+                    'payment_status' => $order->payment_status,
+                    'notes' => $order->notes,
+                    'items_count' => $order->orderItems->sum('quantity'),
+                    'can_be_cancelled' => $order->can_be_cancelled,
+                    'user' => $order->user ? [
+                        'id' => $order->user->id,
+                        'name' => $order->user->name,
+                        'email' => $order->user->email,
+                    ] : null,
+                ];
+            });
+
             // Format response to match React admin service expectations
             return response()->json([
-                'orders' => $orders->items(),
+                'orders' => $transformedOrders,
                 'total' => $orders->total(),
                 'totalPages' => $orders->lastPage(),
                 'currentPage' => $orders->currentPage(),
