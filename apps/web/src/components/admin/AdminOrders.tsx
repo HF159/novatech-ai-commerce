@@ -61,7 +61,7 @@ const AdminOrders: React.FC = () => {
   }, [searchQuery, statusFilter, sortBy, sortOrder, currentPage]);
 
   // Filter and sort orders (handled by backend)
-  const filteredOrders = orders;
+  const filteredOrders = orders || [];
 
   // Pagination
   const totalPages = Math.ceil(totalOrders / itemsPerPage);

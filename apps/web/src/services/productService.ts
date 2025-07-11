@@ -209,9 +209,7 @@ class ProductService {
       console.error('Failed to fetch products:', apiError);
       console.error('Error details:', (error as any)?.response?.data);
       
-      // Return mock data for development when API fails
-      console.warn('Returning mock product data due to API failure');
-      return this.getMockProductResponse();
+      throw apiError;
     }
   }
 
@@ -368,66 +366,6 @@ class ProductService {
     };
   };
 
-  // Mock product response for development when API fails
-  private getMockProductResponse(): ProductResponse {
-    const mockProducts: Product[] = [
-      {
-        id: '1',
-        name: 'Gaming Laptop RTX 4070',
-        slug: 'gaming-laptop-rtx-4070',
-        description: 'High-performance gaming laptop with RTX 4070 graphics card',
-        price: 1599.99,
-        salePrice: 1399.99,
-        images: ['https://images.unsplash.com/photo-1593642632823-8f785ba67e45?w=400'],
-        category: 'Laptops',
-        subcategory: 'Gaming',
-        brand: 'TechBrand',
-        stock: 15,
-        rating: 4.5,
-        reviewCount: 128,
-        tags: ['gaming', 'laptop', 'rtx'],
-        specifications: { 'CPU': 'Intel i7', 'RAM': '16GB', 'Storage': '512GB SSD' },
-        sku: 'TECH-LAPTOP-001',
-        createdAt: '2025-01-01T00:00:00Z',
-        updatedAt: '2025-01-01T00:00:00Z',
-        onSale: true,
-        discount: 12.5,
-        shippingInfo: { freeShipping: true, estimatedDelivery: '2-3 business days' }
-      },
-      {
-        id: '2',
-        name: 'Wireless Noise-Cancelling Headphones',
-        slug: 'wireless-noise-cancelling-headphones',
-        description: 'Premium wireless headphones with active noise cancellation',
-        price: 299.99,
-        images: ['https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400'],
-        category: 'Audio',
-        subcategory: 'Headphones',
-        brand: 'AudioMax',
-        stock: 32,
-        rating: 4.3,
-        reviewCount: 89,
-        tags: ['wireless', 'headphones', 'noise-cancelling'],
-        specifications: { 'BatteryLife': '30 hours', 'Connectivity': 'Bluetooth 5.0', 'Weight': '250g' },
-        sku: 'AUDIO-HEAD-001',
-        createdAt: '2025-01-01T00:00:00Z',
-        updatedAt: '2025-01-01T00:00:00Z',
-        onSale: false,
-        discount: 0,
-        shippingInfo: { freeShipping: true, estimatedDelivery: '2-3 business days' }
-      }
-    ];
-
-    return {
-      products: mockProducts,
-      total: mockProducts.length,
-      page: 1,
-      limit: 12,
-      totalPages: 1,
-      hasNextPage: false,
-      hasPrevPage: false
-    };
-  }
 }
 
 export const productService = new ProductService();

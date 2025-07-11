@@ -124,8 +124,14 @@ const ProductDetail: React.FC = () => {
   const savings = currentProduct.salePrice ? currentProduct.price - currentProduct.salePrice : 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[var(--bg-primary)] via-[var(--bg-secondary)] to-[var(--bg-tertiary)]">
-      <div className="container mx-auto px-4 py-8">
+    <div className="min-h-screen bg-gradient-to-br from-[var(--bg-primary)] via-[var(--bg-secondary)] to-[var(--bg-tertiary)] relative overflow-hidden">
+      {/* Animated Background Elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-gradient-to-br from-[var(--accent-electric)]/5 to-[var(--accent-purple)]/5 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-gradient-to-br from-[var(--accent-pink)]/5 to-[var(--accent-neon)]/5 rounded-full blur-3xl animate-pulse" style={{animationDelay: '2s'}}></div>
+      </div>
+      
+      <div className="container mx-auto px-4 py-12 relative z-10">
         {/* Modern Breadcrumb */}
         <nav className="mb-8 animate-fade-in-up">
           <ol className="flex items-center space-x-2 text-sm">
@@ -169,60 +175,73 @@ const ProductDetail: React.FC = () => {
           </ol>
         </nav>
 
-        <div className="grid lg:grid-cols-2 gap-12 lg:gap-16">
+        {/* Enhanced Product Container */}
+        <div className="grid lg:grid-cols-5 gap-12 lg:gap-16">
           {/* Premium Product Images */}
-          <div className="space-y-6 animate-fade-in-left">
-            <div className="relative glass rounded-3xl overflow-hidden border border-white/10 group">
-              <img
-                src={currentProduct.images[selectedImage] || '/placeholder-product.jpg'}
-                alt={currentProduct.name}
-                className="w-full h-[500px] object-cover group-hover:scale-105 transition-transform duration-700"
-              />
-              
-              {/* Modern Gradient Overlay */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-              
-              {/* Premium Badges */}
-              <div className="absolute top-6 left-6 space-y-3">
-                {currentProduct.onSale && (
-                  <span className="inline-flex items-center px-4 py-2 rounded-full text-sm font-bold bg-gradient-to-r from-red-500 to-pink-500 text-white shadow-lg animate-pulse-glow">
-                    <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                      <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z" />
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v.092a4.535 4.535 0 00-1.676.662C6.602 6.234 6 7.009 6 8c0 .99.602 1.765 1.324 2.246.48.32 1.054.545 1.676.662v1.941c-.391-.127-.68-.317-.843-.504a1 1 0 10-1.51 1.31c.562.649 1.413 1.076 2.353 1.253V15a1 1 0 102 0v-.092a4.535 4.535 0 001.676-.662C13.398 13.766 14 12.991 14 12c0-.99-.602-1.765-1.324-2.246A4.535 4.535 0 0011 9.092V7.151c.391.127.68.317.843.504a1 1 0 101.511-1.31c-.563-.649-1.413-1.076-2.354-1.253V5z" clipRule="evenodd" />
-                    </svg>
-                    -{currentProduct.discount}% OFF
-                  </span>
-                )}
-                {(currentProduct as any).newArrival && (
-                  <span className="inline-flex items-center px-4 py-2 rounded-full text-sm font-bold bg-gradient-to-r from-[var(--accent-neon)] to-green-400 text-black shadow-lg">
-                    ✨ New Arrival
-                  </span>
-                )}
-                {(currentProduct as any).bestSeller && (
-                  <span className="inline-flex items-center px-4 py-2 rounded-full text-sm font-bold bg-gradient-to-r from-blue-500 to-[var(--accent-electric)] text-white shadow-lg">
-                    🏆 Best Seller
-                  </span>
-                )}
+          <div className="lg:col-span-2 space-y-6 animate-fade-in-left">
+            {/* Main Product Image */}
+            <div className="relative group">
+              <div className="glass rounded-[2rem] overflow-hidden border border-white/20 shadow-2xl backdrop-blur-xl">
+                <div className="aspect-[4/3] relative">
+                  <img
+                    src={currentProduct.images[selectedImage] || '/placeholder-product.jpg'}
+                    alt={currentProduct.name}
+                    className="w-full h-full object-cover group-hover:scale-110 transition-all duration-1000 ease-out"
+                  />
+                  
+                  {/* Enhanced Gradient Overlay */}
+                  <div className="absolute inset-0 bg-gradient-to-br from-black/10 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+                  
+                  {/* Floating Action Buttons */}
+                  <div className="absolute top-6 right-6">
+                    <button
+                      onClick={handleWishlistToggle}
+                      className={`group/heart p-4 rounded-2xl backdrop-blur-xl transition-all duration-300 hover:scale-110 shadow-lg ${
+                        isInWishlist() 
+                          ? 'bg-gradient-to-r from-pink-500/90 to-red-500/90 text-white' 
+                          : 'bg-white/10 border border-white/20 text-white hover:bg-white/20'
+                      }`}
+                    >
+                      <svg className="w-6 h-6 transition-transform duration-300 group-hover/heart:scale-125" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" />
+                      </svg>
+                    </button>
+                  </div>
+                  
+                  {/* Premium Badges */}
+                  <div className="absolute top-6 left-6 space-y-3">
+                    {(currentProduct as any).newArrival && (
+                      <span className="inline-flex items-center px-4 py-2 rounded-full text-sm font-bold bg-gradient-to-r from-emerald-400 to-cyan-400 text-black shadow-lg backdrop-blur-sm animate-pulse">
+                        ✨ New Arrival
+                      </span>
+                    )}
+                    {(currentProduct as any).bestSeller && (
+                      <span className="inline-flex items-center px-4 py-2 rounded-full text-sm font-bold bg-gradient-to-r from-amber-400 to-orange-400 text-black shadow-lg backdrop-blur-sm">
+                        🏆 Best Seller
+                      </span>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Modern Image Thumbnails */}
+            {/* Enhanced Image Thumbnails */}
             {currentProduct.images.length > 1 && (
-              <div className="flex space-x-3 overflow-x-auto scrollbar-hide">
+              <div className="flex space-x-3 overflow-x-auto scrollbar-hide pb-2">
                 {currentProduct.images.map((image, index) => (
                   <button
                     key={index}
                     onClick={() => setSelectedImage(index)}
-                    className={`group flex-shrink-0 w-24 h-24 rounded-2xl overflow-hidden transition-all duration-300 hover:scale-105 ${
+                    className={`group flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden transition-all duration-300 hover:scale-110 ${
                       selectedImage === index 
-                        ? 'ring-3 ring-[var(--accent-electric)] ring-offset-2 ring-offset-[var(--bg-primary)] shadow-lg' 
-                        : 'ring-2 ring-white/20 hover:ring-[var(--accent-electric)]/50'
+                        ? 'ring-2 ring-[var(--accent-electric)] ring-offset-1 ring-offset-[var(--bg-primary)] shadow-lg transform scale-105' 
+                        : 'ring-1 ring-white/20 hover:ring-[var(--accent-electric)]/60 opacity-70 hover:opacity-100'
                     }`}
                   >
                     <img
                       src={image}
                       alt={`${currentProduct.name} ${index + 1}`}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                      className="w-full h-full object-cover transition-transform duration-300"
                     />
                   </button>
                 ))}
@@ -230,181 +249,280 @@ const ProductDetail: React.FC = () => {
             )}
           </div>
 
-          {/* Premium Product Info */}
-          <div className="space-y-8 animate-fade-in-right">
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <div className="w-2 h-2 bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-full"></div>
-                  <span className="text-sm font-bold text-gradient uppercase tracking-wider">{currentProduct.brand}</span>
-                </div>
-                <button
-                  onClick={handleWishlistToggle}
-                  className={`group p-3 rounded-2xl backdrop-blur-md transition-all duration-300 hover:scale-110 ${
-                    isInWishlist() 
-                      ? 'bg-gradient-to-r from-pink-500 to-red-500 text-white shadow-lg animate-pulse-glow' 
-                      : 'glass border border-white/20 text-[var(--text-secondary)] hover:text-red-400 hover:border-red-400/30'
-                  }`}
-                >
-                  <svg className="w-6 h-6 transition-transform duration-300 group-hover:scale-110" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" />
-                  </svg>
-                </button>
-              </div>
+          {/* Enhanced Product Info */}
+          <div className="lg:col-span-3 space-y-5 animate-fade-in-right">
+            {/* Product Header */}
+            <div className="space-y-3">
+              <h1 className="text-3xl lg:text-4xl font-bold text-[var(--text-primary)] leading-tight">
+                {currentProduct.name}
+              </h1>
               
-              <h1 className="text-4xl lg:text-5xl font-bold text-[var(--text-primary)] leading-tight">{currentProduct.name}</h1>
-            
-            {/* Rating */}
-            <div className="flex items-center space-x-2 mb-4">
-              <div className="flex text-yellow-400">
-                {[...Array(5)].map((_, i) => (
-                  <svg
-                    key={i}
-                    className={`w-5 h-5 ${i < Math.floor(currentProduct.rating) ? 'text-yellow-400' : 'text-gray-300'}`}
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                  >
-                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                  </svg>
-                ))}
-              </div>
-              <span className="text-gray-600">
-                {(Number(currentProduct.rating) || 0).toFixed(1)} ({currentProduct.reviewCount || 0} reviews)
-              </span>
-            </div>
-
-            {/* Price */}
-            <div className="mb-6">
-              <div className="flex items-center space-x-3">
-                <span className="text-3xl font-bold text-gray-900">
-                  ${(Number(currentPrice) || 0).toFixed(2)}
+              {/* Enhanced Category Badge */}
+              <div className="inline-flex items-center space-x-2">
+                <div className="w-1.5 h-1.5 bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-full animate-pulse"></div>
+                <span className="text-xs font-semibold text-[var(--accent-electric)] uppercase tracking-wider">
+                  {currentProduct.category}
                 </span>
-                {currentProduct.salePrice && (
-                  <>
-                    <span className="text-xl text-gray-500 line-through">
-                      ${(Number(currentProduct.price) || 0).toFixed(2)}
+              </div>
+
+            {/* Enhanced Price Section */}
+            <div className="glass rounded-xl p-4 border border-white/20 backdrop-blur-xl">
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">Price</p>
+                  <div className="flex items-baseline space-x-3">
+                    <span className="text-2xl font-bold bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] bg-clip-text text-transparent">
+                      ${(Number(currentPrice) || 0).toFixed(2)}
                     </span>
-                    <span className="bg-red-100 text-red-800 text-sm px-2 py-1 rounded">
-                      Save ${(Number(savings) || 0).toFixed(2)}
-                    </span>
-                  </>
-                )}
+                    {currentProduct.salePrice && (
+                      <>
+                        <span className="text-lg text-[var(--text-secondary)] line-through opacity-60">
+                          ${(Number(currentProduct.price) || 0).toFixed(2)}
+                        </span>
+                        <span className="bg-green-500/20 text-green-400 text-xs px-2 py-1 rounded-full border border-green-500/30 font-semibold">
+                          Save ${(Number(savings) || 0).toFixed(2)}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+                
+                {/* Currency Symbol Design */}
+                <div className="w-12 h-12 bg-gradient-to-br from-[var(--accent-electric)]/20 to-[var(--accent-purple)]/20 rounded-xl flex items-center justify-center">
+                  <span className="text-lg font-bold text-[var(--accent-electric)]">$</span>
+                </div>
               </div>
             </div>
 
-            {/* Stock Status */}
-            <div className="mb-6">
-              {currentProduct.stock > 0 ? (
-                <div className="flex items-center text-green-600">
-                  <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                  </svg>
-                  In Stock ({currentProduct.stock} available)
+            {/* Enhanced Stock Status */}
+            <div className={`glass rounded-xl p-3 border backdrop-blur-xl ${
+              currentProduct.stock > 0 
+                ? 'border-green-500/30 bg-green-500/10' 
+                : 'border-red-500/30 bg-red-500/10'
+            }`}>
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">Availability</p>
+                  {currentProduct.stock > 0 ? (
+                    <div className="flex items-center space-x-2">
+                      <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                      <span className="text-sm font-semibold text-green-400">
+                        In Stock
+                      </span>
+                      <span className="text-[var(--text-secondary)] text-xs">
+                        ({currentProduct.stock} units)
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center space-x-2">
+                      <div className="w-2 h-2 bg-red-400 rounded-full"></div>
+                      <span className="text-sm font-semibold text-red-400">
+                        Out of Stock
+                      </span>
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <div className="flex items-center text-red-600">
-                  <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                
+                {/* Stock Icon */}
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                  currentProduct.stock > 0 
+                    ? 'bg-green-500/20' 
+                    : 'bg-red-500/20'
+                }`}>
+                  <svg className={`w-5 h-5 ${
+                    currentProduct.stock > 0 ? 'text-green-400' : 'text-red-400'
+                  }`} fill="currentColor" viewBox="0 0 20 20">
+                    {currentProduct.stock > 0 ? (
+                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                    ) : (
+                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+                    )}
                   </svg>
-                  Out of Stock
                 </div>
-              )}
+              </div>
             </div>
           </div>
 
-          {/* Description */}
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Description</h3>
-            <p className="text-gray-700 leading-relaxed">{currentProduct.description}</p>
+          {/* Enhanced Description */}
+          <div className="glass rounded-xl p-4 border border-white/20 backdrop-blur-xl">
+            <div className="flex items-center space-x-2 mb-3">
+              <div className="w-8 h-8 bg-gradient-to-br from-[var(--accent-purple)]/20 to-[var(--accent-pink)]/20 rounded-lg flex items-center justify-center">
+                <svg className="w-4 h-4 text-[var(--accent-purple)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+              </div>
+              <h3 className="text-sm font-bold text-[var(--text-primary)]">Description</h3>
+            </div>
+            <p className="text-[var(--text-secondary)] leading-relaxed text-sm">{currentProduct.description}</p>
           </div>
 
-          {/* Quantity and Add to Cart */}
+          {/* Enhanced Quantity and Purchase Section */}
           <div className="space-y-4">
-            <div className="flex items-center space-x-4">
-              <label htmlFor="quantity" className="text-sm font-medium text-gray-700">
-                Quantity:
-              </label>
-              <div className="flex items-center border border-gray-300 rounded-md">
-                <button
-                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  className="px-3 py-2 text-gray-600 hover:text-gray-800"
-                >
-                  -
-                </button>
-                <input
-                  id="quantity"
-                  type="number"
-                  min="1"
-                  max={currentProduct.stock}
-                  value={quantity}
-                  onChange={(e) => setQuantity(Math.min(currentProduct.stock, Math.max(1, parseInt(e.target.value) || 1)))}
-                  className="w-16 px-3 py-2 text-center border-x border-gray-300 focus:outline-none"
-                />
-                <button
-                  onClick={() => setQuantity(Math.min(currentProduct.stock, quantity + 1))}
-                  className="px-3 py-2 text-gray-600 hover:text-gray-800"
-                  disabled={quantity >= currentProduct.stock}
-                >
-                  +
-                </button>
+            {/* Quantity Selector */}
+            <div className="glass rounded-xl p-4 border border-white/20 backdrop-blur-xl">
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <label htmlFor="quantity" className="text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">
+                    Quantity
+                  </label>
+                  <div className="flex items-center space-x-3">
+                    <div className="flex items-center border border-white/30 rounded-lg bg-white/5 backdrop-blur-sm overflow-hidden">
+                      <button
+                        onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                        className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/10 transition-all duration-200"
+                      >
+                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                        </svg>
+                      </button>
+                      <input
+                        id="quantity"
+                        type="number"
+                        min="1"
+                        max={currentProduct.stock}
+                        value={quantity}
+                        onChange={(e) => setQuantity(Math.min(currentProduct.stock, Math.max(1, parseInt(e.target.value) || 1)))}
+                        className="w-12 px-2 py-2 text-center border-x border-white/30 focus:outline-none bg-transparent text-[var(--text-primary)] text-sm font-semibold focus:ring-1 focus:ring-[var(--accent-electric)] focus:border-transparent"
+                      />
+                      <button
+                        onClick={() => setQuantity(Math.min(currentProduct.stock, quantity + 1))}
+                        className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/10 transition-all duration-200 disabled:opacity-50"
+                        disabled={quantity >= currentProduct.stock}
+                      >
+                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                        </svg>
+                      </button>
+                    </div>
+                    <span className="text-[var(--text-secondary)] text-xs">
+                      Total: <span className="font-semibold text-[var(--accent-electric)]">${((Number(currentPrice) || 0) * quantity).toFixed(2)}</span>
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="flex space-x-4">
+            {/* Enhanced Action Buttons */}
+            <div className="grid grid-cols-2 gap-3">
               <button
                 onClick={handleAddToCart}
                 disabled={currentProduct.stock === 0 || !!isInCart()}
-                className={`flex-1 py-3 px-6 rounded-md font-medium transition-colors ${
+                className={`group relative overflow-hidden py-3 px-4 rounded-xl font-semibold text-sm transition-all duration-300 transform ${
                   !(currentProduct.stock > 0)
-                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                    ? 'bg-gray-500/20 text-gray-400 cursor-not-allowed'
                     : isInCart()
-                    ? 'bg-green-600 text-white'
-                    : 'bg-blue-600 text-white hover:bg-blue-700'
+                    ? 'bg-green-500/20 text-green-400 border border-green-500/40 shadow-lg shadow-green-500/10'
+                    : 'bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] text-white hover:scale-105 shadow-lg shadow-[var(--accent-electric)]/20'
                 }`}
               >
-                {currentProduct.stock === 0 ? 'Out of Stock' : isInCart() ? 'Added to Cart' : 'Add to Cart'}
+                <div className="relative z-10 flex items-center justify-center space-x-1">
+                  {currentProduct.stock === 0 ? (
+                    <>
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728L5.636 5.636m12.728 12.728L18 12M6 6l12 12" />
+                      </svg>
+                      <span>Out of Stock</span>
+                    </>
+                  ) : isInCart() ? (
+                    <>
+                      <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                      </svg>
+                      <span>Added</span>
+                    </>
+                  ) : (
+                    <>
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17M17 13v6a2 2 0 01-2 2H9a2 2 0 01-2-2v-6m8 0V9a2 2 0 00-2-2H9a2 2 0 00-2 2v4.01" />
+                      </svg>
+                      <span>Add to Cart</span>
+                    </>
+                  )}
+                </div>
               </button>
               
               <button
                 onClick={handleWishlistToggle}
-                className="px-4 py-3 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors"
+                className={`group relative overflow-hidden py-3 px-4 border rounded-xl font-semibold text-sm transition-all duration-300 transform hover:scale-105 ${
+                  isInWishlist()
+                    ? 'border-pink-500/50 bg-pink-500/20 text-pink-400 shadow-lg shadow-pink-500/10'
+                    : 'border-white/30 bg-white/5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/10 hover:border-white/50'
+                } backdrop-blur-xl`}
               >
-                {isInWishlist() ? 'Remove from Wishlist' : 'Add to Wishlist'}
+                <div className="relative z-10 flex items-center justify-center space-x-1">
+                  <svg className="w-4 h-4" fill={isInWishlist() ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                  </svg>
+                  <span>{isInWishlist() ? 'Wishlist' : 'Wishlist'}</span>
+                </div>
               </button>
             </div>
           </div>
 
-          {/* Shipping Info */}
+          {/* Enhanced Shipping Info */}
           {(currentProduct as any).shippingInfo && (
-            <div className="bg-gray-50 rounded-lg p-4">
-              <h4 className="font-medium text-gray-900 mb-2">Shipping Information</h4>
-              <div className="space-y-1 text-sm text-gray-600">
+            <div className="glass rounded-xl p-3 border border-white/20 backdrop-blur-xl">
+              <div className="flex items-center space-x-2 mb-2">
+                <div className="w-6 h-6 bg-gradient-to-br from-blue-500/20 to-cyan-500/20 rounded-lg flex items-center justify-center">
+                  <svg className="w-3 h-3 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+                  </svg>
+                </div>
+                <h4 className="text-sm font-bold text-[var(--text-primary)]">Shipping</h4>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                 {(currentProduct as any).shippingInfo.freeShipping && (
-                  <div className="flex items-center">
-                    <svg className="w-4 h-4 mr-2 text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                    </svg>
-                    Free shipping
+                  <div className="flex items-center space-x-2 p-2 rounded-lg bg-green-500/10 border border-green-500/20">
+                    <div className="w-5 h-5 bg-green-500/20 rounded flex items-center justify-center">
+                      <svg className="w-3 h-3 text-green-400" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-green-400">Free Shipping</p>
+                    </div>
                   </div>
                 )}
                 {(currentProduct as any).shippingInfo.estimatedDelivery && (
-                  <div>Estimated delivery: {(currentProduct as any).shippingInfo.estimatedDelivery}</div>
+                  <div className="flex items-center space-x-2 p-2 rounded-lg bg-blue-500/10 border border-blue-500/20">
+                    <div className="w-5 h-5 bg-blue-500/20 rounded flex items-center justify-center">
+                      <svg className="w-3 h-3 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-blue-400">{(currentProduct as any).shippingInfo.estimatedDelivery}</p>
+                    </div>
+                  </div>
                 )}
               </div>
             </div>
           )}
 
-          {/* Product Tags */}
+          {/* Enhanced Product Tags */}
           {currentProduct.tags && currentProduct.tags.length > 0 && (
-            <div>
-              <h4 className="font-medium text-gray-900 mb-2">Tags</h4>
+            <div className="glass rounded-xl p-3 border border-white/20 backdrop-blur-xl">
+              <div className="flex items-center space-x-2 mb-2">
+                <div className="w-6 h-6 bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-lg flex items-center justify-center">
+                  <svg className="w-3 h-3 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                  </svg>
+                </div>
+                <h4 className="text-sm font-bold text-[var(--text-primary)]">Tags</h4>
+              </div>
               <div className="flex flex-wrap gap-2">
-                {currentProduct.tags.map((tag) => (
+                {currentProduct.tags.map((tag, index) => (
                   <span
                     key={tag}
-                    className="bg-gray-100 text-gray-700 text-sm px-3 py-1 rounded-full"
+                    className={`group relative overflow-hidden px-2 py-1 rounded-lg text-xs font-semibold transition-all duration-300 hover:scale-105 cursor-pointer ${
+                      index % 4 === 0 ? 'bg-gradient-to-r from-blue-500/20 to-cyan-500/20 text-blue-400 border border-blue-500/30' :
+                      index % 4 === 1 ? 'bg-gradient-to-r from-purple-500/20 to-pink-500/20 text-purple-400 border border-purple-500/30' :
+                      index % 4 === 2 ? 'bg-gradient-to-r from-green-500/20 to-emerald-500/20 text-green-400 border border-green-500/30' :
+                      'bg-gradient-to-r from-orange-500/20 to-red-500/20 text-orange-400 border border-orange-500/30'
+                    }`}
                   >
-                    {tag}
+                    <span className="relative z-10">#{tag}</span>
+                    <div className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                   </span>
                 ))}
               </div>

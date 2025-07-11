@@ -75,8 +75,7 @@ class CategoryService {
       // Clear cache on error
       this.clearCache();
       
-      // Return empty array instead of mock data
-      return [];
+      throw apiError;
     }
   }
 
