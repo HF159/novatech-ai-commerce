@@ -72,6 +72,7 @@ class OrderController extends Controller
         // Log incoming request for debugging
         \Log::info('Order creation request:', [
             'user_id' => $request->user() ? $request->user()->id : 'anonymous',
+            'shipping_address' => $request->shipping_address,
             'data' => $request->all()
         ]);
         

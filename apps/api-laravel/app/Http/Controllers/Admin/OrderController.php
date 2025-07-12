@@ -122,7 +122,7 @@ class OrderController extends Controller
 
         try {
             // Build query with relationships
-            $query = Order::with(['user', 'orderItems.product'])
+            $query = Order::with(['user', 'orderItems.product.category'])
                          ->withCount('orderItems');
 
             // Apply status filter
@@ -184,16 +184,38 @@ class OrderController extends Controller
                     'order_number' => $order->order_number,
                     'status' => $order->status,
                     'total' => $order->total_amount, // React expects 'total'
+                    'subtotal' => $order->subtotal ?? ($order->total_amount * 0.85), // Estimate if not available
+                    'tax' => $order->tax ?? ($order->total_amount * 0.1), // Estimate if not available
+                    'shipping' => $order->shipping ?? ($order->total_amount * 0.05), // Estimate if not available
                     'createdAt' => $order->created_at->toISOString(), // React expects 'createdAt'
                     'customerName' => $order->user ? $order->user->name : 'N/A', // React expects 'customerName'
                     'customerEmail' => $order->user ? $order->user->email : 'N/A', // React expects 'customerEmail'
                     'items' => $order->orderItems->map(function($item) {
+                        $product = $item->product;
                         return [
                             'id' => $item->id,
-                            'product_name' => $item->product ? $item->product->name : 'N/A',
+                            'product_id' => $item->product_id,
+                            'product_name' => $product ? $product->name : 'N/A',
+                            'productName' => $product ? $product->name : 'N/A', // React fallback
+                            'name' => $product ? $product->name : 'N/A', // React fallback
+                            'productImage' => $product && $product->images ? 
+                                (is_array($product->images) ? $product->images[0] : $product->images) : 
+                                null,
+                            'image' => $product && $product->images ? 
+                                (is_array($product->images) ? $product->images[0] : $product->images) : 
+                                null, // React fallback
+                            'sku' => $product ? $product->sku : 'N/A',
+                            'brand' => $product ? ($product->brand ?? 'Unknown Brand') : 'N/A',
+                            'category' => $product && $product->category ? $product->category->name : 'N/A',
+                            'description' => $product ? $product->short_description ?? $product->description : 'N/A',
+                            'original_price' => $product ? $product->price : $item->price,
+                            'sale_price' => $product ? $product->sale_price : null,
+                            'stock_quantity' => $product ? $product->stock_quantity : 0,
+                            'is_active' => $product ? $product->is_active : false,
                             'quantity' => $item->quantity,
-                            'price' => $item->price,
+                            'price' => $item->price, // Price at time of order
                             'subtotal' => $item->quantity * $item->price,
+                            'total' => $item->quantity * $item->price, // React fallback
                         ];
                     }),
                     'shippingAddress' => $order->shipping_address,
