@@ -38,33 +38,7 @@ class UserSeeder extends Seeder
             'email_verified_at' => now(),
         ]);
 
-        // Create test regular user
-        User::create([
-            'name' => 'Test User',
-            'email' => 'user@ecommerce.local',
-            'password' => Hash::make('password'),
-            'phone' => '+1987654321',
-            'role' => User::ROLE_USER,
-            'email_verified_at' => now(),
-        ]);
-
-        // Create additional admin users
-        User::factory(2)->create([
-            'role' => User::ROLE_ADMIN,
-            'email_verified_at' => now(),
-        ]);
-
-        // Create verified regular users
-        User::factory(20)->create([
-            'role' => User::ROLE_USER,
-            'email_verified_at' => now(),
-        ]);
-
-        // Create some unverified users
-        User::factory(5)->create([
-            'role' => User::ROLE_USER,
-            'email_verified_at' => null,
-        ]);
+        // Real users will be registered through the application
 
         $this->command->info('Users seeded successfully!');
     }

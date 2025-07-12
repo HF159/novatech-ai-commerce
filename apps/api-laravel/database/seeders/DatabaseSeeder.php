@@ -16,13 +16,14 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->command->info('Starting simple database seeding...');
+        $this->command->info('Starting database seeding for real data only...');
         
-        // Use simple data seeder that matches database schema
+        // Only seed essential admin users - all other data will be real
         $this->call([
-            SimpleDataSeeder::class,
+            AdminUserSeeder::class,
         ]);
         
-        $this->command->info('Database seeding completed successfully!');
+        $this->command->info('Database seeding completed - only admin users created.');
+        $this->command->info('Add real categories, products, and users through the admin panel.');
     }
 }
