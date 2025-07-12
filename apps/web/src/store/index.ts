@@ -77,3 +77,19 @@ export type AppDispatch = typeof store.dispatch;
 
 export const useAppDispatch: () => AppDispatch = useDispatch;
 export const useAppSelector: TypedUseSelectorHook<RootState> = useSelector;
+
+console.log('🛒 REDUX STORE CONFIGURED');
+
+// Log all actions that affect the cart
+store.subscribe(() => {
+  const state = store.getState();
+  if (state.cart.items.length !== (window as any).lastCartItemCount) {
+    console.log('🛒 CART STATE CHANGED:', {
+      items: state.cart.items.length,
+      total: state.cart.total,
+      previous: (window as any).lastCartItemCount || 0,
+      timestamp: new Date().toLocaleTimeString()
+    });
+    (window as any).lastCartItemCount = state.cart.items.length;
+  }
+});

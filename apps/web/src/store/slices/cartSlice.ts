@@ -18,6 +18,37 @@ const initialState: CartState = {
   error: null,
 };
 
+console.log('🛒 CART SLICE INITIALIZED with empty state');
+
+// Hybrid action that updates local state immediately and syncs to server
+export const addToCartHybrid = createAsyncThunk(
+  'cart/addToCartHybrid',
+  async ({ product, quantity = 1 }: { product: Product; quantity?: number }, { dispatch, getState }) => {
+    console.log('🛒 addToCartHybrid called:', product.name, 'quantity:', quantity);
+    
+    // First update local state immediately for instant UI feedback
+    dispatch(cartSlice.actions.addItemToCartLocal({ product, quantity }));
+    
+    const state = getState() as any;
+    console.log('🛒 Local cart after add:', state.cart.items.length, 'items');
+    
+    // Then sync to server in background (don't wait for this)
+    try {
+      console.log('🛒 Syncing to server...');
+      await cartService.addToCart(product, quantity);
+      console.log('🛒 Server sync successful');
+    } catch (error) {
+      console.error('🛒 Failed to sync cart to server:', error);
+      // Don't throw error - local state already updated
+    }
+    
+    return { product, quantity };
+  }
+);
+
+// Local cart actions for immediate UI response
+
+// Keep async thunk for server sync (but don't use for immediate UI updates)
 export const addToCart = createAsyncThunk(
   'cart/addToCart',
   async ({ product, quantity = 1 }: { product: Product; quantity?: number }, { rejectWithValue }) => {
@@ -67,7 +98,7 @@ export const clearCart = createAsyncThunk(
 
 export const loadCart = createAsyncThunk(
   'cart/loadCart',
-  async (_, { rejectWithValue }) => {
+  async (_, { rejectWithValue, getState }) => {
     try {
       const cart = await cartService.getCart();
       return cart;
@@ -77,10 +108,104 @@ export const loadCart = createAsyncThunk(
   }
 );
 
+// Load cart but preserve local items
+export const loadCartSafe = createAsyncThunk(
+  'cart/loadCartSafe',
+  async (_, { rejectWithValue, getState }) => {
+    try {
+      const state = getState() as any;
+      const localItems = state.cart.items;
+      const isAuthenticated = state.auth.isAuthenticated;
+      
+      console.log('🛒 loadCartSafe - Local items:', localItems.length, 'Auth:', isAuthenticated);
+      
+      // If not authenticated, just return local items
+      if (!isAuthenticated) {
+        console.log('🛒 loadCartSafe - Not authenticated, returning local items only');
+        return localItems;
+      }
+      
+      let serverCart = [];
+      try {
+        serverCart = await cartService.getCart();
+        console.log('🛒 loadCartSafe - Server cart items:', serverCart.length);
+        console.log('🛒 loadCartSafe - Server cart data:', serverCart);
+      } catch (serverError) {
+        console.warn('🛒 loadCartSafe - Server call failed, using local items only:', serverError);
+        return localItems; // Return local items if server fails
+      }
+      
+      // Merge local items with server items (prioritize local for recent additions)
+      const mergedItems = [...localItems];
+      
+      serverCart.forEach(serverItem => {
+        const existingLocal = mergedItems.find(local => local.product.id === serverItem.product.id);
+        if (!existingLocal) {
+          mergedItems.push(serverItem);
+        }
+      });
+      
+      console.log('🛒 loadCartSafe - Merged items:', mergedItems.length);
+      return mergedItems;
+    } catch (error: any) {
+      console.error('🛒 loadCartSafe failed completely:', error);
+      // Return local items as fallback
+      const state = getState() as any;
+      return state.cart.items || [];
+    }
+  }
+);
+
 const cartSlice = createSlice({
   name: 'cart',
   initialState,
   reducers: {
+    // Local actions for immediate UI response
+    addItemToCartLocal: (state, action) => {
+      const { product, quantity = 1 } = action.payload;
+      console.log('🛒 addItemToCartLocal called:', product.name, 'current items:', state.items.length);
+      
+      const existingItem = state.items.find(item => item.product.id === product.id);
+      
+      if (existingItem) {
+        existingItem.quantity += quantity;
+        console.log('🛒 Updated existing item, new quantity:', existingItem.quantity);
+      } else {
+        const newItem: CartItem = {
+          id: `temp_${product.id}_${Date.now()}`,
+          product,
+          quantity,
+          addedAt: new Date().toISOString(),
+        };
+        state.items.push(newItem);
+        console.log('🛒 Added new item, total items now:', state.items.length);
+      }
+      cartSlice.caseReducers.calculateTotals(state);
+      console.log('🛒 Final cart state - items:', state.items.length, 'total:', state.total);
+    },
+    removeItemFromCartLocal: (state, action) => {
+      const productId = action.payload;
+      state.items = state.items.filter(item => item.product.id !== productId);
+      cartSlice.caseReducers.calculateTotals(state);
+    },
+    updateItemQuantityLocal: (state, action) => {
+      const { productId, quantity } = action.payload;
+      const item = state.items.find(item => item.product.id === productId);
+      
+      if (item) {
+        if (quantity <= 0) {
+          state.items = state.items.filter(item => item.product.id !== productId);
+        } else {
+          item.quantity = quantity;
+        }
+      }
+      cartSlice.caseReducers.calculateTotals(state);
+    },
+    clearCartLocal: (state) => {
+      state.items = [];
+      state.total = 0;
+      state.itemCount = 0;
+    },
     clearError: (state) => {
       state.error = null;
     },
@@ -149,9 +274,40 @@ const cartSlice = createSlice({
       .addCase(loadCart.fulfilled, (state, action) => {
         state.items = action.payload;
         cartSlice.caseReducers.calculateTotals(state);
+      })
+      .addCase(loadCartSafe.fulfilled, (state, action) => {
+        console.log('🛒 loadCartSafe.fulfilled - received items:', action.payload.length);
+        console.log('🛒 loadCartSafe.fulfilled - previous items:', state.items.length);
+        
+        // If we're replacing items with fewer items, log this as suspicious
+        if (state.items.length > 0 && action.payload.length === 0) {
+          console.log('🚨 SUSPICIOUS: loadCartSafe.fulfilled is replacing', state.items.length, 'items with 0 items!');
+          console.log('🚨 This might be why cart items disappear');
+        }
+        
+        state.items = action.payload;
+        cartSlice.caseReducers.calculateTotals(state);
+        console.log('🛒 loadCartSafe.fulfilled - final items:', state.items.length);
+      })
+      .addCase(loadCartSafe.rejected, (state, action) => {
+        console.log('🛒 loadCartSafe.rejected - keeping current items:', state.items.length);
+        // Don't clear items on failure, keep current state
+      })
+      .addCase(addToCartHybrid.rejected, (state, action) => {
+        // If hybrid action fails, we already have local state updated
+        // Just log the error
+        console.error('Failed to sync cart to server:', action.payload);
       });
   },
 });
 
-export const { clearError, calculateTotals } = cartSlice.actions;
+export const { 
+  addItemToCartLocal, 
+  removeItemFromCartLocal, 
+  updateItemQuantityLocal, 
+  clearCartLocal, 
+  clearError, 
+  calculateTotals 
+} = cartSlice.actions;
+
 export default cartSlice.reducer;

@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import { useDebounce } from '../../hooks/useDebounce';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { fetchProducts, searchProducts, updateFilters, clearFilters } from '../../store/slices/productsSlice';
-import { addToCart } from '../../store/slices/cartSlice';
+import { addToCartHybrid } from '../../store/slices/cartSlice';
 import { addToWishlist, removeFromWishlist } from '../../store/slices/wishlistSlice';
 import { addToast } from '../../store/slices/uiSlice';
 import { formatPrice } from '../../utils';
@@ -23,18 +24,23 @@ const ProductList: React.FC = () => {
   const query = searchParams.get('q') || '';
   const category = searchParams.get('category') || '';
 
-  // Memoize search parameters to prevent unnecessary re-renders
+  // Debounce price filters to prevent excessive API calls
+  const debouncedMinPrice = useDebounce(filters.minPrice, 500);
+  const debouncedMaxPrice = useDebounce(filters.maxPrice, 500);
+
+  // Memoize search parameters with debounced filter values
   const memoizedSearchParams = useMemo(() => {
     return {
       query: query || undefined,
       filter: {
-        ...filters,
+        minPrice: debouncedMinPrice,
+        maxPrice: debouncedMaxPrice,
         category: category || filters.category,
       } as ProductFilter,
       page: currentPage,
       limit: 12,
     };
-  }, [query, category, filters, currentPage]);
+  }, [query, category, debouncedMinPrice, debouncedMaxPrice, currentPage]);
 
   useEffect(() => {
     if (query) {
@@ -42,7 +48,7 @@ const ProductList: React.FC = () => {
     } else {
       dispatch(fetchProducts(memoizedSearchParams));
     }
-  }, [dispatch, query, memoizedSearchParams]);
+  }, [dispatch, memoizedSearchParams]);
 
   const handleFilterChange = useCallback((newFilters: Partial<ProductFilter>) => {
     dispatch(updateFilters(newFilters));
@@ -56,7 +62,14 @@ const ProductList: React.FC = () => {
   }, [dispatch, setSearchParams]);
 
   const handleAddToCart = useCallback((product: Product) => {
-    dispatch(addToCart({ product, quantity: 1 }));
+    console.log('🛒🛒🛒 handleAddToCart called for product:', product.name);
+    console.log('🛒🛒🛒 About to dispatch addToCartHybrid');
+    
+    // Use hybrid action for immediate UI response with server sync
+    dispatch(addToCartHybrid({ product, quantity: 1 }));
+    
+    console.log('🛒🛒🛒 addToCartHybrid dispatched');
+    
     dispatch(addToast({
       type: 'success',
       title: 'Added to Cart',

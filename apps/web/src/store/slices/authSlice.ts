@@ -87,9 +87,21 @@ export const getCurrentUser = createAsyncThunk(
       localStorage.setItem('user', JSON.stringify(user));
       return user;
     } catch (error: any) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      return rejectWithValue(error.response?.data?.message || 'Failed to get user');
+      console.log('🔍 getCurrentUser failed:', error.message);
+      
+      // Only clear auth state for actual authentication errors, not network errors
+      const isNetworkError = error.message?.includes('Network Error') || error.code === 'ECONNREFUSED';
+      const isServerDown = error.response?.status >= 500 || !error.response;
+      
+      if (!isNetworkError && !isServerDown && error.response?.status === 401) {
+        // Only clear localStorage for real auth failures (401 from server)
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        return rejectWithValue({ clearAuth: true, message: error.response?.data?.message || 'Authentication failed' });
+      } else {
+        // Don't clear auth state for network/server issues
+        return rejectWithValue({ clearAuth: false, message: 'Network error - keeping current session' });
+      }
     }
   }
 );
@@ -158,13 +170,19 @@ const authSlice = createSlice({
         state.user = action.payload;
         state.isAuthenticated = true;
       })
-      .addCase(getCurrentUser.rejected, (state) => {
-        state.user = null;
-        state.token = null;
-        state.isAuthenticated = false;
-        // Clear localStorage when token is invalid
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
+      .addCase(getCurrentUser.rejected, (state, action) => {
+        const payload = action.payload as any;
+        
+        if (payload?.clearAuth) {
+          console.log('🚨 getCurrentUser.rejected - CLEARING AUTH STATE (real auth failure) at', new Date().toLocaleTimeString());
+          state.user = null;
+          state.token = null;
+          state.isAuthenticated = false;
+          // localStorage already cleared in thunk
+        } else {
+          console.log('🔍 getCurrentUser.rejected - KEEPING AUTH STATE (network error) at', new Date().toLocaleTimeString());
+          // Keep current auth state for network errors
+        }
       });
   },
 });

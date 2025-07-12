@@ -54,34 +54,17 @@ class OrderService {
   async createOrder(orderData: CreateOrderRequest): Promise<Order> {
     try {
       const response = await api.post('/orders', {
-        items: orderData.items,
         shipping_address: {
-          first_name: orderData.shipping_address.firstName,
-          last_name: orderData.shipping_address.lastName,
+          name: `${orderData.shipping_address.firstName} ${orderData.shipping_address.lastName}`.trim(),
           email: orderData.shipping_address.email,
           phone: orderData.shipping_address.phone,
-          address: orderData.shipping_address.address,
+          address_line_1: orderData.shipping_address.address,
+          address_line_2: '', // Optional field
           city: orderData.shipping_address.city,
           state: orderData.shipping_address.state,
-          zip_code: orderData.shipping_address.zipCode,
+          postal_code: orderData.shipping_address.zipCode,
           country: orderData.shipping_address.country,
         },
-        billing_address: {
-          first_name: orderData.billing_address.firstName,
-          last_name: orderData.billing_address.lastName,
-          email: orderData.billing_address.email,
-          phone: orderData.billing_address.phone,
-          address: orderData.billing_address.address,
-          city: orderData.billing_address.city,
-          state: orderData.billing_address.state,
-          zip_code: orderData.billing_address.zipCode,
-          country: orderData.billing_address.country,
-        },
-        payment_method: orderData.payment_method,
-        subtotal: orderData.subtotal,
-        shipping_cost: orderData.shipping_cost,
-        tax: orderData.tax,
-        total: orderData.total,
         notes: orderData.notes,
       });
       

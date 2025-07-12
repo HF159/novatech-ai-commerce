@@ -41,6 +41,7 @@ function AppContent() {
     // If we have a token but no user data or not authenticated, fetch current user
     if (token && !isAuthenticated) {
       console.log('🔄 Token found but not authenticated, fetching current user...');
+      console.log('🔄 This getCurrentUser call might clear auth state if it fails!');
       dispatch(getCurrentUser());
     }
   }, [dispatch, token, isAuthenticated]);
@@ -66,7 +67,7 @@ function AppContent() {
               <Route 
                 path="/cart" 
                 element={
-                  <ProtectedRoute>
+                  <ProtectedRoute requireAuth={false}>
                     <Cart />
                   </ProtectedRoute>
                 } 

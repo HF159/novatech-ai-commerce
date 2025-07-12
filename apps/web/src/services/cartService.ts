@@ -4,11 +4,13 @@ import type { CartItem, Product } from '../types';
 class CartService {
   async getCart(): Promise<CartItem[]> {
     try {
+      console.log('🛒 cartService.getCart() called at', new Date().toLocaleTimeString());
       const response = await api.get('/cart');
-      // Transform Laravel cart response
-      return (response.data.data || response.data.items || response.data).map(this.transformLaravelCartItem);
+      const items = (response.data.data || response.data.items || response.data).map(this.transformLaravelCartItem);
+      console.log('🛒 cartService.getCart() returned', items.length, 'items');
+      return items;
     } catch (error: any) {
-      console.error('Failed to fetch cart:', error);
+      console.error('🛒 cartService.getCart() failed:', error);
       throw error;
     }
   }

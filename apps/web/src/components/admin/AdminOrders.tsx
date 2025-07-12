@@ -423,7 +423,9 @@ const AdminOrders: React.FC = () => {
                   <td className="py-4 px-6">
                     <div className="space-y-1">
                       <p className="text-sm font-medium text-[var(--text-primary)] group-hover:text-[var(--accent-electric)] transition-colors">
-                        {(order.shippingAddress as any)?.firstName || order.customerName || 'N/A'} {(order.shippingAddress as any)?.lastName || ''}
+                        {(order.shippingAddress as any)?.name || 
+                         `${(order.shippingAddress as any)?.firstName || ''} ${(order.shippingAddress as any)?.lastName || ''}`.trim() ||
+                         order.customerName || 'N/A'}
                       </p>
                       <p className="text-xs text-[var(--text-secondary)]">{(order.shippingAddress as any)?.email || (order as any).customerEmail || order.customerEmail || 'N/A'}</p>
                       {(order.shippingAddress as any)?.phone && (
@@ -641,13 +643,22 @@ const AdminOrders: React.FC = () => {
                     </h3>
                     <div className="glass p-4 rounded-xl space-y-2">
                       <p className="text-[var(--text-primary)] font-medium">
-                        {(selectedOrder.shippingAddress as any).firstName} {(selectedOrder.shippingAddress as any).lastName}
+                        {(selectedOrder.shippingAddress as any).name || 
+                         `${(selectedOrder.shippingAddress as any).firstName || ''} ${(selectedOrder.shippingAddress as any).lastName || ''}`.trim() ||
+                         'No Name Provided'}
                       </p>
-                      <p className="text-[var(--text-secondary)]">{(selectedOrder.shippingAddress as any).address}</p>
                       <p className="text-[var(--text-secondary)]">
-                        {(selectedOrder.shippingAddress as any).city}, {(selectedOrder.shippingAddress as any).state} {(selectedOrder.shippingAddress as any).zipCode}
+                        {(selectedOrder.shippingAddress as any).address_line_1 || (selectedOrder.shippingAddress as any).address || 'No Address Provided'}
                       </p>
-                      <p className="text-[var(--text-secondary)]">{(selectedOrder.shippingAddress as any).country}</p>
+                      {(selectedOrder.shippingAddress as any).address_line_2 && (
+                        <p className="text-[var(--text-secondary)]">
+                          {(selectedOrder.shippingAddress as any).address_line_2}
+                        </p>
+                      )}
+                      <p className="text-[var(--text-secondary)]">
+                        {(selectedOrder.shippingAddress as any).city || 'No City'}, {(selectedOrder.shippingAddress as any).state || 'No State'} {(selectedOrder.shippingAddress as any).postal_code || (selectedOrder.shippingAddress as any).zipCode || ''}
+                      </p>
+                      <p className="text-[var(--text-secondary)]">{(selectedOrder.shippingAddress as any).country || 'No Country'}</p>
                       {(selectedOrder.shippingAddress as any).phone && (
                         <p className="text-[var(--text-secondary)] flex items-center space-x-2">
                           <svg className="w-4 h-4 text-[var(--accent-electric)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -671,44 +682,148 @@ const AdminOrders: React.FC = () => {
 
               {/* Order Items */}
               <Card variant="glass">
-                <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-4 flex items-center space-x-2">
-                  <div className="w-6 h-6 bg-gradient-to-br from-[var(--accent-orange)] to-[var(--accent-pink)] rounded-lg flex items-center justify-center">
-                    <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                    </svg>
-                  </div>
-                  <span>Order Items</span>
-                </h3>
-                <div className="space-y-3">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-[var(--text-primary)] flex items-center space-x-2">
+                    <div className="w-6 h-6 bg-gradient-to-br from-[var(--accent-orange)] to-[var(--accent-pink)] rounded-lg flex items-center justify-center">
+                      <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                      </svg>
+                    </div>
+                    <span>Order Items ({(selectedOrder.items || []).length})</span>
+                  </h3>
+                  <span className="text-sm text-[var(--text-secondary)] bg-[var(--accent-electric)]/10 px-3 py-1 rounded-lg border border-[var(--accent-electric)]/30">
+                    {(selectedOrder.items || []).reduce((sum: number, item: any) => sum + (item.quantity || 0), 0)} total units
+                  </span>
+                </div>
+                <div className="space-y-4">
                   {(selectedOrder.items || []).map((item: any, index: number) => (
-                    <div key={index} className="flex items-center space-x-4 p-4 glass rounded-xl hover:bg-white/10 transition-all duration-300 group">
-                      <div className="w-16 h-16 rounded-xl overflow-hidden bg-white/10 flex-shrink-0">
-                        <img
-                          src={item.productImage || item.image}
-                          alt={item.productName || item.name}
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=64&h=64&fit=crop';
-                          }}
-                        />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h4 className="font-semibold text-[var(--text-primary)] text-sm truncate group-hover:text-[var(--accent-electric)] transition-colors">
-                          {item.productName || item.name}
-                        </h4>
-                        <div className="flex items-center space-x-3 mt-2">
-                          <span className="text-xs px-3 py-1 bg-[var(--accent-electric)]/20 text-[var(--accent-electric)] rounded-full font-medium border border-[var(--accent-electric)]/30">
-                            Qty: {item.quantity}
-                          </span>
-                          <span className="text-xs text-[var(--text-secondary)]">
-                            {formatCurrency(item.price)} each
-                          </span>
+                    <div key={index} className="p-6 glass rounded-2xl hover:bg-white/10 transition-all duration-300 group border border-white/10">
+                      <div className="flex items-start space-x-6">
+                        {/* Product Image */}
+                        <div className="w-20 h-20 rounded-xl overflow-hidden bg-white/10 flex-shrink-0 border border-white/20">
+                          <img
+                            src={item.productImage || item.image || 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=80&h=80&fit=crop'}
+                            alt={item.product_name || item.productName || item.name || 'Product'}
+                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=80&h=80&fit=crop';
+                            }}
+                          />
                         </div>
-                      </div>
-                      <div className="text-right flex-shrink-0">
-                        <p className="font-bold text-[var(--accent-electric)] text-sm">
-                          {formatCurrency(item.total || (item.price * item.quantity))}
-                        </p>
+                        
+                        {/* Product Details */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-start justify-between mb-3">
+                            <div className="flex-1">
+                              <h4 className="font-bold text-[var(--text-primary)] text-base mb-1 group-hover:text-[var(--accent-electric)] transition-colors">
+                                {item.product_name || item.productName || item.name || 'Unknown Product'}
+                              </h4>
+                              {item.description && (
+                                <p className="text-sm text-[var(--text-secondary)] line-clamp-2 mb-2">
+                                  {item.description}
+                                </p>
+                              )}
+                            </div>
+                            <div className="text-right flex-shrink-0 ml-4">
+                              <p className="font-bold text-[var(--accent-electric)] text-lg">
+                                {formatCurrency(item.subtotal || item.total || ((item.price || 0) * (item.quantity || 0)))}
+                              </p>
+                              <p className="text-xs text-[var(--text-secondary)] mt-1">
+                                {formatCurrency(item.price || 0)} × {item.quantity || 0}
+                              </p>
+                            </div>
+                          </div>
+                          
+                          {/* Product Information Grid */}
+                          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+                            {item.sku && (
+                              <div className="flex items-center space-x-2">
+                                <div className="w-2 h-2 bg-[var(--accent-electric)] rounded-full"></div>
+                                <div>
+                                  <p className="text-xs text-[var(--text-secondary)] uppercase tracking-wide">SKU</p>
+                                  <p className="text-sm font-medium text-[var(--text-primary)] font-mono">{item.sku}</p>
+                                </div>
+                              </div>
+                            )}
+                            
+                            {item.brand && item.brand !== 'Unknown Brand' && (
+                              <div className="flex items-center space-x-2">
+                                <div className="w-2 h-2 bg-[var(--accent-purple)] rounded-full"></div>
+                                <div>
+                                  <p className="text-xs text-[var(--text-secondary)] uppercase tracking-wide">Brand</p>
+                                  <p className="text-sm font-medium text-[var(--text-primary)]">{item.brand}</p>
+                                </div>
+                              </div>
+                            )}
+                            
+                            {item.category && (
+                              <div className="flex items-center space-x-2">
+                                <div className="w-2 h-2 bg-[var(--accent-orange)] rounded-full"></div>
+                                <div>
+                                  <p className="text-xs text-[var(--text-secondary)] uppercase tracking-wide">Category</p>
+                                  <p className="text-sm font-medium text-[var(--text-primary)]">{item.category}</p>
+                                </div>
+                              </div>
+                            )}
+                            
+                            <div className="flex items-center space-x-2">
+                              <div className="w-2 h-2 bg-[var(--accent-neon)] rounded-full"></div>
+                              <div>
+                                <p className="text-xs text-[var(--text-secondary)] uppercase tracking-wide">Stock</p>
+                                <p className={`text-sm font-medium ${
+                                  (item.stock_quantity || 0) > 10 ? 'text-green-400' : 
+                                  (item.stock_quantity || 0) > 0 ? 'text-yellow-400' : 'text-red-400'
+                                }`}>
+                                  {item.stock_quantity || 0} units
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                          
+                          {/* Price Comparison & Status */}
+                          <div className="flex items-center justify-between pt-3 border-t border-white/10">
+                            <div className="flex items-center space-x-4">
+                              {/* Quantity Badge */}
+                              <span className="px-4 py-2 bg-[var(--accent-electric)]/20 text-[var(--accent-electric)] rounded-xl font-bold text-sm border border-[var(--accent-electric)]/30">
+                                Qty: {item.quantity || 0}
+                              </span>
+                              
+                              {/* Price at Order Time */}
+                              <div className="flex items-center space-x-2">
+                                <span className="text-xs text-[var(--text-secondary)]">Order Price:</span>
+                                <span className="font-semibold text-[var(--text-primary)]">
+                                  {formatCurrency(item.price || 0)}
+                                </span>
+                              </div>
+                              
+                              {/* Current vs Order Price Comparison */}
+                              {item.original_price && item.original_price !== item.price && (
+                                <div className="flex items-center space-x-2">
+                                  <span className="text-xs text-[var(--text-secondary)]">Current:</span>
+                                  <span className={`font-semibold ${
+                                    item.original_price > item.price ? 'text-red-400' : 'text-green-400'
+                                  }`}>
+                                    {formatCurrency(item.original_price)}
+                                  </span>
+                                  {item.sale_price && (
+                                    <span className="text-xs px-2 py-1 bg-red-500/20 text-red-400 rounded-md font-medium">
+                                      ON SALE
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                            
+                            {/* Product Status */}
+                            <div className="flex items-center space-x-2">
+                              <span className={`px-3 py-1 text-xs font-bold rounded-xl ${
+                                item.is_active ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'
+                              }`}>
+                                {item.is_active ? 'Active' : 'Inactive'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -719,15 +834,15 @@ const AdminOrders: React.FC = () => {
                   <div className="space-y-3 text-sm">
                     <div className="flex justify-between text-[var(--text-primary)] font-medium">
                       <span>Subtotal:</span>
-                      <span className="text-[var(--accent-electric)]">{formatCurrency(selectedOrder.subtotal)}</span>
+                      <span className="text-[var(--accent-electric)]">{formatCurrency(selectedOrder.subtotal || 0)}</span>
                     </div>
                     <div className="flex justify-between text-[var(--text-primary)] font-medium">
                       <span>Tax:</span>
-                      <span className="text-[var(--accent-electric)]">{formatCurrency(selectedOrder.tax)}</span>
+                      <span className="text-[var(--accent-electric)]">{formatCurrency(selectedOrder.tax || 0)}</span>
                     </div>
                     <div className="flex justify-between text-[var(--text-primary)] font-medium">
                       <span>Shipping:</span>
-                      <span className="text-[var(--accent-electric)]">{formatCurrency(selectedOrder.shipping)}</span>
+                      <span className="text-[var(--accent-electric)]">{formatCurrency(selectedOrder.shipping || 0)}</span>
                     </div>
                     <div className="border-t border-[var(--accent-electric)]/30 pt-3 mt-3">
                       <div className="flex justify-between text-[var(--text-primary)] font-bold text-lg">

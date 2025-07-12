@@ -71,7 +71,6 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                 placeholder="Min"
                 value={filters.minPrice || ''}
                 onChange={(e) => onFilterChange({ minPrice: e.target.value ? Number(e.target.value) : undefined })}
-                leftIcon={<span className="text-sm font-medium">$</span>}
                 fullWidth
               />
               <Input
@@ -79,7 +78,6 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                 placeholder="Max"
                 value={filters.maxPrice || ''}
                 onChange={(e) => onFilterChange({ maxPrice: e.target.value ? Number(e.target.value) : undefined })}
-                leftIcon={<span className="text-sm font-medium">$</span>}
                 fullWidth
               />
             </div>

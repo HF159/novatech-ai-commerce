@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { loadWishlist, removeFromWishlist, clearWishlist } from '../../store/slices/wishlistSlice';
-import { addToCart } from '../../store/slices/cartSlice';
+import { addToCartHybrid } from '../../store/slices/cartSlice';
 import { addToast } from '../../store/slices/uiSlice';
 import type { WishlistItem } from '../../types';
 
@@ -25,7 +25,7 @@ const Wishlist: React.FC = () => {
   };
 
   const handleMoveToCart = (item: WishlistItem) => {
-    dispatch(addToCart({ product: item.product, quantity: 1 }));
+    dispatch(addToCartHybrid({ product: item.product, quantity: 1 }));
     dispatch(removeFromWishlist(item.product.id));
     dispatch(addToast({
       type: 'success',
@@ -47,7 +47,7 @@ const Wishlist: React.FC = () => {
     let movedCount = 0;
     items.forEach(item => {
       if (item.product.stock > 0 && !isInCart(item.product.id)) {
-        dispatch(addToCart({ product: item.product, quantity: 1 }));
+        dispatch(addToCartHybrid({ product: item.product, quantity: 1 }));
         movedCount++;
       }
     });

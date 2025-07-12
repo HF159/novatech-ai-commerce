@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { fetchProductById } from '../../store/slices/productsSlice';
-import { addToCart } from '../../store/slices/cartSlice';
+import { addToCartHybrid } from '../../store/slices/cartSlice';
 import { addToWishlist, removeFromWishlist } from '../../store/slices/wishlistSlice';
 import { addToast } from '../../store/slices/uiSlice';
 
@@ -32,7 +32,7 @@ const ProductDetail: React.FC = () => {
   const handleAddToCart = () => {
     if (!currentProduct) return;
     
-    dispatch(addToCart({ product: currentProduct, quantity }));
+    dispatch(addToCartHybrid({ product: currentProduct, quantity }));
     dispatch(addToast({
       type: 'success',
       title: 'Added to Cart',

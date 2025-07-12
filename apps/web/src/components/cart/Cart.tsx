@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store';
-import { loadCart, removeFromCart, updateCartItemQuantity, clearCart } from '../../store/slices/cartSlice';
+import { loadCartSafe, removeFromCart, updateCartItemQuantity, clearCart } from '../../store/slices/cartSlice';
 import { addToWishlist } from '../../store/slices/wishlistSlice';
 import { addToast } from '../../store/slices/uiSlice';
 import { orderService } from '../../services/orderService';
@@ -17,9 +17,15 @@ interface CheckoutFormData {
 }
 
 const Cart: React.FC = () => {
+  console.log('🛒🛒🛒 CART COMPONENT RENDERED at', new Date().toLocaleTimeString());
+  console.log('🛒🛒🛒 If you see this message, the Cart component is loading correctly');
+  
   const dispatch = useAppDispatch();
   const { items, total, itemCount, isLoading } = useAppSelector((state) => state.cart);
-  const { isAuthenticated, user } = useAppSelector((state) => state.auth);
+  const { isAuthenticated, user, token } = useAppSelector((state) => state.auth);
+  
+  console.log('🛒 Cart state:', { items: items.length, total, itemCount, isLoading });
+  console.log('🛒 Auth state:', { isAuthenticated, hasUser: !!user, hasToken: !!token });
   
   // Checkout state
   const [showCheckoutModal, setShowCheckoutModal] = useState(false);
@@ -32,9 +38,35 @@ const Cart: React.FC = () => {
     notes: '',
   });
 
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+
+  // Monitor cart items changes continuously
   useEffect(() => {
-    dispatch(loadCart());
-  }, [dispatch]);
+    console.log('🛒 Cart items changed:', items.length, 'items at', new Date().toLocaleTimeString());
+    items.forEach((item, index) => {
+      console.log(`🛒 Item ${index + 1}:`, item.product.name, 'quantity:', item.quantity);
+    });
+  }, [items]);
+
+  // Monitor authentication changes
+  useEffect(() => {
+    console.log('🛒 Auth changed:', { isAuthenticated, hasUser: !!user, hasToken: !!token }, 'at', new Date().toLocaleTimeString());
+  }, [isAuthenticated, user, token]);
+
+  useEffect(() => {
+    if (!hasLoadedOnce) {
+      console.log('🛒 Cart page: First load, current items:', items.length);
+      console.log('🛒 Cart page: TEMPORARILY DISABLED loadCartSafe to test if this fixes disappearing items');
+      // Temporarily disabled to test if this is causing the issue
+      // if (items.length === 0) {
+      //   console.log('🛒 Cart page: No local items, loading from server');
+      //   dispatch(loadCartSafe());
+      // } else {
+      //   console.log('🛒 Cart page: Local items found, not loading from server');
+      // }
+      setHasLoadedOnce(true);
+    }
+  }, [dispatch, hasLoadedOnce, items.length]);
 
   const handleQuantityChange = (productId: string, quantity: number) => {
     if (quantity < 1) {

@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Card, Button, Input } from '../shared';
 import { useAppDispatch } from '../../store';
-import { addToCart } from '../../store/slices/cartSlice';
+import { addToCartHybrid } from '../../store/slices/cartSlice';
 import { addToWishlist } from '../../store/slices/wishlistSlice';
 import { addToast } from '../../store/slices/uiSlice';
 import type { Product } from '../../types/product';
@@ -83,7 +83,7 @@ const HotDeals: React.FC = () => {
   const categories = Array.from(new Set(hotDeals.map(deal => deal.category)));
 
   const handleAddToCart = (deal: Deal) => {
-    dispatch(addToCart({
+    dispatch(addToCartHybrid({
       product: deal.product,
       quantity: 1
     }));
