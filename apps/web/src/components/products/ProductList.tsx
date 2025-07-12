@@ -271,34 +271,6 @@ const ProductList: React.FC = () => {
             
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
 
-              {/* Modern Sort Dropdown */}
-              <div className="relative group">
-                <select
-                  value={filters.sortBy || ''}
-                  onChange={(e) => handleFilterChange({ sortBy: e.target.value as any })}
-                  className="glass border border-white/20 backdrop-blur-xl rounded-xl pl-12 pr-12 py-3 text-sm font-medium cursor-pointer appearance-none w-full sm:w-auto text-[var(--text-primary)] bg-[var(--bg-secondary)]/80 hover:border-[var(--accent-electric)]/50 focus:border-[var(--accent-electric)] focus:outline-none transition-all duration-300 group-hover:scale-105"
-                >
-                  <option value="" className="bg-[var(--bg-secondary)] text-[var(--text-primary)]">Sort by</option>
-                  <option value="name" className="bg-[var(--bg-secondary)] text-[var(--text-primary)]">Name A-Z</option>
-                  <option value="price" className="bg-[var(--bg-secondary)] text-[var(--text-primary)]">Price: Low to High</option>
-                  <option value="rating" className="bg-[var(--bg-secondary)] text-[var(--text-primary)]">Highest Rated</option>
-                  <option value="newest" className="bg-[var(--bg-secondary)] text-[var(--text-primary)]">Newest First</option>
-                  <option value="bestseller" className="bg-[var(--bg-secondary)] text-[var(--text-primary)]">Best Sellers</option>
-                </select>
-                <div className="absolute left-4 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                  <div className="w-5 h-5 bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                    <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4h13M3 8h9m-9 4h9m5-4v12m0 0l-4-4m4 4l4-4" />
-                    </svg>
-                  </div>
-                </div>
-                <div className="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-none">
-                  <svg className="w-4 h-4 text-[var(--text-secondary)] group-hover:text-[var(--accent-electric)] transition-colors duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                  </svg>
-                </div>
-              </div>
-
               {/* Modern Filter Toggle (Mobile) */}
               <button
                 onClick={() => setShowFilters(!showFilters)}
