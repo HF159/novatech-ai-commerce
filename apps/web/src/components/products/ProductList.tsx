@@ -62,13 +62,8 @@ const ProductList: React.FC = () => {
   }, [dispatch, setSearchParams]);
 
   const handleAddToCart = useCallback((product: Product) => {
-    console.log('🛒🛒🛒 handleAddToCart called for product:', product.name);
-    console.log('🛒🛒🛒 About to dispatch addToCartHybrid');
-    
     // Use hybrid action for immediate UI response with server sync
     dispatch(addToCartHybrid({ product, quantity: 1 }));
-    
-    console.log('🛒🛒🛒 addToCartHybrid dispatched');
     
     dispatch(addToast({
       type: 'success',

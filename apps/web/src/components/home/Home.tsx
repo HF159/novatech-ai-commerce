@@ -79,6 +79,7 @@ const Home: React.FC = () => {
               <Link
                 to="/products"
                 className="group relative btn-primary-gradient px-10 py-4 text-lg font-semibold transition-all duration-500 hover:scale-105"
+                aria-label="Browse all products in our catalog"
               >
                 <span className="relative z-10 flex items-center space-x-3">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -92,6 +93,7 @@ const Home: React.FC = () => {
               <Link
                 to="/deals"
                 className="group relative glass border-2 border-[var(--accent-electric)]/50 text-[var(--accent-electric)] hover:text-white px-10 py-4 text-lg font-semibold transition-all duration-500 hover:scale-105"
+                aria-label="View current hot deals and discounts"
               >
                 <span className="relative z-10 flex items-center space-x-3">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -246,18 +248,18 @@ const Home: React.FC = () => {
 
                     {/* Quick Action Buttons */}
                     <div className="absolute bottom-3 left-3 right-3 flex justify-center space-x-2 opacity-0 group-hover:opacity-100 transform translate-y-4 group-hover:translate-y-0 transition-all duration-300 z-10">
-                      <button className="glass-dark p-3 rounded-xl text-accent-electric hover:scale-110 hover:text-accent-purple transition-all duration-300 backdrop-blur-md">
+                      <button className="glass-dark p-3 rounded-xl text-[var(--accent-electric)] hover:scale-110 hover:text-[var(--accent-purple)] transition-all duration-300 backdrop-blur-md">
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
                         </svg>
                       </button>
-                      <button className="glass-dark p-3 rounded-xl text-accent-electric hover:scale-110 hover:text-accent-purple transition-all duration-300 backdrop-blur-md">
+                      <button className="glass-dark p-3 rounded-xl text-[var(--accent-electric)] hover:scale-110 hover:text-[var(--accent-purple)] transition-all duration-300 backdrop-blur-md">
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
                       </button>
-                      <button className="glass-dark p-3 rounded-xl text-accent-electric hover:scale-110 hover:text-accent-purple transition-all duration-300 backdrop-blur-md">
+                      <button className="glass-dark p-3 rounded-xl text-[var(--accent-electric)] hover:scale-110 hover:text-[var(--accent-purple)] transition-all duration-300 backdrop-blur-md">
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17M17 13v6a2 2 0 01-2 2H9a2 2 0 01-2-2v-6m8 0V9a2 2 0 00-2-2H9a2 2 0 00-2 2v4.01" />
                         </svg>
@@ -268,11 +270,11 @@ const Home: React.FC = () => {
                   <div className="space-y-4">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium text-accent-electric bg-accent-electric/10 px-2 py-1 rounded-full">
+                        <span className="text-xs font-medium text-[var(--accent-electric)] bg-[var(--accent-electric)]/10 px-2 py-1 rounded-full">
                           {product.brand}
                         </span>
                         <div className="flex items-center space-x-1">
-                          <div className="flex text-accent-electric">
+                          <div className="flex text-[var(--accent-electric)]">
                             {[...Array(5)].map((_, i) => (
                               <svg key={i} className={`w-3 h-3 ${i < Math.floor(Number(product.rating) || 0) ? 'fill-current' : 'fill-border-primary'}`} viewBox="0 0 20 20">
                                 <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
@@ -285,7 +287,7 @@ const Home: React.FC = () => {
                         </div>
                       </div>
                       
-                      <h3 className="font-bold text-lg text-text-primary line-clamp-2 group-hover:text-gradient transition-all duration-300">
+                      <h3 className="font-bold text-lg text-[var(--text-primary)] line-clamp-2 group-hover:text-gradient transition-all duration-300">
                         {product.name}
                       </h3>
                     </div>
@@ -297,12 +299,12 @@ const Home: React.FC = () => {
                             <span className="text-2xl font-bold text-gradient">
                               ${(Number(product.salePrice) || 0).toFixed(2)}
                             </span>
-                            <span className="text-sm text-text-muted line-through">
+                            <span className="text-sm text-[var(--text-muted)] line-through">
                               ${(Number(product.price) || 0).toFixed(2)}
                             </span>
                           </>
                         ) : (
-                          <span className="text-2xl font-bold text-text-primary">
+                          <span className="text-2xl font-bold text-[var(--text-primary)]">
                             ${(Number(product.price) || 0).toFixed(2)}
                           </span>
                         )}
@@ -349,22 +351,23 @@ const Home: React.FC = () => {
       <section className="relative py-24">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-headline text-text-primary mb-6">
+            <h2 className="text-4xl md:text-5xl font-bold text-headline text-[var(--text-primary)] mb-6">
               Shop by 
               <span className="text-gradient"> Category</span>
             </h2>
-            <p className="text-xl text-text-secondary max-w-3xl mx-auto">
+            <p className="text-xl text-[var(--text-secondary)] max-w-3xl mx-auto">
               Discover our comprehensive range of premium technology categories, each curated for excellence.
             </p>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+            {/* TODO: Replace hardcoded categories with API data from backend */}
             {[
-              { name: 'Smartphones', icon: '📱', count: '25+', color: 'from-accent-electric to-accent-purple' },
-              { name: 'Laptops', icon: '💻', count: '18+', color: 'from-accent-purple to-accent-pink' },
-              { name: 'Gaming', icon: '🎮', count: '32+', color: 'from-accent-pink to-accent-orange' },
-              { name: 'Audio', icon: '🎧', count: '45+', color: 'from-accent-orange to-accent-electric' },
-              { name: 'Accessories', icon: '🔌', count: '67+', color: 'from-accent-electric to-accent-neon' }
+              { name: 'Smartphones', icon: '📱', count: '25+', color: 'from-[var(--accent-electric)] to-[var(--accent-purple)]' },
+              { name: 'Laptops', icon: '💻', count: '18+', color: 'from-[var(--accent-purple)] to-[var(--accent-pink)]' },
+              { name: 'Gaming', icon: '🎮', count: '32+', color: 'from-[var(--accent-pink)] to-[var(--accent-orange)]' },
+              { name: 'Audio', icon: '🎧', count: '45+', color: 'from-[var(--accent-orange)] to-[var(--accent-electric)]' },
+              { name: 'Accessories', icon: '🔌', count: '67+', color: 'from-[var(--accent-electric)] to-[var(--accent-neon)]' }
             ].map((category, index) => (
               <Link
                 key={category.name}
@@ -375,10 +378,10 @@ const Home: React.FC = () => {
                 <div className={`w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br ${category.color} flex items-center justify-center text-2xl transform group-hover:rotate-12 transition-all duration-300`}>
                   {category.icon}
                 </div>
-                <h3 className="font-bold text-text-primary mb-2 group-hover:text-gradient transition-all duration-300">
+                <h3 className="font-bold text-[var(--text-primary)] mb-2 group-hover:text-gradient transition-all duration-300">
                   {category.name}
                 </h3>
-                <p className="text-text-muted text-sm">{category.count} Products</p>
+                <p className="text-[var(--text-muted)] text-sm">{category.count} Products</p>
               </Link>
             ))}
           </div>
@@ -399,7 +402,7 @@ const Home: React.FC = () => {
                 <div key={stat.label} className="text-center animate-fade-in-up" style={{animationDelay: `${index * 0.2}s`}}>
                   <div className="text-4xl mb-2">{stat.icon}</div>
                   <div className="text-3xl md:text-4xl font-bold text-gradient mb-2">{stat.number}</div>
-                  <div className="text-text-secondary font-medium">{stat.label}</div>
+                  <div className="text-[var(--text-secondary)] font-medium">{stat.label}</div>
                 </div>
               ))}
             </div>
@@ -412,16 +415,17 @@ const Home: React.FC = () => {
       <section className="relative py-24">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-headline text-text-primary mb-6">
+            <h2 className="text-4xl md:text-5xl font-bold text-headline text-[var(--text-primary)] mb-6">
               What Our 
               <span className="text-gradient"> Customers Say</span>
             </h2>
-            <p className="text-xl text-text-secondary max-w-3xl mx-auto">
+            <p className="text-xl text-[var(--text-secondary)] max-w-3xl mx-auto">
               Real experiences from real customers who trust TechNova for their technology needs.
             </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
+            {/* TODO: Replace hardcoded testimonials with CMS or API data */}
             {[
               {
                 name: 'Sarah Chen',
@@ -455,13 +459,13 @@ const Home: React.FC = () => {
               >
                 <div className="flex items-center space-x-1 mb-4">
                   {[...Array(Number(testimonial.rating) || 0)].map((_, i) => (
-                    <svg key={i} className="w-5 h-5 text-accent-electric fill-current" viewBox="0 0 20 20">
+                    <svg key={i} className="w-5 h-5 text-[var(--accent-electric)] fill-current" viewBox="0 0 20 20">
                       <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
                     </svg>
                   ))}
                 </div>
                 
-                <blockquote className="text-text-secondary leading-relaxed mb-6">
+                <blockquote className="text-[var(--text-secondary)] leading-relaxed mb-6">
                   "{testimonial.content}"
                 </blockquote>
                 
@@ -472,9 +476,9 @@ const Home: React.FC = () => {
                     className="w-12 h-12 rounded-full object-cover"
                   />
                   <div>
-                    <div className="font-semibold text-text-primary">{testimonial.name}</div>
-                    <div className="text-sm text-text-muted">{testimonial.role}</div>
-                    <div className="text-xs text-accent-electric mt-1">Purchased: {testimonial.product}</div>
+                    <div className="font-semibold text-[var(--text-primary)]">{testimonial.name}</div>
+                    <div className="text-sm text-[var(--text-muted)]">{testimonial.role}</div>
+                    <div className="text-xs text-[var(--accent-electric)] mt-1">Purchased: {testimonial.product}</div>
                   </div>
                 </div>
               </div>

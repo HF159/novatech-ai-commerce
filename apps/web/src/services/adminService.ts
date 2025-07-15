@@ -94,12 +94,25 @@ export class AdminService {
       if (params?.role) laravelParams.role = params.role;
       
       console.log('Fetching users with params:', laravelParams);
-      // Add admin flag to get all users (must be boolean/number, not string)
-      laravelParams.admin = 1;
       
-      console.log('🔧 FIXED VERSION: Using /users endpoint with admin=1');
-      const response = await api.get('/users', { params: laravelParams });
+      console.log('🔧 ADMIN USERS: Trying multiple endpoints to get all users');
+      
+      let response;
+      try {
+        // Try /admin/users first
+        console.log('Trying /admin/users...');
+        response = await api.get('/admin/users', { params: laravelParams });
+        console.log('✅ /admin/users worked');
+      } catch (error) {
+        console.log('❌ /admin/users failed, trying /users...');
+        // Fallback to /users
+        response = await api.get('/users', { params: laravelParams });
+        console.log('✅ /users fallback worked');
+      }
+      
       console.log('Users API response:', response.data);
+      console.log('Number of users returned:', response.data?.data?.length || 'unknown');
+      console.log('Full user data:', JSON.stringify(response.data, null, 2));
       
       // Handle different Laravel response formats
       if (response.data.data && Array.isArray(response.data.data)) {
@@ -217,11 +230,54 @@ export class AdminService {
   }): Promise<any> {
     try {
       console.log('🔄 Creating user:', userData);
-      const response = await api.post('/admin/users', userData);
-      console.log('✅ User created:', response.data);
-      return response.data;
+      
+      // Step 1: Create user via /auth/register (this will create with 'user' role)
+      const laravelData = {
+        name: `${userData.firstName} ${userData.lastName}`.trim(),
+        email: userData.email,
+        password: userData.password,
+        password_confirmation: userData.password,
+      };
+      
+      console.log('🔄 Step 1: Creating user via /auth/register:', laravelData);
+      const registerResponse = await api.post('/auth/register', laravelData);
+      console.log('✅ User registered successfully:', registerResponse.data);
+      
+      const createdUser = registerResponse.data.user;
+      const targetRole = userData.role || 'user';
+      
+      // Step 2: If admin role is requested, update the user's role
+      if (targetRole === 'admin' && createdUser.id) {
+        console.log(`🔄 Step 2: Updating user ${createdUser.id} to admin role...`);
+        
+        try {
+          // Try to update role via admin endpoint
+          const updateData = { role: 'admin' };
+          const updateResponse = await api.put(`/admin/users/${createdUser.id}`, updateData);
+          console.log('✅ User role updated to admin successfully:', updateResponse.data);
+          
+          // Return the updated user data
+          return {
+            ...registerResponse.data,
+            user: {
+              ...createdUser,
+              role: 'admin'
+            }
+          };
+        } catch (roleUpdateError: any) {
+          console.warn('⚠️ Could not update role via /admin/users, user created as regular user');
+          console.warn('Role update error:', roleUpdateError.response?.data);
+          // Still return the created user, even if role update failed
+          return registerResponse.data;
+        }
+      }
+      
+      console.log('✅ User created with role:', targetRole);
+      return registerResponse.data;
     } catch (error: any) {
-      console.error('Failed to create user:', error);
+      console.error('❌ Failed to create user:', error);
+      console.error('Error response:', error.response?.data);
+      console.error('Validation errors:', error.response?.data?.errors);
       throw error;
     }
   }

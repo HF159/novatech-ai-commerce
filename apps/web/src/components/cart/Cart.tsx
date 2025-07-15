@@ -7,6 +7,7 @@ import { addToast } from '../../store/slices/uiSlice';
 import { orderService } from '../../services/orderService';
 import { api } from '../../services/api';
 import type { CartItem } from '../../types';
+import { Button, Card, LoadingSpinner } from '../shared';
 
 interface CheckoutFormData {
   name: string;
@@ -17,15 +18,9 @@ interface CheckoutFormData {
 }
 
 const Cart: React.FC = () => {
-  console.log('🛒🛒🛒 CART COMPONENT RENDERED at', new Date().toLocaleTimeString());
-  console.log('🛒🛒🛒 If you see this message, the Cart component is loading correctly');
-  
   const dispatch = useAppDispatch();
   const { items, total, itemCount, isLoading } = useAppSelector((state) => state.cart);
   const { isAuthenticated, user, token } = useAppSelector((state) => state.auth);
-  
-  console.log('🛒 Cart state:', { items: items.length, total, itemCount, isLoading });
-  console.log('🛒 Auth state:', { isAuthenticated, hasUser: !!user, hasToken: !!token });
   
   // Checkout state
   const [showCheckoutModal, setShowCheckoutModal] = useState(false);
@@ -40,30 +35,9 @@ const Cart: React.FC = () => {
 
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
 
-  // Monitor cart items changes continuously
   useEffect(() => {
-    console.log('🛒 Cart items changed:', items.length, 'items at', new Date().toLocaleTimeString());
-    items.forEach((item, index) => {
-      console.log(`🛒 Item ${index + 1}:`, item.product.name, 'quantity:', item.quantity);
-    });
-  }, [items]);
-
-  // Monitor authentication changes
-  useEffect(() => {
-    console.log('🛒 Auth changed:', { isAuthenticated, hasUser: !!user, hasToken: !!token }, 'at', new Date().toLocaleTimeString());
-  }, [isAuthenticated, user, token]);
-
-  useEffect(() => {
-    if (!hasLoadedOnce) {
-      console.log('🛒 Cart page: First load, current items:', items.length);
-      console.log('🛒 Cart page: TEMPORARILY DISABLED loadCartSafe to test if this fixes disappearing items');
-      // Temporarily disabled to test if this is causing the issue
-      // if (items.length === 0) {
-      //   console.log('🛒 Cart page: No local items, loading from server');
-      //   dispatch(loadCartSafe());
-      // } else {
-      //   console.log('🛒 Cart page: Local items found, not loading from server');
-      // }
+    if (!hasLoadedOnce && items.length === 0) {
+      dispatch(loadCartSafe());
       setHasLoadedOnce(true);
     }
   }, [dispatch, hasLoadedOnce, items.length]);
@@ -151,7 +125,6 @@ const Cart: React.FC = () => {
     
     try {
       // First, sync cart items with the backend so the order can be created
-      console.log('🔄 Syncing cart items with backend...');
       const cartSyncData = {
         items: items.map(item => ({
           product: {
@@ -163,9 +136,7 @@ const Cart: React.FC = () => {
       
       try {
         await api.post('/cart/sync', cartSyncData);
-        console.log('✅ Cart synced successfully');
       } catch (syncError) {
-        console.warn('⚠️ Cart sync failed, continuing with order creation:', syncError);
         // Continue with order creation even if sync fails
       }
       
@@ -184,9 +155,7 @@ const Cart: React.FC = () => {
         notes: checkoutFormData.notes || '',
       };
 
-      console.log('🔄 Creating order with data:', orderData);
       const response = await api.post('/orders', orderData);
-      console.log('✅ Order response:', response.data);
       const order = response.data.order || response.data;
       
       // Clear cart after successful order
@@ -203,8 +172,6 @@ const Cart: React.FC = () => {
       handleCloseCheckoutModal();
       
     } catch (error: any) {
-      console.error('Order creation failed:', error);
-      console.error('Error response:', error.response?.data);
       
       let errorMessage = 'Failed to place order. Please try again.';
       let errorTitle = 'Order Failed';
@@ -249,12 +216,8 @@ const Cart: React.FC = () => {
     return (
       <div className="min-h-screen bg-gradient-to-br from-[var(--bg-primary)] via-[var(--bg-secondary)] to-[var(--bg-tertiary)]">
         <div className="container mx-auto px-4 py-8">
-          <div className="flex flex-col items-center justify-center h-64 space-y-4">
-            <div className="relative">
-              <div className="w-16 h-16 border-4 border-[var(--accent-electric)]/20 rounded-full animate-spin"></div>
-              <div className="absolute top-0 left-0 w-16 h-16 border-4 border-transparent border-t-[var(--accent-electric)] rounded-full animate-spin"></div>
-            </div>
-            <p className="text-[var(--text-secondary)] font-medium animate-pulse">Loading your cart...</p>
+          <div className="flex items-center justify-center h-64">
+            <LoadingSpinner size="xl" text="Loading your cart..." />
           </div>
         </div>
       </div>

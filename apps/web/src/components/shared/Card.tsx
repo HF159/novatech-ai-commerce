@@ -1,62 +1,54 @@
 import React from 'react';
 
-interface CardProps {
+export interface CardProps {
   children: React.ReactNode;
+  variant?: 'default' | 'glass' | 'product' | 'modern';
+  padding?: 'none' | 'sm' | 'md' | 'lg';
+  hover?: boolean;
   className?: string;
-  variant?: 'default' | 'glass' | 'elevated' | 'outlined';
-  padding?: 'sm' | 'md' | 'lg' | 'xl' | 'none';
-  hoverable?: boolean;
-  clickable?: boolean;
   onClick?: () => void;
-  style?: React.CSSProperties;
 }
 
 const Card: React.FC<CardProps> = ({
   children,
-  className = '',
   variant = 'default',
   padding = 'md',
-  hoverable = false,
-  clickable = false,
-  onClick,
-  style
+  hover = false,
+  className = '',
+  onClick
 }) => {
-  const baseClasses = 'rounded-2xl transition-all duration-300';
+  const baseClasses = 'rounded-2xl border transition-all duration-300';
   
   const variantClasses = {
-    default: 'bg-[var(--bg-card)] border border-white/10',
-    glass: 'glass border border-white/10 backdrop-blur-xl',
-    elevated: 'bg-[var(--bg-card)] shadow-xl border border-white/5',
-    outlined: 'border-2 border-[var(--accent-electric)]/20 bg-transparent'
+    default: 'bg-[var(--bg-card)] border-[var(--border-primary)]',
+    glass: 'glass border-white/10 backdrop-blur-xl',
+    product: 'product-card border-[var(--border-primary)]',
+    modern: 'card-modern'
   };
   
   const paddingClasses = {
     none: '',
     sm: 'p-4',
     md: 'p-6',
-    lg: 'p-8',
-    xl: 'p-12'
+    lg: 'p-8'
   };
   
-  const interactiveClasses = {
-    hoverable: hoverable ? 'hover:scale-[1.02] hover:shadow-2xl' : '',
-    clickable: clickable ? 'cursor-pointer hover:scale-[1.02] hover:shadow-2xl active:scale-[0.98]' : ''
-  };
-  
+  const hoverClasses = hover 
+    ? 'hover:scale-[1.02] hover:border-[var(--accent-electric)]/30 hover:shadow-glow cursor-pointer'
+    : '';
+
   return (
     <div
-      className={`
-        ${baseClasses}
-        ${variantClasses[variant]}
-        ${paddingClasses[padding]}
-        ${interactiveClasses.hoverable}
-        ${interactiveClasses.clickable}
-        ${className}
-      `}
-      style={style}
-      onClick={clickable ? onClick : undefined}
-      role={clickable ? 'button' : undefined}
-      tabIndex={clickable ? 0 : undefined}
+      className={`${baseClasses} ${variantClasses[variant]} ${paddingClasses[padding]} ${hoverClasses} ${className}`}
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick();
+        }
+      } : undefined}
     >
       {children}
     </div>

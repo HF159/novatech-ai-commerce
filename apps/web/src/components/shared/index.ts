@@ -8,5 +8,11 @@ export { default as ProtectedRoute } from './ProtectedRoute';
 export { default as Unauthorized } from './Unauthorized';
 export { default as StockNotifications } from './StockNotifications';
 export { default as ErrorBoundary } from './ErrorBoundary';
+export { default as ErrorState } from './ErrorState';
 export { default as ScrollToTop } from './ScrollToTop';
 export { default as LazyImage } from './LazyImage';
+
+// Export types
+export type { ButtonProps } from './Button';
+export type { CardProps } from './Card';
+export type { ErrorStateProps } from './ErrorState';

@@ -91,33 +91,43 @@ const AdminUsers: React.FC = () => {
       setLoading(true);
       const response = await adminService.getUsers({ page: 1, limit: 10 });
       
-      console.log('API Response:', response); // Debug log
+      console.log('🔍 LoadUsers API Response:', response); // Debug log
+      console.log('🔍 LoadUsers Raw users data type:', typeof response);
       
       // Handle different response formats from Laravel
       let usersData: any[] = [];
       if (response.users && Array.isArray(response.users)) {
         usersData = response.users;
+        console.log('✅ Using response.users array with', usersData.length, 'users');
       } else if (Array.isArray(response)) {
         usersData = response;
+        console.log('✅ Using direct response array with', usersData.length, 'users');
       } else {
-        console.warn('Unexpected response format:', response);
+        console.warn('❌ Unexpected response format:', response);
         usersData = [];
       }
       
-      // Transform Laravel response to match component expectations
-      const transformedUsers = usersData.map((user: any) => ({
-        id: user.id,
-        firstName: user.name?.split(' ')[0] || user.firstName || 'Admin',
-        lastName: user.name?.split(' ').slice(1).join(' ') || user.lastName || 'User',
-        email: user.email,
-        role: user.role || 'admin',
-        status: 'active', // Default to active since Laravel doesn't have status field
-        lastLogin: user.updated_at || new Date().toISOString(),
-        createdAt: user.created_at || new Date().toISOString(),
-        twoFactorEnabled: false, // Default to false since Laravel doesn't have this field
-        permissions: ['all']
-      }));
+      console.log('🔍 Raw users data before transformation:', usersData);
       
+      // Transform Laravel response to match component expectations
+      const transformedUsers = usersData.map((user: any) => {
+        const transformed = {
+          id: user.id,
+          firstName: user.name?.split(' ')[0] || user.firstName || 'Admin',
+          lastName: user.name?.split(' ').slice(1).join(' ') || user.lastName || 'User',
+          email: user.email,
+          role: user.role || 'admin',
+          status: 'active', // Default to active since Laravel doesn't have status field
+          lastLogin: user.updated_at || new Date().toISOString(),
+          createdAt: user.created_at || new Date().toISOString(),
+          twoFactorEnabled: false, // Default to false since Laravel doesn't have this field
+          permissions: ['all']
+        };
+        console.log('🔄 Transforming user:', user, '→', transformed);
+        return transformed;
+      });
+      
+      console.log('✅ Final transformed users:', transformedUsers);
       setUsers(transformedUsers);
       setPagination({
         total: response.total || transformedUsers.length,
@@ -187,8 +197,12 @@ const AdminUsers: React.FC = () => {
         password: newUser.password
       });
 
-      // Reload users list to get updated data
+      // Wait a moment for database consistency, then reload users list
+      console.log('🔄 Waiting 1 second before refreshing users list...');
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      console.log('🔄 Calling loadUsers() to refresh the list...');
       await loadUsers();
+      console.log('✅ loadUsers() completed');
 
       // Reset form and close modal
       setNewUser({
