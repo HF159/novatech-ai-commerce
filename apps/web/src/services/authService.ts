@@ -67,13 +67,16 @@ class AuthService {
   }
 
   async register(userData: RegisterRequest): Promise<AuthResponse> {
+    // Send phone number as-is without cleaning or validation
+    const cleanedPhone = userData.phone || '';
+    
     try {
       const response = await api.post('/auth/register', {
         name: `${userData.firstName} ${userData.lastName}`,
         email: userData.email,
         password: userData.password,
-        password_confirmation: userData.password,
-        phone: userData.phone || '',
+        password_confirmation: userData.confirmPassword,
+        phone: cleanedPhone,
       });
       
       // Transform Laravel user data to match React User interface
@@ -129,6 +132,16 @@ class AuthService {
         errors: (error as any)?.response?.data?.errors || {}
       };
       console.error('Registration failed:', apiError);
+      console.error('Full error response:', (error as any)?.response?.data);
+      console.error('Specific validation errors:', (error as any)?.response?.data?.errors);
+      console.error('Email validation error:', (error as any)?.response?.data?.errors?.email);
+      console.error('Request data sent:', {
+        name: `${userData.firstName} ${userData.lastName}`,
+        email: userData.email,
+        password: userData.password,
+        password_confirmation: userData.confirmPassword,
+        phone: cleanedPhone,
+      });
       throw apiError;
     }
   }
@@ -302,13 +315,33 @@ class AuthService {
 
   async verifyEmailOTP(email: string, otp: string): Promise<void> {
     try {
-      await api.post('/auth/verify-email-otp', { email, otp });
+      console.log('Verifying email OTP:', { email, otp });
+      const response = await api.post('/auth/verify-email-otp', { email, otp });
+      console.log('OTP verification successful:', response.data);
     } catch (error: unknown) {
       const apiError: ApiError = {
         message: 'Invalid verification code',
         status: (error as any)?.response?.status || 500,
         errors: (error as any)?.response?.data?.errors || {}
       };
+      console.error('OTP verification failed:', apiError);
+      console.error('Full OTP error response:', (error as any)?.response?.data);
+      console.error('OTP data sent:', { email, otp });
+      
+      // Provide more specific error messages
+      if (apiError.status === 422) {
+        const errorData = (error as any)?.response?.data;
+        if (errorData?.message?.includes('expired')) {
+          apiError.message = 'Verification code has expired. Please request a new one.';
+        } else if (errorData?.message?.includes('Invalid')) {
+          apiError.message = 'Invalid verification code. Please check and try again.';
+        } else {
+          apiError.message = errorData?.message || 'Invalid verification code';
+        }
+      } else if (apiError.status === 500) {
+        apiError.message = 'Server error. Your account may already be verified.';
+      }
+      
       throw apiError;
     }
   }

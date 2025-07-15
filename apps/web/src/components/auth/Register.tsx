@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store';
-import { register, clearError } from '../../store/slices/authSlice';
+import { register, clearError, login } from '../../store/slices/authSlice';
 import { addToast } from '../../store/slices/uiSlice';
 import { authService } from '../../services/authService';
 import OTPVerification from './OTPVerification';
@@ -14,11 +14,11 @@ const Register: React.FC = () => {
   const [step, setStep] = useState<'register' | 'verify-email'>('register');
   const [registrationLoading, setRegistrationLoading] = useState(false);
   const [verificationError, setVerificationError] = useState<string | null>(null);
+  const [registrationResponse, setRegistrationResponse] = useState<any>(null);
 
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
-    username: '',
     email: '',
     phone: '',
     password: '',
@@ -73,10 +73,11 @@ const Register: React.FC = () => {
   const validateForm = () => {
     const errors: {[key: string]: string} = {};
 
+    console.log('=== FORM VALIDATION ===');
+    console.log('Form data being validated:', formData);
+
     if (!formData.firstName.trim()) errors.firstName = 'First name is required';
     if (!formData.lastName.trim()) errors.lastName = 'Last name is required';
-    if (!formData.username.trim()) errors.username = 'Username is required';
-    if (formData.username.length < 3) errors.username = 'Username must be at least 3 characters';
     if (!formData.email.trim()) errors.email = 'Email is required';
     if (!/\S+@\S+\.\S+/.test(formData.email)) errors.email = 'Email is invalid';
     if (!formData.phone.trim()) errors.phone = 'Phone number is required';
@@ -93,8 +94,11 @@ const Register: React.FC = () => {
     if (formData.password !== formData.confirmPassword) errors.confirmPassword = 'Passwords do not match';
     if (!formData.acceptTerms) errors.acceptTerms = 'You must accept the terms and conditions';
 
+    console.log('Validation errors:', errors);
     setFormErrors(errors);
-    return Object.keys(errors).length === 0;
+    const isValid = Object.keys(errors).length === 0;
+    console.log('Form is valid:', isValid);
+    return isValid;
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -116,34 +120,50 @@ const Register: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    console.log('=== REGISTRATION FORM SUBMISSION ===');
+    console.log('Form data:', formData);
+    
     if (!validateForm()) {
+      console.log('Form validation failed');
       return;
     }
 
+    console.log('Form validation passed, starting registration...');
     setRegistrationLoading(true);
 
     try {
-      // Step 1: Register the user (without email verification)
+      console.log('Step 1: Registering user (unverified)...');
+      // Step 1: Register the user (will be unverified initially)
       const response = await authService.register({
         firstName: formData.firstName,
         lastName: formData.lastName,
-        username: formData.username,
         email: formData.email,
         phone: formData.phone,
         password: formData.password,
+        confirmPassword: formData.confirmPassword,
         acceptTerms: formData.acceptTerms,
       });
 
+      console.log('Step 1 completed successfully:', response);
+      console.log('Step 2: Sending email verification OTP...');
+      
+      // Store the registration response for later use
+      setRegistrationResponse(response);
+      
       // Step 2: Send email verification OTP
       await authService.sendEmailVerificationOTP(formData.email);
+      
+      console.log('Step 2 completed successfully');
+      console.log('Moving to verify-email step');
       
       setStep('verify-email');
       dispatch(addToast({
         type: 'success',
-        title: 'Registration Successful',
-        message: 'Please check your email for the verification code.',
+        title: 'Please Verify Your Email',
+        message: 'Registration successful! Please check your email for the verification code.',
       }));
     } catch (error: any) {
+      console.error('Registration process failed:', error);
       dispatch(addToast({
         type: 'error',
         title: 'Registration Failed',
@@ -158,20 +178,112 @@ const Register: React.FC = () => {
     setVerificationError(null);
     
     try {
+      console.log('Step 3: Verifying OTP...');
+      // Step 3: Verify OTP to complete registration
       await authService.verifyEmailOTP(formData.email, otp);
       
+      console.log('Step 3 completed successfully');
+      console.log('Email verification successful, completing login...');
+      
       // Complete the login process after email verification
-      dispatch(register({
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        username: formData.username,
-        email: formData.email,
-        phone: formData.phone,
-        password: formData.password,
-        acceptTerms: formData.acceptTerms,
-      }));
+      // User is already registered, use the stored registration response
+      if (registrationResponse) {
+        console.log('Using stored registration response:', registrationResponse);
+        
+        // Store authentication data
+        localStorage.setItem('token', registrationResponse.token);
+        localStorage.setItem('user', JSON.stringify(registrationResponse.user));
+        
+        // Update Redux state with the user data
+        dispatch(login.fulfilled(registrationResponse, '', { email: formData.email, password: formData.password }));
+        
+        console.log('Successfully logged in user, navigating to home...');
+        
+        // Show success message and navigate
+        dispatch(addToast({
+          type: 'success',
+          title: 'Welcome!',
+          message: 'Your account has been verified successfully.',
+        }));
+        
+        navigate('/');
+      } else {
+        console.error('No registration response found, trying to login with credentials...');
+        
+        // Fallback: try to login with the provided credentials
+        try {
+          const loginResponse = await authService.login({
+            email: formData.email,
+            password: formData.password,
+          });
+          
+          console.log('Login successful:', loginResponse);
+          
+          // Store authentication data
+          localStorage.setItem('token', loginResponse.token);
+          localStorage.setItem('user', JSON.stringify(loginResponse.user));
+          
+          // Update Redux state
+          dispatch(login.fulfilled(loginResponse, '', { email: formData.email, password: formData.password }));
+          
+          dispatch(addToast({
+            type: 'success',
+            title: 'Welcome!',
+            message: 'Your account has been verified successfully.',
+          }));
+          
+          navigate('/');
+        } catch (loginError: any) {
+          console.error('Login fallback failed:', loginError);
+          setVerificationError('Registration successful, but login failed. Please try logging in manually.');
+        }
+      }
     } catch (error: any) {
-      setVerificationError(error.message || 'Invalid verification code');
+      console.error('Email verification failed:', error);
+      
+      // Check if it's a verification error or if user is already verified
+      if (error.status === 422) {
+        // Check if the user might already be verified
+        if (error.message?.includes('already') || error.message?.includes('verified')) {
+          console.log('User might already be verified, attempting login...');
+          
+          // Try to login since user might already be verified
+          try {
+            const loginResponse = await authService.login({
+              email: formData.email,
+              password: formData.password,
+            });
+            
+            console.log('Login successful after verification error:', loginResponse);
+            
+            // Store authentication data
+            localStorage.setItem('token', loginResponse.token);
+            localStorage.setItem('user', JSON.stringify(loginResponse.user));
+            
+            // Update Redux state
+            dispatch(login.fulfilled(loginResponse, '', { email: formData.email, password: formData.password }));
+            
+            dispatch(addToast({
+              type: 'success',
+              title: 'Welcome!',
+              message: 'Your account is already verified. Welcome!',
+            }));
+            
+            navigate('/');
+            return; // Exit successfully
+          } catch (loginError: any) {
+            console.error('Login after verification error failed:', loginError);
+            setVerificationError('Account may be verified but login failed. Please try logging in manually.');
+            return;
+          }
+        }
+        
+        setVerificationError(error.message || 'Invalid or expired verification code. Please try again.');
+      } else if (error.status === 500) {
+        setVerificationError('Server error. Your account may already be verified. Please try logging in.');
+      } else {
+        setVerificationError(error.message || 'Verification failed. Please try again.');
+      }
     }
   };
 
@@ -279,54 +391,22 @@ const Register: React.FC = () => {
                 </div>
               </div>
 
-              {/* Username */}
-              <div>
-                <label htmlFor="username" className="block text-sm font-medium text-[var(--text-secondary)] mb-2">
-                  Username
-                </label>
-                <div className="relative">
-                  <input
-                    id="username"
-                    name="username"
-                    type="text"
-                    value={formData.username}
-                    onChange={handleChange}
-                    className={`input-modern w-full pl-11 ${formErrors.username ? 'border-error' : ''}`}
-                    placeholder="johndoe"
-                  />
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <svg className="w-5 h-5 text-[var(--text-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    </svg>
-                  </div>
-                </div>
-                {formErrors.username && (
-                  <p className="mt-1 text-sm text-error">{formErrors.username}</p>
-                )}
-              </div>
 
               {/* Email */}
               <div>
                 <label htmlFor="email" className="block text-sm font-medium text-[var(--text-secondary)] mb-2">
                   Email Address
                 </label>
-                <div className="relative">
-                  <input
-                    id="email"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    className={`input-modern w-full pl-11 ${formErrors.email ? 'border-error' : ''}`}
-                    placeholder="john@example.com"
-                  />
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <svg className="w-5 h-5 text-[var(--text-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
-                    </svg>
-                  </div>
-                </div>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  className={`input-modern w-full ${formErrors.email ? 'border-error' : ''}`}
+                  placeholder="john@example.com"
+                />
                 {formErrors.email && (
                   <p className="mt-1 text-sm text-error">{formErrors.email}</p>
                 )}
@@ -337,23 +417,16 @@ const Register: React.FC = () => {
                 <label htmlFor="phone" className="block text-sm font-medium text-[var(--text-secondary)] mb-2">
                   Phone Number
                 </label>
-                <div className="relative">
-                  <input
-                    id="phone"
-                    name="phone"
-                    type="tel"
-                    autoComplete="tel"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    className={`input-modern w-full pl-11 ${formErrors.phone ? 'border-error' : ''}`}
-                    placeholder="+961 3 123 456"
-                  />
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <svg className="w-5 h-5 text-[var(--text-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                    </svg>
-                  </div>
-                </div>
+                <input
+                  id="phone"
+                  name="phone"
+                  type="tel"
+                  autoComplete="tel"
+                  value={formData.phone || ''}
+                  onChange={handleChange}
+                  className={`input-modern w-full ${formErrors.phone ? 'border-error' : ''}`}
+                  placeholder="+961 3 123 456"
+                />
                 {formErrors.phone && (
                   <p className="mt-1 text-sm text-error">{formErrors.phone}</p>
                 )}
@@ -372,14 +445,9 @@ const Register: React.FC = () => {
                     autoComplete="new-password"
                     value={formData.password}
                     onChange={handleChange}
-                    className={`input-modern w-full pl-11 pr-11 ${formErrors.password ? 'border-error' : ''}`}
+                    className={`input-modern w-full pr-11 ${formErrors.password ? 'border-error' : ''}`}
                     placeholder="Create a strong password"
                   />
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <svg className="w-5 h-5 text-[var(--text-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                    </svg>
-                  </div>
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
@@ -431,14 +499,9 @@ const Register: React.FC = () => {
                     autoComplete="new-password"
                     value={formData.confirmPassword}
                     onChange={handleChange}
-                    className={`input-modern w-full pl-11 pr-11 ${formErrors.confirmPassword ? 'border-error' : ''}`}
+                    className={`input-modern w-full pr-11 ${formErrors.confirmPassword ? 'border-error' : ''}`}
                     placeholder="Confirm your password"
                   />
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <svg className="w-5 h-5 text-[var(--text-secondary)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  </div>
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
