@@ -77,7 +77,7 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'confirmed', Password::min(8)],
-            'phone' => ['nullable', 'string', 'max:20'],
+            'phone' => ['required', 'string', 'regex:/^(\+961|961|0)?\s?[3-9]\d{1}\s?\d{3}\s?\d{3}$/'],
         ]);
 
         if ($validator->fails()) {
@@ -759,6 +759,220 @@ class AuthController extends Controller
             return response()->json([
                 'message' => 'Failed to reset password',
                 'error' => 'Something went wrong during password reset'
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * Send OTP for email verification
+     */
+    public function sendEmailVerificationOTP(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'email' => ['required', 'email', 'exists:users,email'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validation failed',
+                'errors' => $validator->errors()
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        try {
+            $user = User::where('email', $request->email)->first();
+            
+            // Generate 6-digit OTP
+            $otp = rand(100000, 999999);
+            
+            // Store OTP in cache for 5 minutes
+            \Cache::put("email_verification_otp_{$user->email}", $otp, 300);
+            
+            // Send OTP email
+            Mail::to($user->email)->send(new \App\Mail\EmailVerificationOTP($user, $otp));
+
+            return response()->json([
+                'message' => 'Verification code sent to your email'
+            ], Response::HTTP_OK);
+
+        } catch (\Exception $e) {
+            \Log::error('Email verification OTP failed: ' . $e->getMessage());
+            return response()->json([
+                'message' => 'Failed to send verification code'
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * Verify email OTP
+     */
+    public function verifyEmailOTP(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'email' => ['required', 'email', 'exists:users,email'],
+            'otp' => ['required', 'digits:6'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validation failed',
+                'errors' => $validator->errors()
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        try {
+            $storedOtp = \Cache::get("email_verification_otp_{$request->email}");
+            
+            if (!$storedOtp || $storedOtp != $request->otp) {
+                return response()->json([
+                    'message' => 'Invalid or expired verification code'
+                ], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+
+            // Mark email as verified
+            $user = User::where('email', $request->email)->first();
+            $user->email_verified_at = now();
+            $user->save();
+
+            // Clear OTP from cache
+            \Cache::forget("email_verification_otp_{$request->email}");
+
+            return response()->json([
+                'message' => 'Email verified successfully'
+            ], Response::HTTP_OK);
+
+        } catch (\Exception $e) {
+            \Log::error('Email verification failed: ' . $e->getMessage());
+            return response()->json([
+                'message' => 'Failed to verify email'
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * Send OTP for password reset
+     */
+    public function sendPasswordResetOTP(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'email' => ['required', 'email', 'exists:users,email'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validation failed',
+                'errors' => $validator->errors()
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        try {
+            $user = User::where('email', $request->email)->first();
+            
+            // Generate 6-digit OTP
+            $otp = rand(100000, 999999);
+            
+            // Store OTP in cache for 5 minutes
+            \Cache::put("password_reset_otp_{$user->email}", $otp, 300);
+            
+            // Send OTP email
+            Mail::to($user->email)->send(new \App\Mail\PasswordResetOTP($user, $otp));
+
+            return response()->json([
+                'message' => 'Password reset code sent to your email'
+            ], Response::HTTP_OK);
+
+        } catch (\Exception $e) {
+            \Log::error('Password reset OTP failed: ' . $e->getMessage());
+            return response()->json([
+                'message' => 'Failed to send password reset code'
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * Verify password reset OTP
+     */
+    public function verifyPasswordResetOTP(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'email' => ['required', 'email', 'exists:users,email'],
+            'otp' => ['required', 'digits:6'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validation failed',
+                'errors' => $validator->errors()
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        try {
+            $storedOtp = \Cache::get("password_reset_otp_{$request->email}");
+            
+            if (!$storedOtp || $storedOtp != $request->otp) {
+                return response()->json([
+                    'message' => 'Invalid or expired password reset code'
+                ], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+
+            return response()->json([
+                'message' => 'Password reset code verified successfully'
+            ], Response::HTTP_OK);
+
+        } catch (\Exception $e) {
+            \Log::error('Password reset OTP verification failed: ' . $e->getMessage());
+            return response()->json([
+                'message' => 'Failed to verify password reset code'
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * Reset password with OTP
+     */
+    public function resetPasswordWithOTP(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'email' => ['required', 'email', 'exists:users,email'],
+            'otp' => ['required', 'digits:6'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validation failed',
+                'errors' => $validator->errors()
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        try {
+            $storedOtp = \Cache::get("password_reset_otp_{$request->email}");
+            
+            if (!$storedOtp || $storedOtp != $request->otp) {
+                return response()->json([
+                    'message' => 'Invalid or expired password reset code'
+                ], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+
+            // Reset password
+            $user = User::where('email', $request->email)->first();
+            $user->password = Hash::make($request->password);
+            $user->save();
+
+            // Clear OTP from cache
+            \Cache::forget("password_reset_otp_{$request->email}");
+
+            // Revoke all existing tokens
+            $user->tokens()->delete();
+
+            return response()->json([
+                'message' => 'Password reset successfully'
+            ], Response::HTTP_OK);
+
+        } catch (\Exception $e) {
+            \Log::error('Password reset with OTP failed: ' . $e->getMessage());
+            return response()->json([
+                'message' => 'Failed to reset password'
             ], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
     }

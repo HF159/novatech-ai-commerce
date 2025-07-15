@@ -38,6 +38,13 @@ Route::prefix('auth')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->name('login');
     Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
     Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+    
+    // OTP-based email verification and password reset
+    Route::post('/send-email-verification-otp', [AuthController::class, 'sendEmailVerificationOTP']);
+    Route::post('/verify-email-otp', [AuthController::class, 'verifyEmailOTP']);
+    Route::post('/send-password-reset-otp', [AuthController::class, 'sendPasswordResetOTP']);
+    Route::post('/verify-password-reset-otp', [AuthController::class, 'verifyPasswordResetOTP']);
+    Route::post('/reset-password-with-otp', [AuthController::class, 'resetPasswordWithOTP']);
 });
 
 // Product Routes (Public)
