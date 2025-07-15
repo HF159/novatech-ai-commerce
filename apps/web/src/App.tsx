@@ -17,6 +17,7 @@ const Cart = lazy(() => import('./components/cart/Cart'));
 const Wishlist = lazy(() => import('./components/wishlist/Wishlist'));
 const Login = lazy(() => import('./components/auth/Login'));
 const Register = lazy(() => import('./components/auth/Register'));
+const ForgotPassword = lazy(() => import('./components/auth/ForgotPassword'));
 const UserProfile = lazy(() => import('./components/profile/UserProfile'));
 const OrdersPage = lazy(() => import('./pages/OrdersPage'));
 const HotDeals = lazy(() => import('./components/deals/HotDeals'));
@@ -62,6 +63,7 @@ function AppContent() {
               <Route path="/deals" element={<HotDeals />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
               
               {/* Protected Routes */}
               <Route 

@@ -92,18 +92,6 @@ const Login: React.FC = () => {
     }));
   };
 
-  const handleDemoLogin = (userType: 'admin' | 'customer') => {
-    const credentials = {
-      admin: { email: 'admin@technova.com', password: 'password' },
-      customer: { email: 'user@example.com', password: 'password' }
-    };
-
-    setFormData({
-      ...formData,
-      email: credentials[userType].email,
-      password: credentials[userType].password,
-    });
-  };
 
   return (
     <div className="min-h-screen flex bg-gradient-to-br from-[var(--bg-primary)] via-[var(--bg-secondary)] to-[var(--bg-tertiary)]">
@@ -199,38 +187,6 @@ const Login: React.FC = () => {
               </p>
             </div>
 
-            {/* Demo Login Buttons */}
-            <div className="space-y-3 mb-6">
-              <p className="text-center text-sm text-[var(--text-secondary)] mb-3">Quick Demo Access:</p>
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => handleDemoLogin('admin')}
-                  className="btn-secondary px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 hover:scale-105"
-                >
-                  <svg className="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.25-4.5a8.25 8.25 0 01-16.5 0 8.25 8.25 0 0116.5 0z" />
-                  </svg>
-                  Admin Demo
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDemoLogin('customer')}
-                  className="btn-secondary px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 hover:scale-105"
-                >
-                  <svg className="w-4 h-4 mr-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                  </svg>
-                  Customer Demo
-                </button>
-              </div>
-            </div>
-
-            <div className="flex items-center mb-6">
-              <div className="flex-1 border-t border-white/20"></div>
-              <span className="px-4 text-[var(--text-secondary)] text-sm">or continue with email</span>
-              <div className="flex-1 border-t border-white/20"></div>
-            </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Email Field */}

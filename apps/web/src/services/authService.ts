@@ -285,6 +285,77 @@ class AuthService {
       throw apiError;
     }
   }
+
+  // OTP-based methods for email verification and password reset
+  async sendEmailVerificationOTP(email: string): Promise<void> {
+    try {
+      await api.post('/auth/send-email-verification-otp', { email });
+    } catch (error: unknown) {
+      const apiError: ApiError = {
+        message: 'Failed to send verification code',
+        status: (error as any)?.response?.status || 500,
+        errors: (error as any)?.response?.data?.errors || {}
+      };
+      throw apiError;
+    }
+  }
+
+  async verifyEmailOTP(email: string, otp: string): Promise<void> {
+    try {
+      await api.post('/auth/verify-email-otp', { email, otp });
+    } catch (error: unknown) {
+      const apiError: ApiError = {
+        message: 'Invalid verification code',
+        status: (error as any)?.response?.status || 500,
+        errors: (error as any)?.response?.data?.errors || {}
+      };
+      throw apiError;
+    }
+  }
+
+  async sendPasswordResetOTP(email: string): Promise<void> {
+    try {
+      await api.post('/auth/send-password-reset-otp', { email });
+    } catch (error: unknown) {
+      const apiError: ApiError = {
+        message: 'Failed to send password reset code',
+        status: (error as any)?.response?.status || 500,
+        errors: (error as any)?.response?.data?.errors || {}
+      };
+      throw apiError;
+    }
+  }
+
+  async verifyPasswordResetOTP(email: string, otp: string): Promise<void> {
+    try {
+      await api.post('/auth/verify-password-reset-otp', { email, otp });
+    } catch (error: unknown) {
+      const apiError: ApiError = {
+        message: 'Invalid password reset code',
+        status: (error as any)?.response?.status || 500,
+        errors: (error as any)?.response?.data?.errors || {}
+      };
+      throw apiError;
+    }
+  }
+
+  async resetPasswordWithOTP(email: string, otp: string, newPassword: string): Promise<void> {
+    try {
+      await api.post('/auth/reset-password-with-otp', { 
+        email, 
+        otp, 
+        password: newPassword,
+        password_confirmation: newPassword
+      });
+    } catch (error: unknown) {
+      const apiError: ApiError = {
+        message: 'Failed to reset password',
+        status: (error as any)?.response?.status || 500,
+        errors: (error as any)?.response?.data?.errors || {}
+      };
+      throw apiError;
+    }
+  }
 }
 
 export const authService = new AuthService();
