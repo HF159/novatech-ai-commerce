@@ -77,7 +77,7 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'confirmed', Password::min(8)],
-            'phone' => ['required', 'string', 'regex:/^(\+961|961|0)?\s?[3-9]\d{1}\s?\d{3}\s?\d{3}$/'],
+            'phone' => ['required', 'string', 'max:20'],
         ]);
 
         if ($validator->fails()) {
