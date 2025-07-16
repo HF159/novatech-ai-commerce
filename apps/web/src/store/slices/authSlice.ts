@@ -44,7 +44,30 @@ export const login = createAsyncThunk(
       localStorage.setItem('user', JSON.stringify(response.user));
       return response;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Login failed');
+      // Handle different types of login errors
+      let errorMessage = 'Login failed';
+      
+      if (error.status === 401) {
+        errorMessage = 'Invalid email or password. Please check your credentials and try again.';
+      } else if (error.status === 422) {
+        // Handle validation errors
+        const errors = error.errors || {};
+        if (errors.email) {
+          errorMessage = errors.email[0];
+        } else if (errors.password) {
+          errorMessage = errors.password[0];
+        } else {
+          errorMessage = error.message || 'Invalid login credentials';
+        }
+      } else if (error.status === 429) {
+        errorMessage = 'Too many login attempts. Please try again later.';
+      } else if (error.status >= 500) {
+        errorMessage = 'Server error. Please try again later.';
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      return rejectWithValue(errorMessage);
     }
   }
 );
@@ -58,7 +81,36 @@ export const register = createAsyncThunk(
       localStorage.setItem('user', JSON.stringify(response.user));
       return response;
     } catch (error: any) {
-      return rejectWithValue(error.response?.data?.message || 'Registration failed');
+      // Handle different types of registration errors
+      let errorMessage = 'Registration failed';
+      
+      if (error.status === 422) {
+        // Handle validation errors
+        const errors = error.errors || {};
+        if (errors.email) {
+          errorMessage = errors.email[0];
+        } else if (errors.password) {
+          errorMessage = errors.password[0];
+        } else if (errors.name) {
+          errorMessage = errors.name[0];
+        } else if (errors.phone) {
+          errorMessage = errors.phone[0];
+        } else {
+          // Get first validation error
+          const firstError = Object.values(errors)[0];
+          errorMessage = Array.isArray(firstError) ? firstError[0] : (firstError as string);
+        }
+      } else if (error.status === 409) {
+        errorMessage = 'An account with this email already exists. Please use a different email or try logging in.';
+      } else if (error.status === 429) {
+        errorMessage = 'Too many registration attempts. Please try again later.';
+      } else if (error.status >= 500) {
+        errorMessage = 'Server error. Please try again later.';
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      return rejectWithValue(errorMessage);
     }
   }
 );

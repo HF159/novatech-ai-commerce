@@ -78,21 +78,42 @@ const Register: React.FC = () => {
 
     if (!formData.firstName.trim()) errors.firstName = 'First name is required';
     if (!formData.lastName.trim()) errors.lastName = 'Last name is required';
-    if (!formData.email.trim()) errors.email = 'Email is required';
-    if (!/\S+@\S+\.\S+/.test(formData.email)) errors.email = 'Email is invalid';
-    if (!formData.phone.trim()) errors.phone = 'Phone number is required';
     
-    // Lebanese phone number validation
-    const phonePattern = /^(\+961|961|0)?\s?[3-9]\d{1}\s?\d{3}\s?\d{3}$/;
-    const cleanPhone = formData.phone.replace(/[\s\-\(\)]/g, '');
-    
-    if (!phonePattern.test(cleanPhone)) {
-      errors.phone = 'Please enter a valid Lebanese phone number (e.g., +961 3 123 456, 03 123 456)';
+    if (!formData.email.trim()) {
+      errors.email = 'Email is required';
+    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+      errors.email = 'Please enter a valid email address';
     }
-    if (!formData.password) errors.password = 'Password is required';
-    if (formData.password.length < 8) errors.password = 'Password must be at least 8 characters';
-    if (formData.password !== formData.confirmPassword) errors.confirmPassword = 'Passwords do not match';
-    if (!formData.acceptTerms) errors.acceptTerms = 'You must accept the terms and conditions';
+    
+    if (!formData.phone.trim()) {
+      errors.phone = 'Phone number is required';
+    } else {
+      // Lebanese phone number validation
+      const phonePattern = /^(\+961|961|0)?\s?[3-9]\d{1}\s?\d{3}\s?\d{3}$/;
+      const cleanPhone = formData.phone.replace(/[\s\-\(\)]/g, '');
+      
+      if (!phonePattern.test(cleanPhone)) {
+        errors.phone = 'Please enter a valid Lebanese phone number (e.g., +961 3 123 456, 03 123 456)';
+      }
+    }
+    
+    if (!formData.password) {
+      errors.password = 'Password is required';
+    } else if (formData.password.length < 8) {
+      errors.password = 'Password must be at least 8 characters long';
+    } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(formData.password)) {
+      errors.password = 'Password must contain at least one uppercase letter, one lowercase letter, and one number';
+    }
+    
+    if (!formData.confirmPassword) {
+      errors.confirmPassword = 'Please confirm your password';
+    } else if (formData.password !== formData.confirmPassword) {
+      errors.confirmPassword = 'Passwords do not match';
+    }
+    
+    if (!formData.acceptTerms) {
+      errors.acceptTerms = 'You must accept the terms and conditions to continue';
+    }
 
     console.log('Validation errors:', errors);
     setFormErrors(errors);
@@ -353,6 +374,21 @@ const Register: React.FC = () => {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Error Alert */}
+              {error && (
+                <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 flex items-start space-x-3">
+                  <div className="flex-shrink-0">
+                    <svg className="w-5 h-5 text-red-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-sm font-medium text-red-500">Registration Failed</h3>
+                    <p className="text-sm text-red-400 mt-1">{error}</p>
+                  </div>
+                </div>
+              )}
+
               {/* Name Fields */}
               <div className="grid grid-cols-2 gap-4">
                 <div>

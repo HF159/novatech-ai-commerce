@@ -56,11 +56,25 @@ class AuthService {
         expiresIn: 3600, // Default expiration
       };
     } catch (error: unknown) {
+      const errorResponse = (error as any)?.response;
       const apiError: ApiError = {
-        message: 'Login failed',
-        status: (error as any)?.response?.status || 500,
-        errors: (error as any)?.response?.data?.errors || {}
+        message: errorResponse?.data?.message || 'Login failed',
+        status: errorResponse?.status || 500,
+        errors: errorResponse?.data?.errors || {}
       };
+      
+      // Provide more specific error messages
+      if (apiError.status === 401) {
+        apiError.message = 'Invalid email or password. Please check your credentials and try again.';
+      } else if (apiError.status === 422) {
+        const errors = apiError.errors;
+        if (errors.email) {
+          apiError.message = errors.email[0];
+        } else if (errors.password) {
+          apiError.message = errors.password[0];
+        }
+      }
+      
       console.error('Login failed:', apiError);
       throw apiError;
     }
@@ -126,15 +140,36 @@ class AuthService {
         expiresIn: 3600,
       };
     } catch (error: unknown) {
+      const errorResponse = (error as any)?.response;
       const apiError: ApiError = {
-        message: 'Registration failed',
-        status: (error as any)?.response?.status || 500,
-        errors: (error as any)?.response?.data?.errors || {}
+        message: errorResponse?.data?.message || 'Registration failed',
+        status: errorResponse?.status || 500,
+        errors: errorResponse?.data?.errors || {}
       };
+      
+      // Provide more specific error messages
+      if (apiError.status === 422) {
+        const errors = apiError.errors;
+        if (errors.email) {
+          apiError.message = errors.email[0];
+        } else if (errors.password) {
+          apiError.message = errors.password[0];
+        } else if (errors.name) {
+          apiError.message = errors.name[0];
+        } else if (errors.phone) {
+          apiError.message = errors.phone[0];
+        } else {
+          // Get first validation error
+          const firstError = Object.values(errors)[0];
+          apiError.message = Array.isArray(firstError) ? firstError[0] : (firstError as string);
+        }
+      } else if (apiError.status === 409) {
+        apiError.message = 'An account with this email already exists. Please use a different email or try logging in.';
+      }
+      
       console.error('Registration failed:', apiError);
-      console.error('Full error response:', (error as any)?.response?.data);
-      console.error('Specific validation errors:', (error as any)?.response?.data?.errors);
-      console.error('Email validation error:', (error as any)?.response?.data?.errors?.email);
+      console.error('Full error response:', errorResponse?.data);
+      console.error('Specific validation errors:', errorResponse?.data?.errors);
       console.error('Request data sent:', {
         name: `${userData.firstName} ${userData.lastName}`,
         email: userData.email,
