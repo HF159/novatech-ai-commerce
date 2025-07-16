@@ -166,7 +166,7 @@ class AdminCouponController extends Controller
         }
 
         $discountType = $request->discount_type ?? 'percentage';
-        $expiresInHours = $request->expires_in_hours ?? 24;
+        $expiresInHours = (int)($request->expires_in_hours ?? 24);
 
         // Validate discount amount based on type
         if ($discountType === 'percentage' && $request->discount_amount > 100) {
