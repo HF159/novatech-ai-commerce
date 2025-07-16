@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\Admin\AdminDashboardController;
 use App\Http\Controllers\Api\Admin\AdminEmailController;
 use App\Http\Controllers\Api\Admin\AdminCouponController;
+use App\Http\Controllers\Api\Admin\AdminMarketingController;
 use App\Http\Controllers\Api\CouponController;
 
 /*
@@ -189,6 +190,14 @@ Route::middleware(['sanctum.auth', 'admin'])->prefix('admin')->group(function ()
     Route::post('/coupons/create', [AdminCouponController::class, 'createCustomCoupon']);
     Route::post('/coupons/quick-create', [AdminCouponController::class, 'quickCreateCoupon']);
     Route::delete('/coupons/{id}', [AdminCouponController::class, 'destroy']);
+    
+    // Admin Marketing Management
+    Route::get('/users/with-cart', [AdminMarketingController::class, 'getUsersWithCart']);
+    Route::get('/users/with-wishlist', [AdminMarketingController::class, 'getUsersWithWishlist']);
+    Route::get('/users/{user_id}/cart', [AdminMarketingController::class, 'getUserCart']);
+    Route::get('/users/{user_id}/wishlist', [AdminMarketingController::class, 'getUserWishlist']);
+    Route::post('/coupons', [AdminMarketingController::class, 'createCoupon']);
+    Route::post('/emails', [AdminMarketingController::class, 'sendMarketingEmail']);
 });
 
 // Fallback route for undefined API endpoints

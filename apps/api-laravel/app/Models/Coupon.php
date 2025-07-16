@@ -18,7 +18,10 @@ class Coupon extends Model
         'used_count',
         'expires_at',
         'is_active',
-        'description'
+        'description',
+        'minimum_order_amount',
+        'user_email',
+        'created_by'
     ];
 
     protected $casts = [
@@ -26,7 +29,8 @@ class Coupon extends Model
         'is_active' => 'boolean',
         'discount_amount' => 'decimal:2',
         'usage_limit' => 'integer',
-        'used_count' => 'integer'
+        'used_count' => 'integer',
+        'minimum_order_amount' => 'decimal:2'
     ];
 
     public function isValid()
