@@ -103,14 +103,6 @@ class Order extends Model
     }
 
     /**
-     * Define relationship with coupon
-     */
-    public function coupon()
-    {
-        return $this->belongsTo(Coupon::class);
-    }
-
-    /**
      * Generate unique order number
      */
     public static function generateOrderNumber(): string

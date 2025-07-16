@@ -171,7 +171,7 @@ class OrderController extends Controller
             }
 
             // Use database transaction for order creation
-            return DB::transaction(function () use ($user, $validItems, $totalAmount, $request, $couponId, $discountAmount, $discountType, $couponCode) {
+            return DB::transaction(function () use ($user, $validItems, $totalAmount, $request, $couponId, $discountAmount, $discountType, $couponCode, $subtotal) {
                 
                 // Create order
                 $order = Order::create([
@@ -190,13 +190,32 @@ class OrderController extends Controller
 
                 // Create order items and reduce stock
                 foreach ($validItems as $cartItem) {
-                    // Create order item
+                    $itemPrice = $cartItem->product->effective_price;
+                    $itemSubtotal = $cartItem->quantity * $itemPrice;
+                    
+                    // Apply proportional discount if coupon is applied
+                    if ($discountAmount > 0 && $subtotal > 0) {
+                        // Calculate the proportion of total discount this item should receive
+                        $itemDiscountProportion = $itemSubtotal / $subtotal;
+                        $itemDiscount = $discountAmount * $itemDiscountProportion;
+                        
+                        // Apply discount to the item price
+                        $discountedItemPrice = $itemPrice - ($itemDiscount / $cartItem->quantity);
+                        
+                        // Ensure price doesn't go negative
+                        $discountedItemPrice = max(0, $discountedItemPrice);
+                        
+                        $itemPrice = $discountedItemPrice;
+                        $itemSubtotal = $cartItem->quantity * $itemPrice;
+                    }
+                    
+                    // Create order item with discounted price if applicable
                     OrderItem::create([
                         'order_id' => $order->id,
                         'product_id' => $cartItem->product_id,
                         'quantity' => $cartItem->quantity,
-                        'price' => $cartItem->product->effective_price,
-                        'total' => $cartItem->quantity * $cartItem->product->effective_price,
+                        'price' => $itemPrice,
+                        'total' => $itemSubtotal,
                     ]);
 
                     // Reduce product stock
