@@ -147,6 +147,20 @@ Route::middleware('sanctum.auth')->group(function () {
     });
 });
 
+// Public Admin Email and Coupon Routes (No Authentication Required)
+Route::prefix('admin')->group(function () {
+    // Email Management (No Auth)
+    Route::post('/send-email', [AdminEmailController::class, 'sendCustomEmail']);
+    Route::post('/send-email-to-user', [AdminEmailController::class, 'sendEmailToUser']);
+    Route::post('/send-custom-email', [AdminEmailController::class, 'sendFullyCustomEmail']);
+    Route::post('/emails', [AdminMarketingController::class, 'sendMarketingEmail']);
+    
+    // Coupon Management (No Auth)
+    Route::post('/coupons/create', [AdminCouponController::class, 'createCustomCoupon']);
+    Route::post('/coupons/quick-create', [AdminCouponController::class, 'quickCreateCoupon']);
+    Route::post('/coupons', [AdminMarketingController::class, 'createCoupon']);
+});
+
 // Admin Routes (Require Admin Role)
 Route::middleware(['sanctum.auth', 'admin'])->prefix('admin')->group(function () {
     
@@ -179,25 +193,18 @@ Route::middleware(['sanctum.auth', 'admin'])->prefix('admin')->group(function ()
     Route::put('/products/{id}', [AdminProductController::class, 'update']);
     Route::delete('/products/{id}', [AdminProductController::class, 'destroy']);
     
-    // Admin Email Management
-    Route::post('/send-email', [AdminEmailController::class, 'sendCustomEmail']);
-    Route::post('/send-email-to-user', [AdminEmailController::class, 'sendEmailToUser']);
-    Route::post('/send-custom-email', [AdminEmailController::class, 'sendFullyCustomEmail']);
+    // Admin Email Management (Protected)
     Route::get('/users/for-email', [AdminEmailController::class, 'getUsersForEmail']);
     
-    // Admin Coupon Management
+    // Admin Coupon Management (Protected)
     Route::get('/coupons', [AdminCouponController::class, 'index']);
-    Route::post('/coupons/create', [AdminCouponController::class, 'createCustomCoupon']);
-    Route::post('/coupons/quick-create', [AdminCouponController::class, 'quickCreateCoupon']);
     Route::delete('/coupons/{id}', [AdminCouponController::class, 'destroy']);
     
-    // Admin Marketing Management
+    // Admin Marketing Management (Protected)
     Route::get('/users/with-cart', [AdminMarketingController::class, 'getUsersWithCart']);
     Route::get('/users/with-wishlist', [AdminMarketingController::class, 'getUsersWithWishlist']);
     Route::get('/users/{user_id}/cart', [AdminMarketingController::class, 'getUserCart']);
     Route::get('/users/{user_id}/wishlist', [AdminMarketingController::class, 'getUserWishlist']);
-    Route::post('/coupons', [AdminMarketingController::class, 'createCoupon']);
-    Route::post('/emails', [AdminMarketingController::class, 'sendMarketingEmail']);
 });
 
 // Fallback route for undefined API endpoints
