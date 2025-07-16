@@ -1,24 +1,88 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import type { CartItem, Product } from '../../types';
 import { cartService } from '../../services/cartService';
+import { couponService, type AppliedCoupon } from '../../services/couponService';
 
 interface CartState {
   items: CartItem[];
+  subtotal: number;
   total: number;
   itemCount: number;
   isLoading: boolean;
   error: string | null;
+  appliedCoupon: AppliedCoupon | null;
+  discountAmount: number;
 }
 
 const initialState: CartState = {
   items: [],
+  subtotal: 0,
   total: 0,
   itemCount: 0,
   isLoading: false,
   error: null,
+  appliedCoupon: null,
+  discountAmount: 0,
 };
 
 console.log('🛒 CART SLICE INITIALIZED with empty state');
+
+// Coupon async thunks
+export const applyCoupon = createAsyncThunk(
+  'cart/applyCoupon',
+  async (code: string, { dispatch, rejectWithValue }) => {
+    try {
+      const response = await couponService.applyCoupon(code);
+      if (response.valid && response.coupon && response.discount_amount !== undefined) {
+        dispatch(applyCouponToCart({ 
+          coupon: response.coupon, 
+          discount_amount: response.discount_amount 
+        }));
+        return response;
+      } else {
+        return rejectWithValue(response.message || 'Failed to apply coupon');
+      }
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to apply coupon');
+    }
+  }
+);
+
+export const removeCoupon = createAsyncThunk(
+  'cart/removeCoupon',
+  async (_, { dispatch, rejectWithValue }) => {
+    try {
+      await couponService.removeCoupon();
+      dispatch(removeCouponFromCart());
+      return { success: true };
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to remove coupon');
+    }
+  }
+);
+
+export const loadAppliedCoupon = createAsyncThunk(
+  'cart/loadAppliedCoupon',
+  async (_, { dispatch, rejectWithValue }) => {
+    try {
+      const response = await couponService.getAppliedCoupon();
+      if (response.has_coupon && response.coupon) {
+        dispatch(applyCouponToCart({ 
+          coupon: {
+            id: response.coupon.coupon_id,
+            code: response.coupon.code,
+            discount_type: response.coupon.discount_type,
+            discount_amount: 0 // Will be set by server
+          }, 
+          discount_amount: response.coupon.discount_amount 
+        }));
+      }
+      return response;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Failed to load applied coupon');
+    }
+  }
+);
 
 // Simple action that only updates local state - no async thunk overhead
 export const addToCartHybrid = ({ product, quantity = 1 }: { product: Product; quantity?: number }) => 
@@ -206,10 +270,28 @@ const cartSlice = createSlice({
     },
     calculateTotals: (state) => {
       state.itemCount = state.items.reduce((total, item) => total + item.quantity, 0);
-      state.total = state.items.reduce((total, item) => {
+      state.subtotal = state.items.reduce((total, item) => {
         const price = item.product.salePrice || item.product.price;
         return total + (price * item.quantity);
       }, 0);
+      
+      // Calculate discount
+      state.discountAmount = state.appliedCoupon ? state.appliedCoupon.discount_amount : 0;
+      state.total = state.subtotal - state.discountAmount;
+    },
+    applyCouponToCart: (state, action) => {
+      const { coupon, discount_amount } = action.payload;
+      state.appliedCoupon = {
+        code: coupon.code,
+        coupon_id: coupon.id,
+        discount_amount,
+        discount_type: coupon.discount_type
+      };
+      cartSlice.caseReducers.calculateTotals(state);
+    },
+    removeCouponFromCart: (state) => {
+      state.appliedCoupon = null;
+      cartSlice.caseReducers.calculateTotals(state);
     },
   },
   extraReducers: (builder) => {
@@ -297,7 +379,9 @@ export const {
   updateItemQuantityLocal, 
   clearCartLocal, 
   clearError, 
-  calculateTotals 
+  calculateTotals,
+  applyCouponToCart,
+  removeCouponFromCart
 } = cartSlice.actions;
 
 export default cartSlice.reducer;

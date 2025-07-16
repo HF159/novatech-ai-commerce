@@ -1,78 +1,122 @@
 import { api } from './api';
 
 export interface Coupon {
-  id: string;
+  id: number;
   code: string;
-  type: 'percentage' | 'fixed';
-  value: number;
-  minimum_amount?: number;
-  maximum_discount?: number;
-  usage_limit?: number;
+  description: string;
+  discount_type: 'percentage' | 'fixed';
+  discount_amount: number;
+  formatted_discount: string;
+  expires_at: string | null;
+  usage_limit: number | null;
   used_count: number;
-  expires_at?: string;
-  is_active: boolean;
+  remaining_uses: number | null;
 }
 
 export interface CouponValidationResponse {
   valid: boolean;
+  message: string;
+  coupon: Coupon | null;
+}
+
+export interface AppliedCoupon {
+  code: string;
+  coupon_id: number;
+  discount_amount: number;
+  discount_type: 'percentage' | 'fixed';
+}
+
+export interface CouponApplicationResponse {
+  valid: boolean;
+  message: string;
   coupon?: Coupon;
   discount_amount?: number;
-  message?: string;
+  subtotal?: number;
+  final_total?: number;
 }
 
 class CouponService {
-  async validateCoupon(code: string, subtotal: number): Promise<CouponValidationResponse> {
+  /**
+   * Validate a coupon code
+   */
+  async validateCoupon(code: string): Promise<CouponValidationResponse> {
     try {
-      const response = await api.post('/coupons/validate', {
-        code: code.toUpperCase(),
-        subtotal
-      });
+      const response = await api.post('/coupons/validate', { code });
       return response.data;
     } catch (error: any) {
       return {
         valid: false,
-        message: error.response?.data?.message || 'Invalid coupon code'
+        message: error.response?.data?.message || 'Failed to validate coupon',
+        coupon: null
       };
     }
   }
 
-  async applyCoupon(code: string): Promise<Coupon> {
+  /**
+   * Apply a coupon to the cart
+   */
+  async applyCoupon(code: string): Promise<CouponApplicationResponse> {
     try {
-      const response = await api.post('/coupons/apply', {
-        code: code.toUpperCase()
-      });
-      return response.data.coupon;
+      const response = await api.post('/coupons/apply', { code });
+      return response.data;
     } catch (error: any) {
-      throw new Error(error.response?.data?.message || 'Failed to apply coupon');
+      return {
+        valid: false,
+        message: error.response?.data?.message || 'Failed to apply coupon'
+      };
     }
   }
 
-  async removeCoupon(): Promise<void> {
+  /**
+   * Remove applied coupon from cart
+   */
+  async removeCoupon(): Promise<{ success: boolean; message: string }> {
     try {
-      await api.delete('/coupons/remove');
+      const response = await api.delete('/coupons/remove');
+      return response.data;
     } catch (error: any) {
       throw new Error(error.response?.data?.message || 'Failed to remove coupon');
     }
   }
 
+  /**
+   * Get currently applied coupon
+   */
+  async getAppliedCoupon(): Promise<{ has_coupon: boolean; coupon: AppliedCoupon | null }> {
+    try {
+      const response = await api.get('/coupons/applied');
+      return response.data;
+    } catch (error: any) {
+      return {
+        has_coupon: false,
+        coupon: null
+      };
+    }
+  }
+
+  /**
+   * Get all active coupons
+   */
+  async getActiveCoupons(): Promise<{ coupons: Coupon[] }> {
+    try {
+      const response = await api.get('/coupons/active');
+      return response.data;
+    } catch (error: any) {
+      return {
+        coupons: []
+      };
+    }
+  }
+
+  /**
+   * Calculate discount amount for display purposes
+   */
   calculateDiscount(coupon: Coupon, subtotal: number): number {
-    if (coupon.minimum_amount && subtotal < coupon.minimum_amount) {
-      return 0;
-    }
-
-    let discount = 0;
-    if (coupon.type === 'percentage') {
-      discount = (subtotal * coupon.value) / 100;
+    if (coupon.discount_type === 'percentage') {
+      return (subtotal * coupon.discount_amount) / 100;
     } else {
-      discount = coupon.value;
+      return Math.min(coupon.discount_amount, subtotal);
     }
-
-    // Apply maximum discount limit if set
-    if (coupon.maximum_discount && discount > coupon.maximum_discount) {
-      discount = coupon.maximum_discount;
-    }
-
-    return Math.min(discount, subtotal); // Can't discount more than subtotal
   }
 }
 
