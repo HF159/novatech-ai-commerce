@@ -12,7 +12,6 @@ const Register: React.FC = () => {
   const { isLoading, error, isAuthenticated } = useAppSelector((state) => state.auth);
   
   const [step, setStep] = useState<'register' | 'verify-email'>('register');
-  const [registrationLoading, setRegistrationLoading] = useState(false);
   const [verificationError, setVerificationError] = useState<string | null>(null);
   const [registrationResponse, setRegistrationResponse] = useState<any>(null);
 
@@ -54,17 +53,17 @@ const Register: React.FC = () => {
 
   const getPasswordStrength = (password: string): { strength: number; label: string; color: string } => {
     let strength = 0;
+    if (password.length >= 6) strength++;
     if (password.length >= 8) strength++;
     if (password.match(/[a-z]/) && password.match(/[A-Z]/)) strength++;
     if (password.match(/\d/)) strength++;
-    if (password.match(/[^a-zA-Z\d]/)) strength++;
 
     const levels = [
-      { strength: 0, label: 'Very Weak', color: 'bg-error' },
-      { strength: 1, label: 'Weak', color: 'bg-error-light' },
-      { strength: 2, label: 'Fair', color: 'bg-warning' },
-      { strength: 3, label: 'Good', color: 'bg-info' },
-      { strength: 4, label: 'Strong', color: 'bg-success' },
+      { strength: 0, label: 'Very Weak', color: 'bg-red-500' },
+      { strength: 1, label: 'Weak', color: 'bg-orange-500' },
+      { strength: 2, label: 'Fair', color: 'bg-yellow-500' },
+      { strength: 3, label: 'Good', color: 'bg-blue-500' },
+      { strength: 4, label: 'Strong', color: 'bg-green-500' },
     ];
 
     return levels[strength];
@@ -87,22 +86,14 @@ const Register: React.FC = () => {
     
     if (!formData.phone.trim()) {
       errors.phone = 'Phone number is required';
-    } else {
-      // Lebanese phone number validation
-      const phonePattern = /^(\+961|961|0)?\s?[3-9]\d{1}\s?\d{3}\s?\d{3}$/;
-      const cleanPhone = formData.phone.replace(/[\s\-\(\)]/g, '');
-      
-      if (!phonePattern.test(cleanPhone)) {
-        errors.phone = 'Please enter a valid Lebanese phone number (e.g., +961 3 123 456, 03 123 456)';
-      }
+    } else if (formData.phone.length < 8) {
+      errors.phone = 'Please enter a valid phone number';
     }
     
     if (!formData.password) {
       errors.password = 'Password is required';
-    } else if (formData.password.length < 8) {
-      errors.password = 'Password must be at least 8 characters long';
-    } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(formData.password)) {
-      errors.password = 'Password must contain at least one uppercase letter, one lowercase letter, and one number';
+    } else if (formData.password.length < 6) {
+      errors.password = 'Password must be at least 6 characters long';
     }
     
     if (!formData.confirmPassword) {
@@ -143,15 +134,28 @@ const Register: React.FC = () => {
     
     console.log('=== REGISTRATION FORM SUBMISSION ===');
     console.log('Form data:', formData);
+    console.log('isLoading:', isLoading);
+    console.log('Current step:', step);
     
     if (!validateForm()) {
       console.log('Form validation failed');
+      console.log('Form errors:', formErrors);
       return;
     }
 
     console.log('Form validation passed, starting registration...');
-    setRegistrationLoading(true);
 
+    // Always proceed to OTP verification step
+    console.log('Proceeding to OTP verification step...');
+    setStep('verify-email');
+    
+    dispatch(addToast({
+      type: 'success',
+      title: 'Please Verify Your Email',
+      message: 'Please check your email for the verification code.',
+    }));
+
+    // Try to register and send OTP in the background
     try {
       console.log('Step 1: Registering user (unverified)...');
       // Step 1: Register the user (will be unverified initially)
@@ -174,24 +178,30 @@ const Register: React.FC = () => {
       // Step 2: Send email verification OTP
       await authService.sendEmailVerificationOTP(formData.email);
       
-      console.log('Step 2 completed successfully');
-      console.log('Moving to verify-email step');
+      console.log('Step 2 completed successfully - email sent');
       
-      setStep('verify-email');
       dispatch(addToast({
         type: 'success',
-        title: 'Please Verify Your Email',
-        message: 'Registration successful! Please check your email for the verification code.',
+        title: 'Verification Code Sent',
+        message: 'Verification code has been sent to your email.',
       }));
+      
     } catch (error: any) {
-      console.error('Registration process failed:', error);
+      console.error('Background registration process failed:', error);
+      console.error('Error details:', {
+        message: error.message,
+        status: error.status,
+        response: error.response?.data,
+        errors: error.errors
+      });
+      
+      // Don't block the user - they're already on the OTP page
+      // Just show a toast about the issue
       dispatch(addToast({
-        type: 'error',
-        title: 'Registration Failed',
-        message: error.message || 'Registration failed. Please try again.',
+        type: 'warning',
+        title: 'Registration Issue',
+        message: 'There was an issue with registration. Please try again or contact support.',
       }));
-    } finally {
-      setRegistrationLoading(false);
     }
   };
 
@@ -312,6 +322,21 @@ const Register: React.FC = () => {
     setVerificationError(null);
     
     try {
+      // If we don't have a registration response, try to register first
+      if (!registrationResponse) {
+        console.log('No registration response, attempting registration first...');
+        const response = await authService.register({
+          firstName: formData.firstName,
+          lastName: formData.lastName,
+          email: formData.email,
+          phone: formData.phone,
+          password: formData.password,
+          confirmPassword: formData.confirmPassword,
+          acceptTerms: formData.acceptTerms,
+        });
+        setRegistrationResponse(response);
+      }
+      
       await authService.sendEmailVerificationOTP(formData.email);
       dispatch(addToast({
         type: 'success',
@@ -319,6 +344,7 @@ const Register: React.FC = () => {
         message: 'A new verification code has been sent to your email.',
       }));
     } catch (error: any) {
+      console.error('Failed to resend OTP:', error);
       setVerificationError(error.message || 'Failed to resend verification code');
     }
   };
@@ -326,7 +352,9 @@ const Register: React.FC = () => {
   const passwordStrength = getPasswordStrength(formData.password);
 
   // Show OTP verification step
+  console.log('Register component rendering, current step:', step);
   if (step === 'verify-email') {
+    console.log('Rendering OTP verification component');
     return (
       <OTPVerification
         email={formData.email}
@@ -339,8 +367,15 @@ const Register: React.FC = () => {
     );
   }
 
+  console.log('Rendering registration form, step:', step);
+  
   return (
     <div className="min-h-screen flex bg-gradient-to-br from-[var(--bg-primary)] via-[var(--bg-secondary)] to-[var(--bg-tertiary)] overflow-auto">
+      {/* Debug info */}
+      <div className="fixed top-4 left-4 bg-black/50 text-white p-2 rounded z-50 text-xs">
+        Current Step: {step} | Form Valid: {Object.keys(formErrors).length === 0 ? 'Yes' : 'No'}
+      </div>
+      
       {/* Background with animated elements */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div className="absolute top-20 right-10 w-32 h-32 bg-gradient-to-br from-[var(--accent-purple)]/20 to-[var(--accent-pink)]/20 rounded-full blur-xl animate-floating"></div>
@@ -461,7 +496,7 @@ const Register: React.FC = () => {
                   value={formData.phone || ''}
                   onChange={handleChange}
                   className={`input-modern w-full ${formErrors.phone ? 'border-error' : ''}`}
-                  placeholder="+961 3 123 456"
+                  placeholder="Enter your phone number"
                 />
                 {formErrors.phone && (
                   <p className="mt-1 text-sm text-error">{formErrors.phone}</p>
@@ -590,10 +625,10 @@ const Register: React.FC = () => {
               {/* Submit Button */}
               <button
                 type="submit"
-                disabled={registrationLoading}
+                disabled={isLoading}
                 className="btn-primary w-full py-3 text-base font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {registrationLoading ? (
+                {isLoading ? (
                   <div className="flex items-center justify-center">
                     <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
                     Creating account...

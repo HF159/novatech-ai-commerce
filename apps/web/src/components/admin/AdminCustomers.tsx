@@ -180,18 +180,40 @@ const AdminCustomers: React.FC = () => {
   const handleDelete = async (customerId: string, customerName: string) => {
     if (window.confirm(`Are you sure you want to delete ${customerName}?`)) {
       try {
+        console.log('🔄 Attempting to delete customer:', customerId, customerName);
         const response = await adminService.deleteCustomer(customerId);
+        console.log('✅ Customer deletion response:', response);
+        
         dispatch(addToast({
           type: 'success',
-          title: 'Customer Deleted',
+          title: response.action === 'deactivated' ? 'Customer Deactivated' : 'Customer Deleted',
           message: response.message || 'Customer has been deleted successfully.',
         }));
         fetchAdminCustomers();
-      } catch (error) {
+      } catch (error: any) {
+        console.error('❌ Failed to delete customer:', error);
+        console.error('Error response:', error.response?.data);
+        
+        let errorMessage = 'Failed to delete customer. Please try again.';
+        
+        if (error.response?.status === 401) {
+          errorMessage = 'You are not authorized to delete customers. Please login as admin.';
+        } else if (error.response?.status === 403) {
+          errorMessage = 'You do not have permission to delete customers.';
+        } else if (error.response?.status === 404) {
+          errorMessage = 'Customer not found. They may have already been deleted.';
+        } else if (error.response?.status === 422) {
+          errorMessage = error.response.data?.message || 'Cannot delete customer. They may have existing orders.';
+        } else if (error.response?.data?.message) {
+          errorMessage = error.response.data.message;
+        } else if (error.message) {
+          errorMessage = error.message;
+        }
+        
         dispatch(addToast({
           type: 'error',
-          title: 'Error',
-          message: 'Failed to delete customer. Please try again.',
+          title: 'Delete Failed',
+          message: errorMessage,
         }));
       }
     }

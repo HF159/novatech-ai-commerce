@@ -12,7 +12,7 @@ const ToastContainer: React.FC = () => {
 
   // Auto-dismiss toasts after their duration (default 3 seconds)
   useEffect(() => {
-    const timers: NodeJS.Timeout[] = [];
+    const timers: number[] = [];
 
     toasts.forEach((toast) => {
       const timeRemaining = (toast.duration || 3000) - (Date.now() - toast.createdAt);

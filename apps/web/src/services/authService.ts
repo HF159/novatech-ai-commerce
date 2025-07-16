@@ -67,7 +67,7 @@ class AuthService {
       if (apiError.status === 401) {
         apiError.message = 'Invalid email or password. Please check your credentials and try again.';
       } else if (apiError.status === 422) {
-        const errors = apiError.errors;
+        const errors = apiError.errors || {};
         if (errors.email) {
           apiError.message = errors.email[0];
         } else if (errors.password) {
@@ -149,7 +149,7 @@ class AuthService {
       
       // Provide more specific error messages
       if (apiError.status === 422) {
-        const errors = apiError.errors;
+        const errors = apiError.errors || {};
         if (errors.email) {
           apiError.message = errors.email[0];
         } else if (errors.password) {
