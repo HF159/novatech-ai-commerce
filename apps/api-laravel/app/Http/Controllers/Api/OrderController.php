@@ -11,6 +11,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\CartItem;
+use App\Models\Coupon;
+use App\Services\CouponService;
 use App\Mail\OrderConfirmation;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -20,6 +22,12 @@ use Illuminate\Support\Facades\Validator;
 
 class OrderController extends Controller
 {
+    protected CouponService $couponService;
+
+    public function __construct(CouponService $couponService)
+    {
+        $this->couponService = $couponService;
+    }
     /**
      * @OA\Post(
      *     path="/api/orders",
@@ -115,7 +123,7 @@ class OrderController extends Controller
             // Validate cart items availability and stock
             $unavailableItems = [];
             $validItems = [];
-            $totalAmount = 0;
+            $subtotal = 0;
 
             foreach ($cartItems as $cartItem) {
                 if (!$cartItem->isAvailable()) {
@@ -132,9 +140,28 @@ class OrderController extends Controller
                     ];
                 } else {
                     $validItems[] = $cartItem;
-                    $totalAmount += $cartItem->quantity * $cartItem->product->effective_price;
+                    $subtotal += $cartItem->quantity * $cartItem->product->effective_price;
                 }
             }
+
+            // Process applied coupon
+            $appliedCoupon = session('applied_coupon');
+            $couponId = null;
+            $discountAmount = 0;
+            $discountType = null;
+            $couponCode = null;
+
+            if ($appliedCoupon) {
+                $coupon = Coupon::find($appliedCoupon['coupon_id']);
+                if ($coupon && $this->couponService->canApplyCouponToOrder($coupon, $subtotal)) {
+                    $couponId = $coupon->id;
+                    $discountAmount = $this->couponService->calculateDiscount($coupon, $subtotal);
+                    $discountType = $coupon->discount_type;
+                    $couponCode = $coupon->code;
+                }
+            }
+
+            $totalAmount = $subtotal - $discountAmount;
 
             if (!empty($unavailableItems)) {
                 return response()->json([
@@ -144,7 +171,7 @@ class OrderController extends Controller
             }
 
             // Use database transaction for order creation
-            return DB::transaction(function () use ($user, $validItems, $totalAmount, $request) {
+            return DB::transaction(function () use ($user, $validItems, $totalAmount, $request, $couponId, $discountAmount, $discountType, $couponCode) {
                 
                 // Create order
                 $order = Order::create([
@@ -155,6 +182,10 @@ class OrderController extends Controller
                     'payment_method' => 'cash_on_delivery',
                     'payment_status' => 'pending',
                     'notes' => $request->notes,
+                    'coupon_id' => $couponId,
+                    'discount_amount' => $discountAmount,
+                    'discount_type' => $discountType,
+                    'coupon_code' => $couponCode,
                 ]);
 
                 // Create order items and reduce stock
@@ -174,6 +205,16 @@ class OrderController extends Controller
 
                 // Clear user's cart
                 CartItem::where('user_id', $user->id)->delete();
+
+                // Increment coupon usage and clear session
+                if ($couponId) {
+                    $coupon = Coupon::find($couponId);
+                    if ($coupon) {
+                        $this->couponService->incrementCouponUsage($coupon);
+                    }
+                    // Clear applied coupon from session
+                    session()->forget('applied_coupon');
+                }
 
                 // Load order with relationships
                 $order->load(['orderItems.product.category', 'user']);
@@ -198,6 +239,9 @@ class OrderController extends Controller
                         'status' => $order->status,
                         'status_label' => $order->status_label,
                         'total_amount' => $order->total_amount,
+                        'discount_amount' => $order->discount_amount,
+                        'discount_type' => $order->discount_type,
+                        'coupon_code' => $order->coupon_code,
                         'items_count' => $order->items_count,
                         'shipping_address' => $order->shipping_address,
                         'payment_method' => $order->payment_method,

@@ -37,7 +37,10 @@ class Order extends Model
         'refund_amount',
         'refund_reason',
         'refunded_at',
-        'coupon_id'
+        'coupon_id',
+        'discount_amount',
+        'discount_type',
+        'coupon_code'
     ];
 
     /**
@@ -47,7 +50,8 @@ class Order extends Model
         'total_amount' => 'decimal:2',
         'shipping_address' => 'array',
         'refund_amount' => 'decimal:2',
-        'refunded_at' => 'datetime'
+        'refunded_at' => 'datetime',
+        'discount_amount' => 'decimal:2'
     ];
 
     /**
@@ -80,6 +84,14 @@ class Order extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Define relationship with coupon
+     */
+    public function coupon()
+    {
+        return $this->belongsTo(Coupon::class);
     }
 
     /**

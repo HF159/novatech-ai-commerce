@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\Admin\AdminDashboardController;
 use App\Http\Controllers\Api\Admin\AdminEmailController;
 use App\Http\Controllers\Api\Admin\AdminCouponController;
+use App\Http\Controllers\Api\CouponController;
 
 /*
 |--------------------------------------------------------------------------
@@ -60,6 +61,12 @@ Route::prefix('products')->group(function () {
 // Category Routes (Public)
 Route::prefix('categories')->group(function () {
     Route::get('/', [CategoryController::class, 'index']);
+});
+
+// Coupon Routes (Public)
+Route::prefix('coupons')->group(function () {
+    Route::post('/validate', [CouponController::class, 'validateCoupon']);
+    Route::get('/active', [CouponController::class, 'getActiveCoupons']);
 });
 
 // Protected User Routes (Require Authentication)
@@ -115,6 +122,13 @@ Route::middleware('sanctum.auth')->group(function () {
         Route::delete('/product/{productId}', [WishlistController::class, 'removeByProduct']);
         Route::delete('/', [WishlistController::class, 'clear']);
         Route::post('/{id}/move-to-cart', [WishlistController::class, 'moveToCart']);
+    });
+    
+    // Coupon Routes (Protected)
+    Route::prefix('coupons')->group(function () {
+        Route::post('/apply', [CouponController::class, 'applyCoupon']);
+        Route::delete('/remove', [CouponController::class, 'removeCoupon']);
+        Route::get('/applied', [CouponController::class, 'getAppliedCoupon']);
     });
     
     // Product Management (Admin only)

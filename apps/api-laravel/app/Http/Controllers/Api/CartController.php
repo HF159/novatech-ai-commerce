@@ -10,12 +10,19 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\CartItem;
 use App\Models\Product;
+use App\Services\CouponService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Validator;
 
 class CartController extends Controller
 {
+    protected CouponService $couponService;
+
+    public function __construct(CouponService $couponService)
+    {
+        $this->couponService = $couponService;
+    }
     /**
      * @OA\Get(
      *     path="/api/cart",
@@ -84,14 +91,26 @@ class CartController extends Controller
             $subtotal = $cartItems->sum('subtotal');
             $itemCount = $cartItems->sum('quantity');
 
+            // Check for applied coupon
+            $appliedCoupon = session('applied_coupon');
+            $discountAmount = 0;
+            $finalTotal = $subtotal;
+            
+            if ($appliedCoupon) {
+                $discountAmount = $appliedCoupon['discount_amount'];
+                $finalTotal = $subtotal - $discountAmount;
+            }
+
             return response()->json([
                 'items' => $cartItems->values(),
                 'totals' => [
                     'subtotal' => $subtotal,
-                    'total' => $subtotal, // Add tax/shipping calculations here if needed
+                    'discount_amount' => $discountAmount,
+                    'total' => $finalTotal,
                     'item_count' => $itemCount,
                     'items_total' => $cartItems->count()
                 ],
+                'coupon' => $appliedCoupon,
                 'meta' => [
                     'currency' => 'USD', // Make this configurable
                     'unavailable_items_removed' => $unavailableItems->count()
