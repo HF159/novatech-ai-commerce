@@ -180,7 +180,7 @@ const Wishlist: React.FC = () => {
       {/* Wishlist Items */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {items.map((item) => (
-          <div key={item.product.id} className="group relative bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
+          <div key={item.product.id} className="group relative glass rounded-2xl overflow-hidden hover:bg-white/10 transition-all duration-300 border border-white/10">
             <div className="relative">
               <Link to={`/products/${item.product.slug}`}>
                 <img
@@ -192,11 +192,7 @@ const Wishlist: React.FC = () => {
               
               {/* Badges */}
               <div className="absolute top-2 left-2 space-y-1">
-                {item.product.onSale && (
-                  <span className="bg-red-500 text-white text-xs px-2 py-1 rounded">
-                    -{item.product.discount}%
-                  </span>
-                )}
+                {/* Removed sale badge */}
                 {(item.product as any).newArrival && (
                   <span className="bg-green-500 text-white text-xs px-2 py-1 rounded">
                     New
@@ -212,7 +208,7 @@ const Wishlist: React.FC = () => {
               {/* Remove Button */}
               <button
                 onClick={() => handleRemoveFromWishlist(item.product.id, item.product.name)}
-                className="absolute top-2 right-2 p-2 bg-white rounded-full shadow-md text-gray-400 hover:text-red-500 transition-colors"
+                className="absolute top-2 right-2 p-2 bg-black/20 backdrop-blur-md rounded-full shadow-md text-white/70 hover:text-red-400 hover:bg-red-500/20 transition-all duration-300"
               >
                 <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
@@ -222,21 +218,21 @@ const Wishlist: React.FC = () => {
               {/* Stock Badge */}
               {!(item.product.stock > 0) && (
                 <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center">
-                  <span className="bg-red-500 text-white text-sm px-3 py-1 rounded">
+                  <span className="bg-red-500/90 backdrop-blur-md text-white text-sm px-3 py-1 rounded-lg shadow-lg">
                     Out of Stock
                   </span>
                 </div>
               )}
             </div>
 
-            <div className="p-4">
+            <div className="p-4 bg-gradient-to-b from-transparent to-black/5">
               <Link to={`/products/${item.product.slug}`}>
-                <h3 className="font-semibold text-gray-800 mb-2 hover:text-blue-600 line-clamp-2">
+                <h3 className="font-semibold text-[var(--text-primary)] mb-2 hover:text-[var(--accent-electric)] line-clamp-2 transition-colors">
                   {item.product.name}
                 </h3>
               </Link>
               
-              <p className="text-sm text-gray-600 mb-3 line-clamp-2">
+              <p className="text-sm text-[var(--text-secondary)] mb-3 line-clamp-2">
                 {item.product.description}
               </p>
 
@@ -244,41 +240,25 @@ const Wishlist: React.FC = () => {
                 <div className="flex items-center space-x-2">
                   {item.product.salePrice ? (
                     <>
-                      <span className="text-lg font-bold text-red-600">
+                      <span className="text-lg font-bold text-[var(--accent-electric)]">
                         ${(Number(item.product.salePrice) || 0).toFixed(2)}
                       </span>
-                      <span className="text-sm text-gray-500 line-through">
+                      <span className="text-sm text-[var(--text-secondary)] line-through opacity-60">
                         ${(Number(item.product.price) || 0).toFixed(2)}
                       </span>
                     </>
                   ) : (
-                    <span className="text-lg font-bold text-gray-800">
+                    <span className="text-lg font-bold text-[var(--text-primary)]">
                       ${(Number(item.product.price) || 0).toFixed(2)}
                     </span>
                   )}
                 </div>
                 
-                <div className="flex items-center">
-                  <div className="flex text-yellow-400">
-                    {[...Array(5)].map((_, i) => (
-                      <svg
-                        key={i}
-                        className={`w-4 h-4 ${i < Math.floor(Number(item.product.rating) || 0) ? 'text-yellow-400' : 'text-gray-300'}`}
-                        fill="currentColor"
-                        viewBox="0 0 20 20"
-                      >
-                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                      </svg>
-                    ))}
-                  </div>
-                  <span className="text-sm text-gray-600 ml-1">
-                    {(Number(item.product.rating) || 0).toFixed(1)}
-                  </span>
-                </div>
+                {/* Removed star ratings */}
               </div>
 
               {/* Added Date */}
-              <div className="text-xs text-gray-500 mb-3">
+              <div className="text-xs text-[var(--text-secondary)] opacity-75 mb-3">
                 Added {new Date(item.addedAt).toLocaleDateString()}
               </div>
 
@@ -287,12 +267,12 @@ const Wishlist: React.FC = () => {
                 <button
                   onClick={() => handleMoveToCart(item)}
                   disabled={!(item.product.stock > 0) || isInCart(item.product.id)}
-                  className={`w-full py-2 px-4 rounded-md font-medium transition-colors ${
+                  className={`w-full py-2 px-4 rounded-xl font-medium transition-all duration-300 text-sm hover:scale-105 ${
                     !(item.product.stock > 0)
-                      ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                      ? 'bg-white/10 text-[var(--text-secondary)] cursor-not-allowed border border-white/20'
                       : isInCart(item.product.id)
-                      ? 'bg-green-500 text-white'
-                      : 'bg-blue-600 text-white hover:bg-blue-700'
+                      ? 'bg-green-500/20 text-green-400 border border-green-500/30 shadow-lg'
+                      : 'btn-primary-gradient text-white shadow-lg hover:shadow-xl'
                   }`}
                 >
                   {!(item.product.stock > 0) 
@@ -305,7 +285,7 @@ const Wishlist: React.FC = () => {
                 
                 <button
                   onClick={() => handleRemoveFromWishlist(item.product.id, item.product.name)}
-                  className="w-full py-2 px-4 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors text-sm"
+                  className="w-full py-2 px-4 border border-white/20 rounded-xl text-[var(--text-secondary)] hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/30 transition-all duration-300 text-sm hover:scale-105"
                 >
                   Remove from Wishlist
                 </button>

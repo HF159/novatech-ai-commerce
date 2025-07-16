@@ -29,18 +29,17 @@ export const addToCartHybrid = createAsyncThunk(
     // First update local state immediately for instant UI feedback
     dispatch(cartSlice.actions.addItemToCartLocal({ product, quantity }));
     
-    const state = getState() as any;
-    console.log('🛒 Local cart after add:', state.cart.items.length, 'items');
-    
-    // Then sync to server in background (don't wait for this)
-    try {
-      console.log('🛒 Syncing to server...');
-      await cartService.addToCart(product, quantity);
-      console.log('🛒 Server sync successful');
-    } catch (error) {
-      console.error('🛒 Failed to sync cart to server:', error);
-      // Don't throw error - local state already updated
-    }
+    // Then sync to server in background (don't wait for this and don't cause re-renders)
+    setTimeout(async () => {
+      try {
+        console.log('🛒 Syncing to server...');
+        await cartService.addToCart(product, quantity);
+        console.log('🛒 Server sync successful');
+      } catch (error) {
+        console.error('🛒 Failed to sync cart to server:', error);
+        // Don't throw error - local state already updated
+      }
+    }, 0);
     
     return { product, quantity };
   }

@@ -43,9 +43,9 @@ const ProductDetail: React.FC = () => {
   const handleWishlistToggle = () => {
     if (!currentProduct) return;
 
-    const isInWishlist = wishlistItems.some(item => item.product.id === currentProduct.id);
+    const isCurrentlyInWishlist = isInWishlist();
     
-    if (isInWishlist) {
+    if (isCurrentlyInWishlist) {
       dispatch(removeFromWishlist(currentProduct.id));
       dispatch(addToast({
         type: 'info',

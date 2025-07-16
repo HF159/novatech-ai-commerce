@@ -236,15 +236,7 @@ const Home: React.FC = () => {
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300"></div>
                     
-                    {product.onSale && (
-                      <div className="absolute top-3 right-3 z-10">
-                        <div className="relative">
-                          <span className="status-error px-3 py-1 text-sm font-bold rounded-full shadow-lg animate-pulse-glow">
-                            -{product.discount}%
-                          </span>
-                        </div>
-                      </div>
-                    )}
+                    {/* Removed sale badge */}
 
                     {/* Quick Action Buttons */}
                     <div className="absolute bottom-3 left-3 right-3 flex justify-center space-x-2 opacity-0 group-hover:opacity-100 transform translate-y-4 group-hover:translate-y-0 transition-all duration-300 z-10">

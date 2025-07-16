@@ -196,11 +196,7 @@ const HotDeals: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {flashSaleDeals.map((deal) => (
               <div key={deal.id} className="relative group">
-                <div className="absolute -top-2 -right-2 z-10">
-                  <div className="bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full animate-pulse">
-                    -{deal.discountPercentage}%
-                  </div>
-                </div>
+                {/* Removed sale badge */}
                 
                 <Card variant="glass" className="hover:scale-105 transition-all duration-300 overflow-hidden">
                   <div className="relative">
@@ -310,9 +306,7 @@ const HotDeals: React.FC = () => {
                         (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300&h=200&fit=crop';
                       }}
                     />
-                    <div className="absolute top-3 right-3 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full">
-                      -{deal.discountPercentage}%
-                    </div>
+                    {/* Removed sale badge */}
                     {deal.badge && (
                       <div className="absolute top-3 left-3 bg-[var(--accent-electric)] text-white text-xs font-bold px-2 py-1 rounded-full">
                         {deal.badge}
@@ -366,9 +360,7 @@ const HotDeals: React.FC = () => {
                           (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=96&h=96&fit=crop';
                         }}
                       />
-                      <div className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-full">
-                        -{deal.discountPercentage}%
-                      </div>
+                      {/* Removed sale badge */}
                     </div>
                     
                     <div className="flex-1 min-w-0">
@@ -440,9 +432,7 @@ const HotDeals: React.FC = () => {
                       <span className="text-sm font-bold text-[var(--accent-electric)]">{formatPrice(deal.salePrice)}</span>
                       <span className="text-xs text-[var(--text-secondary)] line-through">{formatPrice(deal.originalPrice)}</span>
                     </div>
-                    <span className="text-xs bg-red-500 text-white px-2 py-1 rounded-full">
-                      -{deal.discountPercentage}%
-                    </span>
+                    {/* Removed sale badge */}
                   </div>
                 </div>
               </Card>

@@ -16,37 +16,43 @@ const initialState: WishlistState = {
 
 export const addToWishlist = createAsyncThunk(
   'wishlist/addToWishlist',
-  async (product: Product, { rejectWithValue, getState }) => {
-    try {
-      const wishlistItem = await wishlistService.addToWishlist(product);
-      return wishlistItem;
-    } catch (error: any) {
-      console.warn('Wishlist API failed, using local fallback');
-      
-      // Create a local wishlist item as fallback
-      const fallbackWishlistItem: WishlistItem = {
-        id: `local-${Date.now()}`,
-        product: product,
-        addedAt: new Date().toISOString()
-      };
-      
-      // Return the fallback item instead of rejecting
-      return fallbackWishlistItem;
-    }
+  async (product: Product, { rejectWithValue, getState, dispatch }) => {
+    // Create local item immediately for instant UI response
+    const localWishlistItem: WishlistItem = {
+      id: `local-${Date.now()}`,
+      product: product,
+      addedAt: new Date().toISOString()
+    };
+    
+    // Sync to server in background without blocking UI
+    setTimeout(async () => {
+      try {
+        await wishlistService.addToWishlist(product);
+        console.log('Wishlist synced to server successfully');
+      } catch (error: any) {
+        console.warn('Wishlist API failed, keeping local version');
+      }
+    }, 0);
+    
+    return localWishlistItem;
   }
 );
 
 export const removeFromWishlist = createAsyncThunk(
   'wishlist/removeFromWishlist',
   async (productId: string, { rejectWithValue }) => {
-    try {
-      await wishlistService.removeFromWishlist(productId);
-      return productId;
-    } catch (error: any) {
-      console.warn('Wishlist remove API failed, removing locally');
-      // Still return the productId to remove it locally
-      return productId;
-    }
+    // Sync to server in background without blocking UI
+    setTimeout(async () => {
+      try {
+        await wishlistService.removeFromWishlist(productId);
+        console.log('Wishlist item removed from server successfully');
+      } catch (error: any) {
+        console.warn('Wishlist remove API failed, keeping local removal');
+      }
+    }, 0);
+    
+    // Return productId immediately for instant UI update
+    return productId;
   }
 );
 
