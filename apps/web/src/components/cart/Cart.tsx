@@ -851,18 +851,6 @@ const Cart: React.FC = () => {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">
-                    Order Notes (Optional)
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={checkoutFormData.notes}
-                    onChange={(e) => setCheckoutFormData(prev => ({ ...prev, notes: e.target.value }))}
-                    className="input-modern w-full resize-none"
-                    placeholder="Any special instructions for your order..."
-                  />
-                </div>
               </div>
             </div>
 

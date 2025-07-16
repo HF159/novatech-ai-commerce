@@ -29,45 +29,49 @@ const ProductDetail: React.FC = () => {
     }
   }, [currentProduct]);
 
-  const handleAddToCart = () => {
-    if (!currentProduct) return;
+  const handleAddToCart = (product: any, qty: number, event?: React.MouseEvent) => {
+    // Prevent default event bubbling that might cause page refresh
+    event?.preventDefault?.();
+    event?.stopPropagation?.();
     
-    dispatch(addToCartHybrid({ product: currentProduct, quantity }));
+    dispatch(addToCartHybrid({ product, quantity: qty }));
     dispatch(addToast({
       type: 'success',
       title: 'Added to Cart',
-      message: `${currentProduct.name} (${quantity}) has been added to your cart.`,
+      message: `${product.name} (${qty}) has been added to your cart.`,
     }));
   };
 
-  const handleWishlistToggle = () => {
-    if (!currentProduct) return;
-
-    const isCurrentlyInWishlist = isInWishlist();
+  const handleWishlistToggle = (product: any, event?: React.MouseEvent) => {
+    // Prevent default event bubbling that might cause page refresh
+    event?.preventDefault?.();
+    event?.stopPropagation?.();
+    
+    const isCurrentlyInWishlist = wishlistItems.some(item => item.product.id === product.id);
     
     if (isCurrentlyInWishlist) {
-      dispatch(removeFromWishlist(currentProduct.id));
+      dispatch(removeFromWishlist(product.id));
       dispatch(addToast({
         type: 'info',
         title: 'Removed from Wishlist',
-        message: `${currentProduct.name} has been removed from your wishlist.`,
+        message: `${product.name} has been removed from your wishlist.`,
       }));
     } else {
-      dispatch(addToWishlist(currentProduct));
+      dispatch(addToWishlist(product));
       dispatch(addToast({
         type: 'success',
         title: 'Added to Wishlist',
-        message: `${currentProduct.name} has been added to your wishlist.`,
+        message: `${product.name} has been added to your wishlist.`,
       }));
     }
   };
 
-  const isInCart = () => {
-    return currentProduct && cartItems.some(item => item.product.id === currentProduct.id);
+  const isInCart = (productId: string) => {
+    return cartItems.some(item => item.product.id === productId);
   };
 
-  const isInWishlist = () => {
-    return currentProduct && wishlistItems.some(item => item.product.id === currentProduct.id);
+  const isInWishlist = (productId: string) => {
+    return wishlistItems.some(item => item.product.id === productId);
   };
 
   if (isLoading) {
@@ -195,9 +199,9 @@ const ProductDetail: React.FC = () => {
                   {/* Floating Action Buttons */}
                   <div className="absolute top-6 right-6">
                     <button
-                      onClick={handleWishlistToggle}
+                      onClick={(e) => handleWishlistToggle(currentProduct, e)}
                       className={`group/heart p-4 rounded-2xl backdrop-blur-xl transition-all duration-300 hover:scale-110 shadow-lg ${
-                        isInWishlist() 
+                        isInWishlist(currentProduct.id) 
                           ? 'bg-gradient-to-r from-pink-500/90 to-red-500/90 text-white' 
                           : 'bg-white/10 border border-white/20 text-white hover:bg-white/20'
                       }`}
@@ -405,12 +409,12 @@ const ProductDetail: React.FC = () => {
             {/* Enhanced Action Buttons */}
             <div className="grid grid-cols-2 gap-3">
               <button
-                onClick={handleAddToCart}
-                disabled={currentProduct.stock === 0 || !!isInCart()}
+                onClick={(e) => handleAddToCart(currentProduct, quantity, e)}
+                disabled={currentProduct.stock === 0 || !!isInCart(currentProduct.id)}
                 className={`group relative overflow-hidden py-3 px-4 rounded-xl font-semibold text-sm transition-all duration-300 transform ${
                   !(currentProduct.stock > 0)
                     ? 'bg-gray-500/20 text-gray-400 cursor-not-allowed'
-                    : isInCart()
+                    : isInCart(currentProduct.id)
                     ? 'bg-green-500/20 text-green-400 border border-green-500/40 shadow-lg shadow-green-500/10'
                     : 'bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] text-white hover:scale-105 shadow-lg shadow-[var(--accent-electric)]/20'
                 }`}
@@ -423,7 +427,7 @@ const ProductDetail: React.FC = () => {
                       </svg>
                       <span>Out of Stock</span>
                     </>
-                  ) : isInCart() ? (
+                  ) : isInCart(currentProduct.id) ? (
                     <>
                       <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
                         <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
@@ -442,18 +446,18 @@ const ProductDetail: React.FC = () => {
               </button>
               
               <button
-                onClick={handleWishlistToggle}
+                onClick={(e) => handleWishlistToggle(currentProduct, e)}
                 className={`group relative overflow-hidden py-3 px-4 border rounded-xl font-semibold text-sm transition-all duration-300 transform hover:scale-105 ${
-                  isInWishlist()
+                  isInWishlist(currentProduct.id)
                     ? 'border-pink-500/50 bg-pink-500/20 text-pink-400 shadow-lg shadow-pink-500/10'
                     : 'border-white/30 bg-white/5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/10 hover:border-white/50'
                 } backdrop-blur-xl`}
               >
                 <div className="relative z-10 flex items-center justify-center space-x-1">
-                  <svg className="w-4 h-4" fill={isInWishlist() ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-4 h-4" fill={isInWishlist(currentProduct.id) ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
                   </svg>
-                  <span>{isInWishlist() ? 'Wishlist' : 'Wishlist'}</span>
+                  <span>{isInWishlist(currentProduct.id) ? 'Wishlist' : 'Wishlist'}</span>
                 </div>
               </button>
             </div>

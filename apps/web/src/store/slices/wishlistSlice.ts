@@ -14,15 +14,17 @@ const initialState: WishlistState = {
   error: null,
 };
 
-export const addToWishlist = createAsyncThunk(
-  'wishlist/addToWishlist',
-  async (product: Product, { rejectWithValue, getState, dispatch }) => {
+export const addToWishlist = (product: Product) => 
+  (dispatch: any, getState: any) => {
     // Create local item immediately for instant UI response
     const localWishlistItem: WishlistItem = {
       id: `local-${Date.now()}`,
       product: product,
       addedAt: new Date().toISOString()
     };
+    
+    // Update local state immediately
+    dispatch(wishlistSlice.actions.addToWishlistLocal(localWishlistItem));
     
     // Sync to server in background without blocking UI
     setTimeout(async () => {
@@ -32,15 +34,14 @@ export const addToWishlist = createAsyncThunk(
       } catch (error: any) {
         console.warn('Wishlist API failed, keeping local version');
       }
-    }, 0);
-    
-    return localWishlistItem;
-  }
-);
+    }, 100);
+  };
 
-export const removeFromWishlist = createAsyncThunk(
-  'wishlist/removeFromWishlist',
-  async (productId: string, { rejectWithValue }) => {
+export const removeFromWishlist = (productId: string) => 
+  (dispatch: any, getState: any) => {
+    // Update local state immediately
+    dispatch(wishlistSlice.actions.removeFromWishlistLocal(productId));
+    
     // Sync to server in background without blocking UI
     setTimeout(async () => {
       try {
@@ -49,12 +50,8 @@ export const removeFromWishlist = createAsyncThunk(
       } catch (error: any) {
         console.warn('Wishlist remove API failed, keeping local removal');
       }
-    }, 0);
-    
-    // Return productId immediately for instant UI update
-    return productId;
-  }
-);
+    }, 100);
+  };
 
 export const loadWishlist = createAsyncThunk(
   'wishlist/loadWishlist',
@@ -86,36 +83,18 @@ const wishlistSlice = createSlice({
     clearError: (state) => {
       state.error = null;
     },
+    addToWishlistLocal: (state, action) => {
+      const exists = state.items.find(item => item.product.id === action.payload.product.id);
+      if (!exists) {
+        state.items.push(action.payload);
+      }
+    },
+    removeFromWishlistLocal: (state, action) => {
+      state.items = state.items.filter(item => item.product.id !== action.payload);
+    },
   },
   extraReducers: (builder) => {
     builder
-      .addCase(addToWishlist.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
-      .addCase(addToWishlist.fulfilled, (state, action) => {
-        state.isLoading = false;
-        const exists = state.items.find(item => item.product.id === action.payload.product.id);
-        if (!exists) {
-          state.items.push(action.payload);
-        }
-      })
-      .addCase(addToWishlist.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.payload as string;
-      })
-      .addCase(removeFromWishlist.pending, (state) => {
-        state.isLoading = true;
-        state.error = null;
-      })
-      .addCase(removeFromWishlist.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.items = state.items.filter(item => item.product.id !== action.payload);
-      })
-      .addCase(removeFromWishlist.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.payload as string;
-      })
       .addCase(loadWishlist.fulfilled, (state, action) => {
         state.items = action.payload.items;
       })
@@ -125,5 +104,5 @@ const wishlistSlice = createSlice({
   },
 });
 
-export const { clearError } = wishlistSlice.actions;
+export const { clearError, addToWishlistLocal, removeFromWishlistLocal } = wishlistSlice.actions;
 export default wishlistSlice.reducer;

@@ -20,16 +20,15 @@ const initialState: CartState = {
 
 console.log('🛒 CART SLICE INITIALIZED with empty state');
 
-// Hybrid action that updates local state immediately and syncs to server
-export const addToCartHybrid = createAsyncThunk(
-  'cart/addToCartHybrid',
-  async ({ product, quantity = 1 }: { product: Product; quantity?: number }, { dispatch, getState }) => {
+// Simple action that only updates local state - no async thunk overhead
+export const addToCartHybrid = ({ product, quantity = 1 }: { product: Product; quantity?: number }) => 
+  (dispatch: any, getState: any) => {
     console.log('🛒 addToCartHybrid called:', product.name, 'quantity:', quantity);
     
-    // First update local state immediately for instant UI feedback
+    // Update local state immediately for instant UI feedback
     dispatch(cartSlice.actions.addItemToCartLocal({ product, quantity }));
     
-    // Then sync to server in background (don't wait for this and don't cause re-renders)
+    // Sync to server in background without causing re-renders
     setTimeout(async () => {
       try {
         console.log('🛒 Syncing to server...');
@@ -39,11 +38,8 @@ export const addToCartHybrid = createAsyncThunk(
         console.error('🛒 Failed to sync cart to server:', error);
         // Don't throw error - local state already updated
       }
-    }, 0);
-    
-    return { product, quantity };
-  }
-);
+    }, 100); // Small delay to not block UI
+  };
 
 // Local cart actions for immediate UI response
 
@@ -291,11 +287,6 @@ const cartSlice = createSlice({
       .addCase(loadCartSafe.rejected, (state, action) => {
         console.log('🛒 loadCartSafe.rejected - keeping current items:', state.items.length);
         // Don't clear items on failure, keep current state
-      })
-      .addCase(addToCartHybrid.rejected, (state, action) => {
-        // If hybrid action fails, we already have local state updated
-        // Just log the error
-        console.error('Failed to sync cart to server:', action.payload);
       });
   },
 });

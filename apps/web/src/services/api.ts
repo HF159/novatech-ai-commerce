@@ -1,5 +1,12 @@
 import axios from 'axios';
 
+// Global logout callback - will be set by the app
+let globalLogoutCallback: (() => void) | null = null;
+
+export const setGlobalLogoutCallback = (callback: () => void) => {
+  globalLogoutCallback = callback;
+};
+
 // Laravel backend URL - matches Laravel default configuration
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
 
@@ -53,10 +60,13 @@ api.interceptors.response.use(
       localStorage.removeItem('token');
       localStorage.removeItem('userEmail');
       
-      // Only redirect if not already on login page and not a network error
+      // Only handle logout if not already on login page and not a network error
       if (window.location.pathname !== '/login' && !error.message?.includes('Network Error')) {
-        console.log('Redirecting to login due to 401 error');
-        window.location.href = '/login';
+        console.log('401 error detected, triggering logout');
+        // Use callback to trigger Redux logout action (no page refresh)
+        if (globalLogoutCallback) {
+          globalLogoutCallback();
+        }
       }
     }
 

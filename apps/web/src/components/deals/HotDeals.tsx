@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { Card, Button, Input } from '../shared';
 import { useAppDispatch } from '../../store';
 import { addToCartHybrid } from '../../store/slices/cartSlice';
@@ -82,7 +82,7 @@ const HotDeals: React.FC = () => {
 
   const categories = Array.from(new Set(hotDeals.map(deal => deal.category)));
 
-  const handleAddToCart = (deal: Deal) => {
+  const handleAddToCart = useCallback((deal: Deal) => {
     dispatch(addToCartHybrid({
       product: deal.product,
       quantity: 1
@@ -93,9 +93,9 @@ const HotDeals: React.FC = () => {
       title: 'Added to Cart',
       message: `${deal.product.name} has been added to your cart.`,
     }));
-  };
+  }, [dispatch]);
 
-  const handleAddToWishlist = (deal: Deal) => {
+  const handleAddToWishlist = useCallback((deal: Deal) => {
     dispatch(addToWishlist({
       ...deal.product,
       salePrice: deal.salePrice
@@ -106,7 +106,7 @@ const HotDeals: React.FC = () => {
       title: 'Added to Wishlist',
       message: `${deal.product.name} has been added to your wishlist.`,
     }));
-  };
+  }, [dispatch]);
 
   const formatTimeLeft = (validUntil: Date) => {
     const now = new Date();

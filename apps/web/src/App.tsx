@@ -1,9 +1,10 @@
 import { useEffect, lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { store } from './store';
 import { useAppDispatch, useAppSelector } from './store';
-import { getCurrentUser } from './store/slices/authSlice';
+import { getCurrentUser, logout } from './store/slices/authSlice';
+import { setGlobalLogoutCallback } from './services/api';
 
 // Layout Components
 import Header from './components/header/Header';
@@ -33,10 +34,20 @@ import ProtectedRoute from './components/shared/ProtectedRoute';
 
 // Chat Widget - removed
 
-function AppContent() {
+function AppRouterContent() {
   const dispatch = useAppDispatch();
+  const navigate = useNavigate();
   const { isAuthenticated, token } = useAppSelector((state) => state.auth);
   const { loading } = useAppSelector((state) => state.ui);
+
+  useEffect(() => {
+    // Set up global logout callback for API interceptor
+    setGlobalLogoutCallback(() => {
+      console.log('🔄 Global logout triggered by API 401 error');
+      dispatch(logout());
+      navigate('/login', { replace: true });
+    });
+  }, [dispatch, navigate]);
 
   useEffect(() => {
     // If we have a token but no user data or not authenticated, fetch current user
@@ -48,7 +59,7 @@ function AppContent() {
   }, [dispatch, token, isAuthenticated]);
 
   return (
-    <Router>
+    <>
       <ScrollToTop />
       <div className="min-h-screen flex flex-col">
         <Header />
@@ -135,6 +146,14 @@ function AppContent() {
 
         {/* AI Chat Widget - removed */}
       </div>
+    </>
+  );
+}
+
+function AppContent() {
+  return (
+    <Router>
+      <AppRouterContent />
     </Router>
   );
 }

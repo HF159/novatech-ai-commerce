@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useDebounce } from '../../hooks/useDebounce';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store';
@@ -20,6 +20,8 @@ const ProductList: React.FC = () => {
 
   const [showFilters, setShowFilters] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const lastParamsRef = useRef<string>('');
+  const lastClickRef = useRef<number>(0);
 
   const query = searchParams.get('q') || '';
   const category = searchParams.get('category') || '';
@@ -43,12 +45,30 @@ const ProductList: React.FC = () => {
   }, [query, category, debouncedMinPrice, debouncedMaxPrice, currentPage]);
 
   useEffect(() => {
+    // Create a unique string representation of the params to prevent duplicate calls
+    const paramsString = JSON.stringify(memoizedSearchParams);
+    
+    // Prevent duplicate API calls with the same parameters
+    if (lastParamsRef.current === paramsString) {
+      console.log('🔄 ProductList: Skipping duplicate API call');
+      return;
+    }
+    
+    // Prevent API calls if already loading to avoid multiple refreshes
+    if (isLoading) {
+      console.log('🔄 ProductList: Skipping API call - already loading');
+      return;
+    }
+    
+    console.log('🔄 ProductList: Making API call with params:', memoizedSearchParams);
+    lastParamsRef.current = paramsString;
+    
     if (query) {
       dispatch(searchProducts(memoizedSearchParams));
     } else {
       dispatch(fetchProducts(memoizedSearchParams));
     }
-  }, [dispatch, memoizedSearchParams]);
+  }, [dispatch, memoizedSearchParams, query, isLoading]);
 
   const handleFilterChange = useCallback((newFilters: Partial<ProductFilter>) => {
     dispatch(updateFilters(newFilters));
@@ -61,7 +81,19 @@ const ProductList: React.FC = () => {
     setCurrentPage(1);
   }, [dispatch, setSearchParams]);
 
-  const handleAddToCart = useCallback((product: Product) => {
+  const handleAddToCart = useCallback((product: Product, event?: React.MouseEvent) => {
+    // Prevent default event bubbling that might cause page refresh
+    event?.preventDefault?.();
+    event?.stopPropagation?.();
+    
+    // Prevent rapid clicking (debounce)
+    const now = Date.now();
+    if (now - lastClickRef.current < 500) {
+      console.log('🛒 AddToCart: Preventing rapid click');
+      return;
+    }
+    lastClickRef.current = now;
+    
     // Use hybrid action for immediate UI response with server sync
     dispatch(addToCartHybrid({ product, quantity: 1 }));
     
@@ -72,7 +104,19 @@ const ProductList: React.FC = () => {
     }));
   }, [dispatch]);
 
-  const handleWishlistToggle = useCallback((product: Product, currentIsInWishlist: boolean) => {
+  const handleWishlistToggle = useCallback((product: Product, currentIsInWishlist: boolean, event?: React.MouseEvent) => {
+    // Prevent default event bubbling that might cause page refresh
+    event?.preventDefault?.();
+    event?.stopPropagation?.();
+    
+    // Prevent rapid clicking (debounce)
+    const now = Date.now();
+    if (now - lastClickRef.current < 500) {
+      console.log('❤️ WishlistToggle: Preventing rapid click');
+      return;
+    }
+    lastClickRef.current = now;
+    
     if (currentIsInWishlist) {
       dispatch(removeFromWishlist(product.id));
       dispatch(addToast({
@@ -136,7 +180,7 @@ const ProductList: React.FC = () => {
 
         {/* Premium Wishlist Button */}
         <button
-          onClick={() => handleWishlistToggle(product, isInWishlist(product.id))}
+          onClick={(e) => handleWishlistToggle(product, isInWishlist(product.id), e)}
           className={`absolute top-3 right-3 p-2.5 rounded-full backdrop-blur-md transition-all duration-300 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-[var(--accent-electric)] focus:ring-offset-2 focus:ring-offset-transparent ${
             isInWishlist(product.id)
               ? 'bg-gradient-to-r from-pink-500 to-red-500 text-white shadow-lg'
@@ -199,7 +243,7 @@ const ProductList: React.FC = () => {
         </div>
 
         <button
-          onClick={() => handleAddToCart(product)}
+          onClick={(e) => handleAddToCart(product, e)}
           disabled={product.stock === 0 || isInCart(product.id)}
           className={`w-full py-3 px-4 rounded-xl font-semibold transition-all duration-300 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[var(--accent-electric)] focus:ring-offset-2 focus:ring-offset-[var(--bg-primary)] ${
             product.stock === 0
@@ -304,14 +348,20 @@ const ProductList: React.FC = () => {
                 </div>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
                   <button
-                    onClick={handleClearFilters}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      handleClearFilters();
+                    }}
                     className="btn-primary-gradient px-8 py-4 font-semibold hover:scale-105 transition-all duration-300 rounded-xl"
                   >
                     Clear All Filters
                   </button>
                   {query && (
                     <button
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
                         setSearchParams({});
                         handleClearFilters();
                       }}
@@ -351,7 +401,11 @@ const ProductList: React.FC = () => {
                   <div className="mt-12 flex justify-center animate-fade-in-up">
                     <nav className="flex items-center space-x-2">
                       <button
-                        onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setCurrentPage(Math.max(1, currentPage - 1));
+                        }}
                         disabled={currentPage === 1}
                         className="flex items-center space-x-2 px-4 py-2 glass rounded-xl border border-white/20 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105"
                       >
@@ -365,7 +419,11 @@ const ProductList: React.FC = () => {
                         {[...Array(totalPages)].map((_, i) => (
                           <button
                             key={i + 1}
-                            onClick={() => setCurrentPage(i + 1)}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setCurrentPage(i + 1);
+                            }}
                             className={`w-10 h-10 rounded-xl font-semibold transition-all duration-300 hover:scale-110 ${
                               currentPage === i + 1 
                                 ? 'bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] text-white shadow-lg' 
@@ -378,7 +436,11 @@ const ProductList: React.FC = () => {
                       </div>
                       
                       <button
-                        onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setCurrentPage(Math.min(totalPages, currentPage + 1));
+                        }}
                         disabled={currentPage === totalPages}
                         className="flex items-center space-x-2 px-4 py-2 glass rounded-xl border border-white/20 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed hover:scale-105"
                       >

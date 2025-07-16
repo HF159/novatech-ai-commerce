@@ -39,8 +39,12 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
         <Button
           variant="ghost"
           size="sm"
-          onClick={onClearFilters}
-          icon={
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onClearFilters();
+          }}
+          leftIcon={
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -71,6 +75,12 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                 placeholder="Min"
                 value={filters.minPrice || ''}
                 onChange={(e) => onFilterChange({ minPrice: e.target.value ? Number(e.target.value) : undefined })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }
+                }}
                 fullWidth
               />
               <Input
@@ -78,6 +88,12 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                 placeholder="Max"
                 value={filters.maxPrice || ''}
                 onChange={(e) => onFilterChange({ maxPrice: e.target.value ? Number(e.target.value) : undefined })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }
+                }}
                 fullWidth
               />
             </div>
@@ -90,7 +106,11 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                     type="radio"
                     name="priceRange"
                     checked={filters.minPrice === range.min && filters.maxPrice === range.max}
-                    onChange={() => onFilterChange({ minPrice: range.min, maxPrice: range.max })}
+                    onChange={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onFilterChange({ minPrice: range.min, maxPrice: range.max });
+                    }}
                     className="sr-only"
                   />
                   <div className={`w-4 h-4 border-2 rounded-full transition-all duration-300 mr-3 ${
@@ -110,7 +130,11 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
             {/* Clear Price Filter */}
             {(filters.minPrice || filters.maxPrice) && (
               <button
-                onClick={() => onFilterChange({ minPrice: undefined, maxPrice: undefined })}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onFilterChange({ minPrice: undefined, maxPrice: undefined });
+                }}
                 className="w-full mt-3 py-2 px-3 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--accent-electric)] border border-white/20 rounded-lg hover:border-[var(--accent-electric)]/30 transition-all duration-300"
               >
                 Clear Price Filter
