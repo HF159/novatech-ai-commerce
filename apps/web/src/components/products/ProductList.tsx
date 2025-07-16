@@ -417,8 +417,7 @@ const ProductList: React.FC = () => {
                 {/* Loading indicator that doesn't block content */}
                 {isLoading && (
                   <div className="mb-4 flex items-center justify-center space-x-2 py-2">
-                    <div className="w-4 h-4 border-2 border-[var(--accent-electric)]/20 rounded-full animate-spin"></div>
-                    <div className="absolute w-4 h-4 border-2 border-transparent border-t-[var(--accent-electric)] rounded-full animate-spin"></div>
+                    <div className="w-4 h-4 border-2 border-transparent border-t-[var(--accent-electric)] rounded-full animate-spin"></div>
                     <span className="text-sm text-[var(--text-secondary)] font-medium">Updating results...</span>
                   </div>
                 )}

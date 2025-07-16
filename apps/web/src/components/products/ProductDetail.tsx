@@ -79,10 +79,7 @@ const ProductDetail: React.FC = () => {
       <div className="min-h-screen bg-gradient-to-br from-[var(--bg-primary)] via-[var(--bg-secondary)] to-[var(--bg-tertiary)]">
         <div className="container mx-auto px-4 py-8">
           <div className="flex flex-col items-center justify-center h-64 space-y-4">
-            <div className="relative">
-              <div className="w-16 h-16 border-4 border-[var(--accent-electric)]/20 rounded-full animate-spin"></div>
-              <div className="absolute top-0 left-0 w-16 h-16 border-4 border-transparent border-t-[var(--accent-electric)] rounded-full animate-spin"></div>
-            </div>
+            <div className="w-16 h-16 border-4 border-transparent border-t-[var(--accent-electric)] rounded-full animate-spin"></div>
             <p className="text-[var(--text-secondary)] font-medium animate-pulse">Loading product details...</p>
           </div>
         </div>
@@ -270,139 +267,88 @@ const ProductDetail: React.FC = () => {
               </div>
 
             {/* Enhanced Price Section */}
-            <div className="glass rounded-xl p-4 border border-white/20 backdrop-blur-xl">
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <p className="text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">Price</p>
-                  <div className="flex items-baseline space-x-3">
-                    <span className="text-2xl font-bold bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] bg-clip-text text-transparent">
-                      ${(Number(currentPrice) || 0).toFixed(2)}
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">Price</p>
+              <div className="flex items-baseline space-x-3">
+                <span className="text-3xl font-bold bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] bg-clip-text text-transparent">
+                  ${(Number(currentPrice) || 0).toFixed(2)}
+                </span>
+                {currentProduct.salePrice && (
+                  <>
+                    <span className="text-lg text-[var(--text-secondary)] line-through opacity-60">
+                      ${(Number(currentProduct.price) || 0).toFixed(2)}
                     </span>
-                    {currentProduct.salePrice && (
-                      <>
-                        <span className="text-lg text-[var(--text-secondary)] line-through opacity-60">
-                          ${(Number(currentProduct.price) || 0).toFixed(2)}
-                        </span>
-                        <span className="bg-green-500/20 text-green-400 text-xs px-2 py-1 rounded-full border border-green-500/30 font-semibold">
-                          Save ${(Number(savings) || 0).toFixed(2)}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </div>
-                
-                {/* Currency Symbol Design */}
-                <div className="w-12 h-12 bg-gradient-to-br from-[var(--accent-electric)]/20 to-[var(--accent-purple)]/20 rounded-xl flex items-center justify-center">
-                  <span className="text-lg font-bold text-[var(--accent-electric)]">$</span>
-                </div>
+                    <span className="bg-green-500/20 text-green-400 text-xs px-2 py-1 rounded-full border border-green-500/30 font-semibold">
+                      Save ${(Number(savings) || 0).toFixed(2)}
+                    </span>
+                  </>
+                )}
               </div>
             </div>
 
             {/* Enhanced Stock Status */}
-            <div className={`glass rounded-xl p-3 border backdrop-blur-xl ${
-              currentProduct.stock > 0 
-                ? 'border-green-500/30 bg-green-500/10' 
-                : 'border-red-500/30 bg-red-500/10'
-            }`}>
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <p className="text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">Availability</p>
-                  {currentProduct.stock > 0 ? (
-                    <div className="flex items-center space-x-2">
-                      <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                      <span className="text-sm font-semibold text-green-400">
-                        In Stock
-                      </span>
-                      <span className="text-[var(--text-secondary)] text-xs">
-                        ({currentProduct.stock} units)
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="flex items-center space-x-2">
-                      <div className="w-2 h-2 bg-red-400 rounded-full"></div>
-                      <span className="text-sm font-semibold text-red-400">
-                        Out of Stock
-                      </span>
-                    </div>
-                  )}
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">Availability</p>
+              {currentProduct.stock > 0 ? (
+                <div className="flex items-center space-x-2">
+                  <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                  <span className="text-sm font-semibold text-green-400">In Stock</span>
+                  <span className="text-[var(--text-secondary)] text-xs">({currentProduct.stock} units)</span>
                 </div>
-                
-                {/* Stock Icon */}
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                  currentProduct.stock > 0 
-                    ? 'bg-green-500/20' 
-                    : 'bg-red-500/20'
-                }`}>
-                  <svg className={`w-5 h-5 ${
-                    currentProduct.stock > 0 ? 'text-green-400' : 'text-red-400'
-                  }`} fill="currentColor" viewBox="0 0 20 20">
-                    {currentProduct.stock > 0 ? (
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                    ) : (
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                    )}
-                  </svg>
+              ) : (
+                <div className="flex items-center space-x-2">
+                  <div className="w-2 h-2 bg-red-400 rounded-full"></div>
+                  <span className="text-sm font-semibold text-red-400">Out of Stock</span>
                 </div>
-              </div>
+              )}
             </div>
           </div>
 
           {/* Enhanced Description */}
-          <div className="glass rounded-xl p-4 border border-white/20 backdrop-blur-xl">
-            <div className="flex items-center space-x-2 mb-3">
-              <div className="w-8 h-8 bg-gradient-to-br from-[var(--accent-purple)]/20 to-[var(--accent-pink)]/20 rounded-lg flex items-center justify-center">
-                <svg className="w-4 h-4 text-[var(--accent-purple)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-              </div>
-              <h3 className="text-sm font-bold text-[var(--text-primary)]">Description</h3>
-            </div>
-            <p className="text-[var(--text-secondary)] leading-relaxed text-sm">{currentProduct.description}</p>
+          <div className="space-y-3">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)] uppercase tracking-wider">Description</h3>
+            <p className="text-[var(--text-secondary)] leading-relaxed">{currentProduct.description}</p>
           </div>
 
           {/* Enhanced Quantity and Purchase Section */}
           <div className="space-y-4">
             {/* Quantity Selector */}
-            <div className="glass rounded-xl p-4 border border-white/20 backdrop-blur-xl">
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <label htmlFor="quantity" className="text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">
-                    Quantity
-                  </label>
-                  <div className="flex items-center space-x-3">
-                    <div className="flex items-center border border-white/30 rounded-lg bg-white/5 backdrop-blur-sm overflow-hidden">
-                      <button
-                        onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                        className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/10 transition-all duration-200"
-                      >
-                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
-                        </svg>
-                      </button>
-                      <input
-                        id="quantity"
-                        type="number"
-                        min="1"
-                        max={currentProduct.stock}
-                        value={quantity}
-                        onChange={(e) => setQuantity(Math.min(currentProduct.stock, Math.max(1, parseInt(e.target.value) || 1)))}
-                        className="w-12 px-2 py-2 text-center border-x border-white/30 focus:outline-none bg-transparent text-[var(--text-primary)] text-sm font-semibold focus:ring-1 focus:ring-[var(--accent-electric)] focus:border-transparent"
-                      />
-                      <button
-                        onClick={() => setQuantity(Math.min(currentProduct.stock, quantity + 1))}
-                        className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/10 transition-all duration-200 disabled:opacity-50"
-                        disabled={quantity >= currentProduct.stock}
-                      >
-                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                        </svg>
-                      </button>
-                    </div>
-                    <span className="text-[var(--text-secondary)] text-xs">
-                      Total: <span className="font-semibold text-[var(--accent-electric)]">${((Number(currentPrice) || 0) * quantity).toFixed(2)}</span>
-                    </span>
-                  </div>
+            <div className="space-y-3">
+              <label htmlFor="quantity" className="text-xs font-medium text-[var(--text-secondary)] uppercase tracking-wider">
+                Quantity
+              </label>
+              <div className="flex items-center space-x-3">
+                <div className="flex items-center border border-white/30 rounded-lg bg-white/5 backdrop-blur-sm overflow-hidden">
+                  <button
+                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                    className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/10 transition-all duration-200"
+                  >
+                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+                    </svg>
+                  </button>
+                  <input
+                    id="quantity"
+                    type="number"
+                    min="1"
+                    max={currentProduct.stock}
+                    value={quantity}
+                    onChange={(e) => setQuantity(Math.min(currentProduct.stock, Math.max(1, parseInt(e.target.value) || 1)))}
+                    className="w-12 px-2 py-2 text-center border-x border-white/30 focus:outline-none bg-transparent text-[var(--text-primary)] text-sm font-semibold focus:ring-1 focus:ring-[var(--accent-electric)] focus:border-transparent"
+                  />
+                  <button
+                    onClick={() => setQuantity(Math.min(currentProduct.stock, quantity + 1))}
+                    className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/10 transition-all duration-200 disabled:opacity-50"
+                    disabled={quantity >= currentProduct.stock}
+                  >
+                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                    </svg>
+                  </button>
                 </div>
+                <span className="text-[var(--text-secondary)] text-xs">
+                  Total: <span className="font-semibold text-[var(--accent-electric)]">${((Number(currentPrice) || 0) * quantity).toFixed(2)}</span>
+                </span>
               </div>
             </div>
 
