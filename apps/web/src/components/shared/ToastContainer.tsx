@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { removeToast } from '../../store/slices/uiSlice';
 
@@ -9,6 +9,30 @@ const ToastContainer: React.FC = () => {
   const handleRemoveToast = useCallback((toastId: string) => {
     dispatch(removeToast(toastId));
   }, [dispatch]);
+
+  // Auto-dismiss toasts after their duration (default 3 seconds)
+  useEffect(() => {
+    const timers: NodeJS.Timeout[] = [];
+
+    toasts.forEach((toast) => {
+      const timeRemaining = (toast.duration || 3000) - (Date.now() - toast.createdAt);
+      
+      if (timeRemaining > 0) {
+        const timer = setTimeout(() => {
+          handleRemoveToast(toast.id);
+        }, timeRemaining);
+        
+        timers.push(timer);
+      } else {
+        // If toast has already expired, remove it immediately
+        handleRemoveToast(toast.id);
+      }
+    });
+
+    return () => {
+      timers.forEach(timer => clearTimeout(timer));
+    };
+  }, [toasts, handleRemoveToast]);
 
   if (toasts.length === 0) return null;
 

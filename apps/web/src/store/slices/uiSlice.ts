@@ -54,7 +54,7 @@ const uiSlice = createSlice({
         ...action.payload,
         id: Date.now().toString(),
         createdAt: Date.now(),
-        duration: action.payload.duration || 5000,
+        duration: action.payload.duration || 3000,
       };
       state.toasts.push(toast);
     },

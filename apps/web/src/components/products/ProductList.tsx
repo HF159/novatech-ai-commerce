@@ -15,8 +15,9 @@ const ProductList: React.FC = () => {
   const dispatch = useAppDispatch();
   const [searchParams, setSearchParams] = useSearchParams();
   const { searchResults, isLoading, filters } = useAppSelector((state) => state.products);
-  const { items: cartItems } = useAppSelector((state) => state.cart);
-  const { items: wishlistItems } = useAppSelector((state) => state.wishlist);
+  // Get cart and wishlist items - we'll handle optimization in the ProductCard component
+  const cartItems = useAppSelector((state) => state.cart.items);
+  const wishlistItems = useAppSelector((state) => state.wishlist.items);
 
   const [showFilters, setShowFilters] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -134,21 +135,52 @@ const ProductList: React.FC = () => {
     }
   }, [dispatch]);
 
-  const isInCart = useCallback((productId: string) => {
-    return cartItems.some(item => item.product.id === productId);
-  }, [cartItems]);
-
-  const isInWishlist = useCallback((productId: string) => {
-    return wishlistItems.some(item => item.product.id === productId);
-  }, [wishlistItems]);
+  // Removed isInCart and isInWishlist functions - now handled inside ProductCard component
 
   const products = searchResults?.products || [];
   const totalPages = searchResults?.totalPages || 1;
 
 
-  const ProductCard = React.memo(({ product }: { product: Product }) => (
+  // Create a separate component for each product card with its own cart/wishlist state
+  const ProductCardWithState = React.memo(({ product }: { product: Product }) => {
+    const [isAddingToCart, setIsAddingToCart] = useState(false);
+    const [isTogglingWishlist, setIsTogglingWishlist] = useState(false);
+    
+    // Use individual selectors for each product to minimize re-renders
+    const isProductInCart = useAppSelector((state) => 
+      state.cart.items.some(item => item.product.id === product.id)
+    );
+    const isProductInWishlist = useAppSelector((state) => 
+      state.wishlist.items.some(item => item.product.id === product.id)
+    );
+    
+    const handleAddToCartWithLoading = useCallback(async (product: Product, event?: React.MouseEvent) => {
+      if (isAddingToCart) return;
+      
+      setIsAddingToCart(true);
+      try {
+        await handleAddToCart(product, event);
+      } finally {
+        // Small delay to show the state change
+        setTimeout(() => setIsAddingToCart(false), 300);
+      }
+    }, [isAddingToCart]);
+    
+    const handleWishlistToggleWithLoading = useCallback(async (product: Product, currentIsInWishlist: boolean, event?: React.MouseEvent) => {
+      if (isTogglingWishlist) return;
+      
+      setIsTogglingWishlist(true);
+      try {
+        await handleWishlistToggle(product, currentIsInWishlist, event);
+      } finally {
+        // Small delay to show the state change
+        setTimeout(() => setIsTogglingWishlist(false), 300);
+      }
+    }, [isTogglingWishlist]);
+    
+    return (
     <article 
-      className="group product-card p-0 overflow-hidden animate-fade-in-up hover:scale-[1.02] transition-all duration-500 focus-within:ring-2 focus-within:ring-[var(--accent-electric)] focus-within:ring-offset-2 focus-within:ring-offset-[var(--bg-primary)] rounded-2xl"
+      className="group product-card p-0 overflow-hidden hover:scale-[1.02] transition-all duration-300 focus-within:ring-2 focus-within:ring-[var(--accent-electric)] focus-within:ring-offset-2 focus-within:ring-offset-[var(--bg-primary)] rounded-2xl"
       role="article"
       aria-label={`${product.name} - ${formatPrice(product.price)} - ${product.rating} stars - ${product.stock > 0 ? 'In stock' : 'Out of stock'}`}
     >
@@ -180,14 +212,15 @@ const ProductList: React.FC = () => {
 
         {/* Premium Wishlist Button */}
         <button
-          onClick={(e) => handleWishlistToggle(product, isInWishlist(product.id), e)}
+          onClick={(e) => handleWishlistToggleWithLoading(product, isProductInWishlist, e)}
+          disabled={isTogglingWishlist}
           className={`absolute top-3 right-3 p-2.5 rounded-full backdrop-blur-md transition-all duration-300 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-[var(--accent-electric)] focus:ring-offset-2 focus:ring-offset-transparent ${
-            isInWishlist(product.id)
+            isProductInWishlist
               ? 'bg-gradient-to-r from-pink-500 to-red-500 text-white shadow-lg'
               : 'bg-white/20 text-white hover:bg-white/30 border border-white/30'
-          }`}
-          aria-label={isInWishlist(product.id) ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
-          title={isInWishlist(product.id) ? 'Remove from wishlist' : 'Add to wishlist'}
+          } ${isTogglingWishlist ? 'opacity-50 cursor-not-allowed' : ''}`}
+          aria-label={isProductInWishlist ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+          title={isProductInWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
         >
           <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
             <path d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" />
@@ -243,28 +276,35 @@ const ProductList: React.FC = () => {
         </div>
 
         <button
-          onClick={(e) => handleAddToCart(product, e)}
-          disabled={product.stock === 0 || isInCart(product.id)}
+          onClick={(e) => handleAddToCartWithLoading(product, e)}
+          disabled={product.stock === 0 || isProductInCart || isAddingToCart}
           className={`w-full py-3 px-4 rounded-xl font-semibold transition-all duration-300 hover:scale-105 focus:outline-none focus:ring-2 focus:ring-[var(--accent-electric)] focus:ring-offset-2 focus:ring-offset-[var(--bg-primary)] ${
             product.stock === 0
               ? 'bg-white/10 text-[var(--text-secondary)] cursor-not-allowed border border-white/20'
-              : isInCart(product.id)
+              : isProductInCart
               ? 'bg-gradient-to-r from-green-500 to-emerald-500 text-white shadow-lg'
               : 'btn-primary-gradient text-white shadow-lg hover:shadow-xl'
           }`}
           aria-label={
             product.stock === 0 
               ? `${product.name} is out of stock` 
-              : isInCart(product.id) 
+              : isProductInCart 
               ? `${product.name} is already in cart` 
               : `Add ${product.name} to cart for ${formatPrice(product.price)}`
           }
         >
-          {product.stock === 0 ? 'Out of Stock' : isInCart(product.id) ? 'Added to Cart ✓' : 'Add to Cart'}
+          {product.stock === 0 ? 'Out of Stock' : isProductInCart ? 'Added to Cart ✓' : isAddingToCart ? 'Adding...' : 'Add to Cart'}
         </button>
       </div>
     </article>
-  ));
+    );
+  }, (prevProps, nextProps) => {
+    // Only re-render if the product itself changes
+    return prevProps.product.id === nextProps.product.id && 
+           prevProps.product.name === nextProps.product.name &&
+           prevProps.product.price === nextProps.product.price &&
+           prevProps.product.stock === nextProps.product.stock;
+  });
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[var(--bg-primary)] via-[var(--bg-secondary)] to-[var(--bg-tertiary)]">
@@ -391,7 +431,7 @@ const ProductList: React.FC = () => {
                 >
                   {products.map((product, index) => (
                     <div key={product.id} style={{ animationDelay: `${index * 0.1}s` }}>
-                      <ProductCard product={product} />
+                      <ProductCardWithState product={product} />
                     </div>
                   ))}
                 </div>
