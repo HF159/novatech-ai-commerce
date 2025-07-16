@@ -15,6 +15,23 @@ class CartService {
     }
   }
 
+  async getCartWithTotals(): Promise<{ items: CartItem[]; totals: any; coupon: any }> {
+    try {
+      console.log('🛒 cartService.getCartWithTotals() called at', new Date().toLocaleTimeString());
+      const response = await api.get('/cart');
+      const items = (response.data.items || response.data.data || response.data).map(this.transformLaravelCartItem);
+      console.log('🛒 cartService.getCartWithTotals() returned', items.length, 'items');
+      return {
+        items,
+        totals: response.data.totals || {},
+        coupon: response.data.coupon || null
+      };
+    } catch (error: any) {
+      console.error('🛒 cartService.getCartWithTotals() failed:', error);
+      throw error;
+    }
+  }
+
   async addToCart(product: Product, quantity: number = 1): Promise<CartItem> {
     try {
       const response = await api.post('/cart', {

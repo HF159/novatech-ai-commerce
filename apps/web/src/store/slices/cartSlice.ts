@@ -33,10 +33,9 @@ export const applyCoupon = createAsyncThunk(
   async (code: string, { dispatch, rejectWithValue }) => {
     try {
       const response = await couponService.applyCoupon(code);
-      if (response.valid && response.coupon && response.discount_amount !== undefined) {
+      if (response.valid && response.coupon) {
         dispatch(applyCouponToCart({ 
-          coupon: response.coupon, 
-          discount_amount: response.discount_amount 
+          coupon: response.coupon
         }));
         return response;
       } else {
@@ -67,15 +66,13 @@ export const loadAppliedCoupon = createAsyncThunk(
     try {
       const response = await couponService.getAppliedCoupon();
       if (response.has_coupon && response.coupon) {
-        dispatch(applyCouponToCart({ 
-          coupon: {
-            id: response.coupon.coupon_id,
-            code: response.coupon.code,
-            discount_type: response.coupon.discount_type,
-            discount_amount: 0 // Will be set by server
-          }, 
-          discount_amount: response.coupon.discount_amount 
-        }));
+        // We need to fetch the full coupon details to get the discount_amount
+        const validation = await couponService.validateCoupon(response.coupon.code);
+        if (validation.valid && validation.coupon) {
+          dispatch(applyCouponToCart({ 
+            coupon: validation.coupon
+          }));
+        }
       }
       return response;
     } catch (error: any) {
@@ -170,7 +167,7 @@ export const loadCart = createAsyncThunk(
 // Load cart but preserve local items
 export const loadCartSafe = createAsyncThunk(
   'cart/loadCartSafe',
-  async (_, { rejectWithValue, getState }) => {
+  async (_, { rejectWithValue, getState, dispatch }) => {
     try {
       const state = getState() as any;
       const localItems = state.cart.items;
@@ -189,6 +186,9 @@ export const loadCartSafe = createAsyncThunk(
         serverCart = await cartService.getCart();
         console.log('🛒 loadCartSafe - Server cart items:', serverCart.length);
         console.log('🛒 loadCartSafe - Server cart data:', serverCart);
+        
+        // Also load applied coupon if user is authenticated
+        dispatch(loadAppliedCoupon());
       } catch (serverError) {
         console.warn('🛒 loadCartSafe - Server call failed, using local items only:', serverError);
         return localItems; // Return local items if server fails
@@ -275,16 +275,29 @@ const cartSlice = createSlice({
         return total + (price * item.quantity);
       }, 0);
       
-      // Calculate discount
-      state.discountAmount = state.appliedCoupon ? state.appliedCoupon.discount_amount : 0;
+      // Calculate discount based on current subtotal
+      if (state.appliedCoupon) {
+        if (state.appliedCoupon.discount_type === 'percentage') {
+          // Recalculate percentage discount based on current subtotal
+          state.discountAmount = Math.round((state.subtotal * state.appliedCoupon.discount_amount) / 100 * 100) / 100;
+        } else if (state.appliedCoupon.discount_type === 'fixed') {
+          // Use fixed discount amount but don't exceed subtotal
+          state.discountAmount = Math.min(state.appliedCoupon.discount_amount, state.subtotal);
+        } else {
+          state.discountAmount = 0;
+        }
+      } else {
+        state.discountAmount = 0;
+      }
+      
       state.total = state.subtotal - state.discountAmount;
     },
     applyCouponToCart: (state, action) => {
-      const { coupon, discount_amount } = action.payload;
+      const { coupon } = action.payload;
       state.appliedCoupon = {
         code: coupon.code,
         coupon_id: coupon.id,
-        discount_amount,
+        discount_amount: coupon.discount_amount, // Store the percentage or fixed amount, not the calculated discount
         discount_type: coupon.discount_type
       };
       cartSlice.caseReducers.calculateTotals(state);
