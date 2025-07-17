@@ -90,7 +90,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     setChatState(prev => ({ ...prev, isLoading: true, error: null }));
 
     try {
-      const response = await fetch(`/api/v1/chat/history?user_id=${user.id}&limit=50`, {
+      const aiApiUrl = import.meta.env.VITE_AI_API_BASE_URL || 'http://192.168.10.104:8003';
+      const response = await fetch(`${aiApiUrl}/api/v1/chat/history?user_id=${user.id}&limit=50`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`,
           'Content-Type': 'application/json'
@@ -166,7 +167,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         });
       } else {
         // Fallback to REST API
-        const response = await fetch('/api/v1/chat/message', {
+        const aiApiUrl = import.meta.env.VITE_AI_API_BASE_URL || 'http://192.168.10.104:8003';
+        const response = await fetch(`${aiApiUrl}/api/v1/chat/message`, {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('token')}`,

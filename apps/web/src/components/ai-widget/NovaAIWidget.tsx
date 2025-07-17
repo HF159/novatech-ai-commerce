@@ -306,7 +306,7 @@ export const NovaAIWidget: React.FC<NovaAIWidgetProps> = ({
     if (widgetState.isOpen && isAuthenticated) {
       initializeWebSocket();
     }
-  }, [widgetState.isOpen, isAuthenticated, initializeWebSocket]);
+  }, [widgetState.isOpen, isAuthenticated]);
 
   /**
    * Cleanup WebSocket on component unmount
