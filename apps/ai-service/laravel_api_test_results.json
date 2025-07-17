@@ -1,0 +1,82 @@
+{
+  "/api/products": {
+    "status": 200,
+    "result": "OK AVAILABLE",
+    "description": "Product listing"
+  },
+  "/api/categories": {
+    "status": 200,
+    "result": "OK AVAILABLE",
+    "description": "Categories"
+  },
+  "/api/health": {
+    "status": 404,
+    "result": "ERROR NOT FOUND",
+    "description": "Health check"
+  },
+  "/api/admin/orders/summary": {
+    "status": 401,
+    "result": "AUTH REQUIRES AUTH",
+    "description": "Orders summary for dashboard"
+  },
+  "/api/admin/orders/recent": {
+    "status": 401,
+    "result": "AUTH REQUIRES AUTH",
+    "description": "Recent orders list"
+  },
+  "/api/admin/orders/stats": {
+    "status": 401,
+    "result": "AUTH REQUIRES AUTH",
+    "description": "Order statistics"
+  },
+  "/api/admin/customers/analytics": {
+    "status": 404,
+    "result": "ERROR NOT FOUND",
+    "description": "Customer analytics"
+  },
+  "/api/admin/users/stats": {
+    "status": 401,
+    "result": "AUTH REQUIRES AUTH",
+    "description": "User statistics"
+  },
+  "/api/admin/products/stats": {
+    "status": 401,
+    "result": "AUTH REQUIRES AUTH",
+    "description": "Product statistics"
+  },
+  "/api/admin/customers/123": {
+    "status": 404,
+    "result": "ERROR NOT FOUND",
+    "description": "Get customer details"
+  },
+  "/api/admin/emails/send": {
+    "status": 405,
+    "result": "ERROR METHOD NOT ALLOWED",
+    "description": "Send customer email"
+  },
+  "/api/auth/login": {
+    "status": 422,
+    "result": "WARNING STATUS 422",
+    "description": "User login"
+  },
+  "/api/auth/user": {
+    "status": 401,
+    "result": "AUTH REQUIRES AUTH",
+    "description": "Get authenticated user"
+  },
+  "/api/auth/logout": {
+    "status": 401,
+    "result": "AUTH REQUIRES AUTH",
+    "description": "User logout"
+  },
+  "/api/cart": {
+    "status": 401,
+    "result": "AUTH REQUIRES AUTH",
+    "description": "Add to cart"
+  },
+  "/api/orders": {
+    "status": 401,
+    "result": "AUTH REQUIRES AUTH",
+    "description": "Create order"
+  }
+}
