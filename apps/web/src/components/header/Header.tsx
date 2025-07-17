@@ -179,20 +179,20 @@ const Header: React.FC = () => {
 
           {/* Logo */}
           <div className="flex items-center flex-1 md:flex-initial">
-            <Link to="/" className="flex items-center space-x-2 group mx-auto md:mx-0">
+            <Link to="/" className="flex items-center space-x-3 group mx-auto md:mx-0">
               <div className="relative">
-                <div className="w-8 h-8 bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-xl flex items-center justify-center transform group-hover:rotate-12 transition-all duration-500">
-                  <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                  </svg>
-                </div>
-                <div className="absolute inset-0 bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-xl blur-md opacity-30 group-hover:opacity-60 transition-all duration-500"></div>
+                <img 
+                  src="/Flux_Dev_a_surreal_and_vibrant_cinematic_photograph_featuring__0.jpg" 
+                  alt="Retail System Logo" 
+                  className="w-10 h-10 rounded-xl object-cover transform group-hover:scale-110 transition-all duration-500 shadow-lg"
+                />
+                <div className="absolute inset-0 bg-gradient-to-br from-[var(--accent-electric)]/20 to-[var(--accent-purple)]/20 rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-500"></div>
               </div>
               <div>
                 <h1 className="text-xl font-bold bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] bg-clip-text text-transparent">
-                  TechNova
+                  Retail System
                 </h1>
-                <p className="text-xs text-[var(--text-secondary)] -mt-0.5">Tech Store</p>
+                <p className="text-xs text-[var(--text-secondary)] -mt-0.5">E-Commerce Store</p>
               </div>
             </Link>
           </div>

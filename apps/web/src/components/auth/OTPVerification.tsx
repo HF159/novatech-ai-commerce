@@ -111,13 +111,13 @@ const OTPVerification: React.FC<OTPVerificationProps> = ({
         <div className="w-full max-w-md">
           {/* Mobile logo */}
           <div className="flex items-center justify-center space-x-3 mb-8">
-            <div className="w-12 h-12 bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-xl flex items-center justify-center">
-              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-            </div>
+            <img 
+              src="/Flux_Dev_a_surreal_and_vibrant_cinematic_photograph_featuring__0.jpg" 
+              alt="Retail System Logo" 
+              className="w-12 h-12 rounded-xl object-cover shadow-lg"
+            />
             <div>
-              <h1 className="text-2xl font-bold text-gradient">TechNova</h1>
+              <h1 className="text-2xl font-bold text-gradient">Retail System</h1>
             </div>
           </div>
 

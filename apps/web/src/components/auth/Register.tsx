@@ -388,13 +388,13 @@ const Register: React.FC = () => {
         <div className="w-full max-w-md my-8 lg:my-auto">
           {/* Mobile logo */}
           <div className="lg:hidden flex items-center justify-center space-x-3 mb-8">
-            <div className="w-12 h-12 bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-xl flex items-center justify-center">
-              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-            </div>
+            <img 
+              src="/Flux_Dev_a_surreal_and_vibrant_cinematic_photograph_featuring__0.jpg" 
+              alt="Retail System Logo" 
+              className="w-12 h-12 rounded-xl object-cover shadow-lg"
+            />
             <div>
-              <h1 className="text-2xl font-bold text-gradient">TechNova</h1>
+              <h1 className="text-2xl font-bold text-gradient">Retail System</h1>
             </div>
           </div>
 
@@ -667,16 +667,16 @@ const Register: React.FC = () => {
             {/* Logo */}
             <div className="flex items-center justify-center space-x-4 mb-8">
               <div className="relative">
-                <div className="w-16 h-16 bg-gradient-to-br from-[var(--accent-purple)] to-[var(--accent-pink)] rounded-2xl flex items-center justify-center transform hover:rotate-12 transition-all duration-500">
-                  <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                  </svg>
-                </div>
-                <div className="absolute inset-0 bg-gradient-to-br from-[var(--accent-purple)] to-[var(--accent-pink)] rounded-2xl blur-xl opacity-50 animate-pulse"></div>
+                <img 
+                  src="/Flux_Dev_a_surreal_and_vibrant_cinematic_photograph_featuring__0.jpg" 
+                  alt="Retail System Logo" 
+                  className="w-16 h-16 rounded-2xl object-cover transform hover:scale-110 transition-all duration-500 shadow-xl"
+                />
+                <div className="absolute inset-0 bg-gradient-to-br from-[var(--accent-purple)]/20 to-[var(--accent-pink)]/20 rounded-2xl opacity-0 hover:opacity-100 transition-all duration-500"></div>
               </div>
               <div>
-                <h1 className="text-4xl font-bold text-gradient">TechNova</h1>
-                <p className="text-[var(--text-secondary)] text-sm -mt-1">Premium Technology Experience</p>
+                <h1 className="text-4xl font-bold text-gradient">Retail System</h1>
+                <p className="text-[var(--text-secondary)] text-sm -mt-1">Premium E-Commerce Experience</p>
               </div>
             </div>
 

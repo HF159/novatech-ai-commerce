@@ -32,7 +32,8 @@ import StockNotifications from './components/shared/StockNotifications';
 import ScrollToTop from './components/shared/ScrollToTop';
 import ProtectedRoute from './components/shared/ProtectedRoute';
 
-// Chat Widget - removed
+// Nova AI Widget
+import NovaAIWidget from './components/ai-widget/NovaAIWidget';
 
 function AppRouterContent() {
   const dispatch = useAppDispatch();
@@ -144,7 +145,30 @@ function AppRouterContent() {
           />
         )}
 
-        {/* AI Chat Widget - removed */}
+        {/* Nova AI Widget - Intelligent Chat Assistant */}
+        {(import.meta.env.VITE_NOVA_AI_ENABLED === 'true' || import.meta.env.VITE_NOVA_AI_ENABLED === undefined) && (
+          <NovaAIWidget
+            position="bottom-right"
+            theme="auto"
+            proactiveEngagement={{
+              enabled: true,
+              delaySeconds: parseInt(import.meta.env.VITE_NOVA_AI_PROACTIVE_DELAY) || 30,
+              message: "Hi! I'm your AI shopping assistant. Need help finding something?"
+            }}
+            config={{
+              apiUrl: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api',
+              websocketUrl: import.meta.env.VITE_WS_URL || 'ws://192.168.10.104:8003',
+              maxRetries: parseInt(import.meta.env.VITE_NOVA_AI_MAX_RETRIES) || 3,
+              reconnectDelay: parseInt(import.meta.env.VITE_NOVA_AI_RECONNECT_DELAY) || 5000
+            }}
+            branding={{
+              logo: '/nova-ai-logo.svg',
+              primaryColor: import.meta.env.VITE_NOVA_AI_PRIMARY_COLOR || '#3B82F6',
+              secondaryColor: import.meta.env.VITE_NOVA_AI_SECONDARY_COLOR || '#1E40AF',
+              companyName: import.meta.env.VITE_NOVA_AI_COMPANY_NAME || 'Nova AI'
+            }}
+          />
+        )}
       </div>
     </>
   );

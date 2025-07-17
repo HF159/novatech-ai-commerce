@@ -1,0 +1,313 @@
+/**
+ * Nova AI Widget Custom CSS Animations
+ * 
+ * Additional CSS animations and styles for the Nova AI Widget
+ * that complement the Framer Motion animations
+ */
+
+.nova-ai-widget {
+  /* CSS Custom Properties for theming */
+  --nova-ai-primary-color: #3B82F6;
+  --nova-ai-secondary-color: #1E40AF;
+  --nova-ai-surface-color: #ffffff;
+  --nova-ai-border-color: #e5e7eb;
+  --nova-ai-text-primary: #1f2937;
+  --nova-ai-text-secondary: #6b7280;
+  --nova-ai-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  --nova-ai-shadow-lg: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+/* Dark theme support */
+.nova-ai-widget[data-theme="dark"] {
+  --nova-ai-surface-color: #1f2937;
+  --nova-ai-border-color: #374151;
+  --nova-ai-text-primary: #f9fafb;
+  --nova-ai-text-secondary: #d1d5db;
+}
+
+/* Fade in animation for components */
+.animate-fade-in {
+  animation: nova-fade-in 0.3s ease-out forwards;
+}
+
+@keyframes nova-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Slide up animation for chat window */
+.animate-slide-up {
+  animation: nova-slide-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes nova-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Bounce animation for notifications */
+.animate-bounce-gentle {
+  animation: nova-bounce-gentle 2s infinite;
+}
+
+@keyframes nova-bounce-gentle {
+  0%, 20%, 50%, 80%, 100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-10px);
+  }
+  60% {
+    transform: translateY(-5px);
+  }
+}
+
+/* Pulse animation for connection indicators */
+.animate-pulse-slow {
+  animation: nova-pulse-slow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes nova-pulse-slow {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* Typing dots animation */
+.typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.typing-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: var(--nova-ai-text-secondary);
+  animation: nova-typing-dots 1.5s infinite ease-in-out;
+}
+
+.typing-dot:nth-child(1) {
+  animation-delay: 0ms;
+}
+
+.typing-dot:nth-child(2) {
+  animation-delay: 200ms;
+}
+
+.typing-dot:nth-child(3) {
+  animation-delay: 400ms;
+}
+
+@keyframes nova-typing-dots {
+  0%, 80%, 100% {
+    transform: scale(0.8);
+    opacity: 0.5;
+  }
+  40% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+}
+
+/* Glow effect for active states */
+.glow-effect {
+  position: relative;
+}
+
+.glow-effect::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  padding: 2px;
+  background: linear-gradient(45deg, var(--nova-ai-primary-color), var(--nova-ai-secondary-color));
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.glow-effect:hover::before,
+.glow-effect:focus::before {
+  opacity: 1;
+}
+
+/* Message bubble animations */
+.message-bubble {
+  position: relative;
+  overflow: hidden;
+}
+
+.message-bubble::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.4),
+    transparent
+  );
+  transition: left 0.5s ease;
+}
+
+.message-bubble:hover::before {
+  left: 100%;
+}
+
+/* Ripple effect for button interactions */
+.ripple-effect {
+  position: relative;
+  overflow: hidden;
+}
+
+.ripple-effect::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+  transform: translate(-50%, -50%);
+  transition: width 0.6s ease, height 0.6s ease;
+}
+
+.ripple-effect:active::after {
+  width: 300px;
+  height: 300px;
+}
+
+/* Smooth scrollbar for chat messages */
+.nova-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--nova-ai-border-color) transparent;
+}
+
+.nova-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.nova-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.nova-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--nova-ai-border-color);
+  border-radius: 3px;
+}
+
+.nova-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: var(--nova-ai-text-secondary);
+}
+
+/* Loading skeleton animation */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--nova-ai-border-color) 25%,
+    rgba(229, 231, 235, 0.5) 50%,
+    var(--nova-ai-border-color) 75%
+  );
+  background-size: 200% 100%;
+  animation: nova-skeleton 1.5s infinite;
+}
+
+@keyframes nova-skeleton {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Focus ring styles */
+.focus-ring {
+  transition: box-shadow 0.2s ease;
+}
+
+.focus-ring:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .nova-ai-widget {
+    --nova-ai-border-color: #000000;
+    --nova-ai-text-secondary: #000000;
+  }
+  
+  .nova-ai-widget[data-theme="dark"] {
+    --nova-ai-border-color: #ffffff;
+    --nova-ai-text-secondary: #ffffff;
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  .nova-ai-widget *,
+  .nova-ai-widget *::before,
+  .nova-ai-widget *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  
+  .animate-bounce-gentle,
+  .animate-pulse-slow,
+  .typing-dot {
+    animation: none !important;
+  }
+}
+
+/* Mobile-specific styles */
+@media (max-width: 640px) {
+  .nova-ai-widget {
+    /* Adjust widget size for mobile */
+    font-size: 14px;
+  }
+  
+  /* Make chat window full width on very small screens */
+  .nova-ai-widget .chat-window {
+    width: calc(100vw - 2rem);
+    max-width: none;
+    right: 1rem;
+    left: 1rem;
+  }
+  
+  /* Adjust floating button position */
+  .nova-ai-widget .floating-button {
+    right: 1rem;
+    bottom: 1rem;
+  }
+}
+
+/* Print styles */
+@media print {
+  .nova-ai-widget {
+    display: none !important;
+  }
+}

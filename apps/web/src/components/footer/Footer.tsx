@@ -14,18 +14,18 @@ const Footer: React.FC = () => {
           <div className="lg:col-span-2">
             <div className="flex items-center space-x-4 mb-6">
               <div className="relative">
-                <div className="w-16 h-16 bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-3xl flex items-center justify-center">
-                  <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                  </svg>
-                </div>
-                <div className="absolute inset-0 bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-3xl blur-xl opacity-50"></div>
+                <img 
+                  src="/Flux_Dev_a_surreal_and_vibrant_cinematic_photograph_featuring__0.jpg" 
+                  alt="Retail System Logo" 
+                  className="w-16 h-16 rounded-3xl object-cover shadow-xl"
+                />
+                <div className="absolute inset-0 bg-gradient-to-br from-[var(--accent-electric)]/20 to-[var(--accent-purple)]/20 rounded-3xl opacity-50"></div>
               </div>
               <div>
                 <h3 className="text-3xl font-bold bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] bg-clip-text text-transparent">
-                  TechNova
+                  Retail System
                 </h3>
-                <p className="text-[var(--text-secondary)] text-sm">Premium Technology Experience</p>
+                <p className="text-[var(--text-secondary)] text-sm">Premium E-Commerce Experience</p>
               </div>
             </div>
             
@@ -184,7 +184,7 @@ const Footer: React.FC = () => {
         {/* Bottom Bar */}
         <div className="border-t border-white/10 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center">
           <p className="text-[var(--text-secondary)] flex items-center space-x-2">
-            <span>© 2024 TechNova.</span>
+            <span>© 2024 Retail System.</span>
             <span className="text-[var(--accent-electric)]">●</span>
             <span>Crafted with premium technology.</span>
           </p>
