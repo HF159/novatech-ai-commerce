@@ -55,6 +55,7 @@ class VoiceAssistantService:
         user_id: str,
         audio_format: str = "wav",
         voice_preference: str = None,
+        conversation_id: Optional[str] = None,
         admin_token: str = None
     ) -> VoiceQuery:
         """
@@ -89,13 +90,14 @@ class VoiceAssistantService:
             ai_response = await business_ai_service.process_business_query(
                 owner_id=user_id,
                 message=voice_query.transcribed_text,
-                conversation_id=None,
+                conversation_id=conversation_id,
                 admin_token=admin_token
             )
             
             # Extract response text from business AI service
             voice_query.response_text = ai_response.content
             voice_query.query_type = ai_response.user_intent
+            voice_query.conversation_id = ai_response.conversation_id  # Store conversation_id from AI response
             voice_query.extracted_parameters = {
                 "function_calls": [call.dict() for call in ai_response.function_calls] if ai_response.function_calls else [],
                 "tokens_used": ai_response.tokens_used,

@@ -248,13 +248,18 @@ async def save_conversation_message(
         if not conversation_id:
             conversation_id = await get_or_create_active_conversation(user_id)
         
-        # Update conversation with new message
+        # Update conversation with new message (upsert creates if doesn't exist)
         result = await db.conversations.update_one(
             {"conversation_id": conversation_id},
             {
                 "$push": {"messages": message.dict()},
                 "$inc": {"message_count": 1},
-                "$set": {"updated_at": datetime.now()}
+                "$set": {"updated_at": datetime.now()},
+                "$setOnInsert": {
+                    "user_id": user_id,
+                    "created_at": datetime.now(),
+                    "status": "active"
+                }
             },
             upsert=True
         )
@@ -960,6 +965,109 @@ async def get_active_conversations() -> List[Dict[str, Any]]:
     except Exception as e:
         logger.error(f"Failed to get active conversations: {str(e)}")
         return []
+
+async def delete_conversation(conversation_id: str, user_email: str = None) -> bool:
+    """
+    Delete a conversation from the database
+    
+    Args:
+        conversation_id: ID of the conversation to delete
+        user_email: Optional user email for permission check
+        
+    Returns:
+        bool: True if conversation was deleted, False otherwise
+    """
+    try:
+        db = await get_mongodb()
+        
+        # Build query - if user_email provided, ensure user owns the conversation
+        query = {"conversation_id": conversation_id}
+        if user_email:
+            # Extract username from email for additional matching
+            username = user_email.split("@")[0] if "@" in user_email else user_email
+            
+            query["$or"] = [
+                {"user_id": user_email},
+                {"owner_id": user_email},
+                {"user_email": user_email},
+                {"user_id": username},
+                {"owner_id": username},
+                # Check if conversation_id contains username pattern
+                {"conversation_id": {"$regex": username, "$options": "i"}}
+            ]
+        
+        # First check if conversation exists
+        existing_conv = await db.conversations.find_one(query)
+        if not existing_conv:
+            logger.warning(f"No conversation found to delete: {conversation_id} for user {user_email}")
+            return False
+        
+        # Delete the conversation
+        result = await db.conversations.delete_one(query)
+        
+        if result.deleted_count > 0:
+            logger.info(f"Deleted conversation {conversation_id} for user {user_email}")
+            return True
+        else:
+            logger.warning(f"Failed to delete conversation {conversation_id} for user {user_email}")
+            return False
+            
+    except Exception as e:
+        logger.error(f"Failed to delete conversation {conversation_id}: {str(e)}")
+        return False
+
+async def update_conversation_title(conversation_id: str, title: str, user_email: str = None) -> bool:
+    """
+    Update the title of a conversation
+    
+    Args:
+        conversation_id: ID of the conversation to update
+        title: New title for the conversation
+        user_email: Optional user email for permission check
+        
+    Returns:
+        bool: True if title was updated, False otherwise
+    """
+    try:
+        db = await get_mongodb()
+        
+        # Build query - if user_email provided, ensure user owns the conversation
+        query = {"conversation_id": conversation_id}
+        if user_email:
+            # Extract username from email for additional matching
+            username = user_email.split("@")[0] if "@" in user_email else user_email
+            
+            query["$or"] = [
+                {"user_id": user_email},
+                {"owner_id": user_email},
+                {"user_email": user_email},
+                {"user_id": username},
+                {"owner_id": username},
+                # Check if conversation_id contains username pattern
+                {"conversation_id": {"$regex": username, "$options": "i"}}
+            ]
+        
+        # Update the conversation title
+        result = await db.conversations.update_one(
+            query,
+            {
+                "$set": {
+                    "title": title,
+                    "updated_at": datetime.now()
+                }
+            }
+        )
+        
+        if result.modified_count > 0:
+            logger.info(f"Updated title for conversation {conversation_id} to: {title}")
+            return True
+        else:
+            logger.warning(f"No conversation found to update title: {conversation_id} for user {user_email}")
+            return False
+            
+    except Exception as e:
+        logger.error(f"Failed to update conversation title {conversation_id}: {str(e)}")
+        return False
 
 async def update_conversation_status(
     conversation_id: str,

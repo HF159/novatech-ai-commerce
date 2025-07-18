@@ -28,6 +28,7 @@ get_voice_user = require_role([UserRole.ADMIN, UserRole.OWNER])
 async def process_voice_query(
     audio_file: UploadFile = File(..., description="Audio file containing voice query"),
     voice_preference: str = Form("alloy", description="Preferred TTS voice for response"),
+    conversation_id: Optional[str] = Form(None, description="Conversation ID to maintain history"),
     authorization: Optional[str] = Header(None, description="Bearer token for authentication"),
     # current_user: TokenData = Depends(get_voice_user)  # Removed auth for testing
 ):
@@ -79,6 +80,7 @@ async def process_voice_query(
             user_id=user_id,
             audio_format=audio_format,
             voice_preference=voice_preference,
+            conversation_id=conversation_id,
             admin_token=admin_token
         )
         

@@ -13,7 +13,7 @@ from uuid import uuid4
 
 from app.core.websocket_manager import (
     websocket_manager, create_chat_message, create_error_message,
-    create_system_message, MessageType
+    create_system_message, MessageType, ConnectionStatus
 )
 from app.core.auth import WebSocketAuth, AuthenticationError
 from app.core.rate_limiter import websocket_rate_limiter
@@ -24,179 +24,66 @@ from app.models.conversation import MessageCreate
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
-@router.websocket("/chat/demo")
-async def websocket_chat_demo_endpoint(
-    websocket: WebSocket,
-    user_id: str = Query(default="demo_user", description="User identifier")
-):
-    """
-    Demo WebSocket endpoint for real AI customer service (no authentication required for testing)
-    This shows the Customer AI with real Laravel data integration
-    """
-    await websocket.accept()
-    connection_id = f"demo_{user_id}"
-    
-    try:
-        # Send welcome message
-        await websocket.send_text(json.dumps({
-            "type": "system",
-            "content": "Welcome! I'm your AI shopping assistant. I can help you find products, check your orders, and provide recommendations using real store data. How can I help you today?",
-            "connection_id": connection_id
-        }))
-        
-        # Message loop
-        while True:
-            try:
-                # Receive message
-                data = await websocket.receive_text()
-                message_data = json.loads(data)
-                
-                content = message_data.get("content", "")
-                
-                if not content.strip():
-                    await websocket.send_text(json.dumps({
-                        "type": "error",
-                        "content": "Please provide a message."
-                    }))
-                    continue
-                
-                # Send typing indicator
-                await websocket.send_text(json.dumps({
-                    "type": "typing",
-                    "is_typing": True,
-                    "message": "AI is processing your request..."
-                }))
-                
-                # Process with real Customer AI service
-                try:
-                    session_context = await websocket_manager.get_user_session(user_id)
-                    
-                    # CRITICAL FIX: Save user message to MongoDB before AI processing
-                    from app.database.mongodb import save_conversation_message
-                    from app.models.conversation import ChatMessage, MessageRole, MessageType
-                    
-                    user_message = ChatMessage(
-                        role=MessageRole.USER,
-                        content=content,
-                        message_type=MessageType.CHAT,
-                        timestamp=datetime.now()
-                    )
-                    
-                    # Save user message to conversation
-                    await save_conversation_message(
-                        user_id=user_id,
-                        message=user_message,
-                        conversation_id=connection_id
-                    )
-                    
-                    # Use real AI with full Laravel integration
-                    ai_response = await ai_service.process_user_message(
-                        user_id=user_id,
-                        message=content,
-                        session_context=session_context,
-                        conversation_id=connection_id
-                    )
-                    
-                    # Stop typing indicator
-                    await websocket.send_text(json.dumps({
-                        "type": "typing",
-                        "is_typing": False
-                    }))
-                    
-                    response = {
-                        "type": "chat",
-                        "content": ai_response.content,
-                        "recommendations": ai_response.recommendations or [],
-                        "user_id": user_id,
-                        "timestamp": ai_response.timestamp.isoformat() if ai_response.timestamp else datetime.now().isoformat(),
-                        "processing_time": ai_response.processing_time,
-                        "user_intent": ai_response.user_intent,
-                        "entities_found": ai_response.entities_found,
-                        "function_calls": [call.dict() for call in ai_response.function_calls] if ai_response.function_calls else []
-                    }
-                    
-                except Exception as e:
-                    logger.error(f"Customer AI error: {str(e)}")
-                    
-                    # Stop typing indicator
-                    await websocket.send_text(json.dumps({
-                        "type": "typing",
-                        "is_typing": False
-                    }))
-                    
-                    response = {
-                        "type": "error",
-                        "content": "I apologize, but I'm having technical difficulties right now. Please try again in a moment.",
-                        "error_code": "AI_SERVICE_ERROR",
-                        "user_id": user_id,
-                        "timestamp": datetime.now().isoformat()
-                    }
-                
-                await websocket.send_text(json.dumps(response))
-                
-            except json.JSONDecodeError:
-                await websocket.send_text(json.dumps({
-                    "type": "error",
-                    "content": "Invalid message format. Please send valid JSON.",
-                    "error_code": "JSON_ERROR"
-                }))
-                
-    except WebSocketDisconnect:
-        logger.info(f"Demo WebSocket disconnected: {connection_id}")
-    except Exception as e:
-        logger.error(f"Demo WebSocket error: {e}")
 
 @router.websocket("/chat")
 async def websocket_chat_endpoint(
     websocket: WebSocket,
-    token: str = Query(..., description="JWT or Sanctum authentication token"),
-    user_id: str = Query(..., description="User identifier")
+    token: str = Query(default=None, description="Optional JWT or Sanctum authentication token"),
+    user_id: str = Query(default="guest", description="User identifier")
 ):
     """
-    WebSocket endpoint for real-time AI chat - Now supports both JWT and Sanctum tokens!
+    WebSocket endpoint for real-time AI chat - Authentication handled on first message
     
     Query Parameters:
-        token: JWT or Sanctum authentication token
+        token: Optional JWT or Sanctum authentication token
         user_id: User identifier for the chat session
     """
     connection_id = str(uuid4())
     
     try:
-        # Accept WebSocket connection
+        # Accept WebSocket connection without authentication
         connection = await websocket_manager.connect(websocket, connection_id)
         
-        # Authenticate user (now handles both JWT and Sanctum tokens)
-        if not await websocket_manager.authenticate(connection_id, token):
-            await connection.send_message(create_error_message(
-                "Authentication failed - invalid token",
-                "AUTH_ERROR"
-            ))
-            await websocket_manager.disconnect(connection_id)
-            return
+        # Set user_id without authentication for now
+        connection.user_id = user_id
+        connection.status = ConnectionStatus.CONNECTED
         
         # Send welcome message
         await connection.send_message(create_system_message(
-            "Connected to AI assistant. How can I help you today?",
+            "Connected to AI assistant. Send a message to start chatting.",
             "success"
         ))
         
-        # Main message loop
+        # Main message loop with error recovery
+        consecutive_errors = 0
+        max_consecutive_errors = 5
+        
         while True:
             try:
                 # Receive message from client
                 message_data = await connection.receive_message()
                 
-                # Validate message format
-                if not isinstance(message_data, dict) or "content" not in message_data:
+                # Reset error counter on successful message
+                consecutive_errors = 0
+                
+                # Validate basic message format
+                if not isinstance(message_data, dict) or "type" not in message_data:
                     await connection.send_message(create_error_message(
-                        "Invalid message format",
+                        "Invalid message format - must be JSON object with 'type' field",
                         "INVALID_FORMAT"
                     ))
                     continue
                 
                 message_type = message_data.get("type", "chat")
                 
+                # Validate message-specific requirements
                 if message_type == "chat":
+                    if "content" not in message_data:
+                        await connection.send_message(create_error_message(
+                            "Chat messages must have 'content' field",
+                            "MISSING_CONTENT"
+                        ))
+                        continue
                     await handle_chat_message(connection, message_data, user_id)
                 
                 elif message_type == "typing":
@@ -212,14 +99,39 @@ async def websocket_chat_endpoint(
                     ))
                 
             except json.JSONDecodeError:
+                consecutive_errors += 1
+                logger.warning(f"JSON decode error for {connection_id} (#{consecutive_errors})")
+                
+                if consecutive_errors >= max_consecutive_errors:
+                    logger.error(f"Too many consecutive JSON errors for {connection_id}, disconnecting")
+                    await connection.send_message(create_error_message(
+                        "Connection terminated due to repeated errors",
+                        "TOO_MANY_ERRORS"
+                    ))
+                    break
+                
                 await connection.send_message(create_error_message(
                     "Invalid JSON format",
                     "JSON_ERROR"
                 ))
                 continue
                 
+            except WebSocketDisconnect:
+                logger.info(f"WebSocket client disconnected: {connection_id}")
+                break
+                
             except Exception as e:
-                logger.error(f"Error processing message for {connection_id}: {str(e)}")
+                consecutive_errors += 1
+                logger.error(f"Error processing message for {connection_id} (#{consecutive_errors}): {str(e)}")
+                
+                if consecutive_errors >= max_consecutive_errors:
+                    logger.error(f"Too many consecutive errors for {connection_id}, disconnecting")
+                    await connection.send_message(create_error_message(
+                        "Connection terminated due to repeated errors",
+                        "TOO_MANY_ERRORS"
+                    ))
+                    break
+                
                 await connection.send_message(create_error_message(
                     "Error processing message",
                     "PROCESSING_ERROR"
@@ -257,6 +169,29 @@ async def handle_chat_message(connection, message_data: Dict[str, Any], user_id:
             await connection.send_message(ErrorResponse.message_too_long(1000))
             return
         
+        # Authenticate on first message if token is provided
+        token = message_data.get("token")
+        if token and connection.status == ConnectionStatus.CONNECTED:
+            try:
+                # Use lightweight authentication to avoid Laravel API calls
+                if await websocket_manager.authenticate(connection.connection_id, token, use_lightweight=True):
+                    connection.status = ConnectionStatus.AUTHENTICATED
+                    await connection.send_message(create_system_message(
+                        "Authentication successful. You can now access personalized features.",
+                        "success"
+                    ))
+                else:
+                    await connection.send_message(create_error_message(
+                        "Authentication failed - continuing as guest",
+                        "AUTH_WARNING"
+                    ))
+            except Exception as e:
+                logger.warning(f"Authentication failed for connection {connection.connection_id}: {str(e)}")
+                await connection.send_message(create_error_message(
+                    "Authentication failed - continuing as guest",
+                    "AUTH_WARNING"
+                ))
+        
         # Check rate limits
         is_allowed, rate_limit_reason = websocket_rate_limiter.is_allowed(
             user_id, 
@@ -266,6 +201,9 @@ async def handle_chat_message(connection, message_data: Dict[str, Any], user_id:
         if not is_allowed:
             await connection.send_message(create_rate_limit_error(60))
             return
+        
+        # Get or create conversation ID
+        conversation_id = message_data.get("conversation_id") or connection.connection_id
         
         # Get session context
         session_context = await websocket_manager.get_user_session(user_id)
@@ -285,28 +223,30 @@ async def handle_chat_message(connection, message_data: Dict[str, Any], user_id:
         await save_conversation_message(
             user_id=user_id,
             message=user_message,
-            conversation_id=connection.connection_id
+            conversation_id=conversation_id
         )
         
         # Send typing indicator to show AI is processing
         await connection.send_message({
             "type": "typing",
             "is_typing": True,
-            "message": "AI is thinking..."
+            "message": "AI is thinking...",
+            "conversation_id": conversation_id
         })
         
-        # Process message with AI service (use connection_id as conversation_id for memory consistency)
+        # Process message with AI service
         ai_response = await ai_service.process_user_message(
             user_id=user_id,
             message=content,
             session_context=session_context,
-            conversation_id=connection.connection_id
+            conversation_id=conversation_id
         )
         
         # Stop typing indicator
         await connection.send_message({
             "type": "typing",
-            "is_typing": False
+            "is_typing": False,
+            "conversation_id": conversation_id
         })
         
         # Send AI response
@@ -319,6 +259,9 @@ async def handle_chat_message(connection, message_data: Dict[str, Any], user_id:
             user_intent=ai_response.user_intent,
             entities_found=ai_response.entities_found
         )
+        
+        # Add conversation ID to response
+        response_message["conversation_id"] = conversation_id
         
         await connection.send_message(response_message)
         
@@ -341,14 +284,19 @@ async def handle_typing_indicator(connection, message_data: Dict[str, Any], user
     """
     try:
         is_typing = message_data.get("is_typing", False)
+        conversation_id = message_data.get("conversation_id")
         
-        # Broadcast typing status to other connections (if needed)
-        # For now, just acknowledge
+        # Acknowledge typing indicator
         await connection.send_message({
             "type": "typing_ack",
             "user_id": user_id,
-            "is_typing": is_typing
+            "is_typing": is_typing,
+            "conversation_id": conversation_id,
+            "timestamp": datetime.now().isoformat()
         })
+        
+        # Note: In a multi-user chat, we would broadcast this to other users
+        # For now, we just acknowledge receipt
         
     except Exception as e:
         logger.error(f"Error handling typing indicator: {str(e)}")
@@ -362,9 +310,11 @@ async def handle_heartbeat(connection):
     """
     try:
         await connection.send_message({
-            "type": "heartbeat",
-            "timestamp": connection.last_activity.isoformat(),
-            "status": "alive"
+            "type": "heartbeat_response",
+            "timestamp": datetime.now().isoformat(),
+            "status": "alive",
+            "connection_id": connection.connection_id,
+            "last_activity": connection.last_activity.isoformat()
         })
         
     except Exception as e:
@@ -412,11 +362,17 @@ async def websocket_admin_endpoint(
             "data": stats
         })
         
-        # Admin monitoring loop
+        # Admin monitoring loop with error recovery
+        consecutive_errors = 0
+        max_consecutive_errors = 3
+        
         while True:
             try:
                 message_data = await connection.receive_message()
                 command = message_data.get("command")
+                
+                # Reset error counter on successful message
+                consecutive_errors = 0
                 
                 if command == "get_stats":
                     stats = websocket_manager.get_connection_stats()
@@ -455,13 +411,38 @@ async def websocket_admin_endpoint(
                     ))
                 
             except json.JSONDecodeError:
+                consecutive_errors += 1
+                logger.warning(f"Admin JSON decode error for {connection_id} (#{consecutive_errors})")
+                
+                if consecutive_errors >= max_consecutive_errors:
+                    logger.error(f"Too many consecutive JSON errors for admin {connection_id}, disconnecting")
+                    await connection.send_message(create_error_message(
+                        "Admin connection terminated due to repeated errors",
+                        "TOO_MANY_ERRORS"
+                    ))
+                    break
+                
                 await connection.send_message(create_error_message(
                     "Invalid JSON format",
                     "JSON_ERROR"
                 ))
                 
+            except WebSocketDisconnect:
+                logger.info(f"Admin WebSocket client disconnected: {connection_id}")
+                break
+                
             except Exception as e:
-                logger.error(f"Admin endpoint error: {str(e)}")
+                consecutive_errors += 1
+                logger.error(f"Admin endpoint error for {connection_id} (#{consecutive_errors}): {str(e)}")
+                
+                if consecutive_errors >= max_consecutive_errors:
+                    logger.error(f"Too many consecutive errors for admin {connection_id}, disconnecting")
+                    await connection.send_message(create_error_message(
+                        "Admin connection terminated due to repeated errors",
+                        "TOO_MANY_ERRORS"
+                    ))
+                    break
+                
                 await connection.send_message(create_error_message(
                     "Error processing admin command",
                     "ADMIN_ERROR"
@@ -549,7 +530,10 @@ async def websocket_voice_stream_endpoint(
         
         logger.info(f"Real-time voice session created: {voice_session.session_id}")
         
-        # Main message loop for real-time audio processing
+        # Main message loop for real-time audio processing with error recovery
+        consecutive_errors = 0
+        max_consecutive_errors = 10  # Higher limit for voice processing
+        
         while True:
             try:
                 # Try to receive bytes first (for audio data)
@@ -557,6 +541,7 @@ async def websocket_voice_stream_endpoint(
                     audio_data = await websocket.receive_bytes()
                     # Process real-time audio chunk
                     await voice_session.process_audio_chunk(audio_data)
+                    consecutive_errors = 0  # Reset on successful processing
                     continue
                     
                 except Exception:
@@ -568,6 +553,8 @@ async def websocket_voice_stream_endpoint(
                     data = await websocket.receive_text()
                     message_data = json.loads(data)
                     message_type = message_data.get("type", "unknown")
+                    
+                    consecutive_errors = 0  # Reset on successful message
                     
                     if message_type == "audio_chunk_base64":
                         # Handle base64 encoded audio
@@ -613,7 +600,14 @@ async def websocket_voice_stream_endpoint(
                         })
                         
                 except json.JSONDecodeError:
-                    # Invalid JSON - might be raw audio as text
+                    consecutive_errors += 1
+                    logger.warning(f"Voice JSON decode error for {voice_session.session_id} (#{consecutive_errors})")
+                    
+                    if consecutive_errors >= max_consecutive_errors:
+                        logger.error(f"Too many consecutive JSON errors for voice session {voice_session.session_id}, disconnecting")
+                        await voice_session.send_error_message("Voice session terminated due to repeated errors")
+                        break
+                    
                     await voice_session.send_error_message("Invalid message format. Expected JSON or binary audio data.")
                     
             except WebSocketDisconnect:
@@ -621,7 +615,15 @@ async def websocket_voice_stream_endpoint(
                 break
                 
             except Exception as e:
-                logger.error(f"Error in voice session {voice_session.session_id}: {str(e)}")
+                consecutive_errors += 1
+                logger.error(f"Error in voice session {voice_session.session_id} (#{consecutive_errors}): {str(e)}")
+                
+                if consecutive_errors >= max_consecutive_errors:
+                    logger.error(f"Too many consecutive errors for voice session {voice_session.session_id}, terminating")
+                    if voice_session:
+                        await voice_session.send_error_message("Voice session terminated due to repeated errors")
+                    break
+                
                 if voice_session:
                     await voice_session.send_error_message(f"Session error: {str(e)}")
                 else:

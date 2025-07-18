@@ -275,6 +275,10 @@ class ChatMessage(BaseModel):
     timestamp: datetime = Field(default_factory=datetime.now)
     function_calls: List[Dict[str, Any]] = Field(default_factory=list)
     metadata: Optional[Dict[str, Any]] = None
+    entities: List[Dict[str, Any]] = Field(default_factory=list)  # Add entities field
+    intent: Optional[str] = None  # Add intent field
+    sentiment: Optional[str] = None  # Add sentiment field
+    message_type: MessageType = MessageType.CHAT  # Add message_type field
 
 class SessionContext(BaseModel):
     """User session context for maintaining conversation state"""
@@ -286,6 +290,8 @@ class SessionContext(BaseModel):
     started_at: datetime = Field(default_factory=datetime.now)
     last_activity: datetime = Field(default_factory=datetime.now)
     expires_at: datetime = Field(default_factory=lambda: datetime.now() + timedelta(hours=24))
+    is_active: bool = True
+    jwt_token: Optional[str] = None
     
     # Conversation context
     messages: List[ChatMessage] = Field(default_factory=list)
@@ -362,6 +368,8 @@ class MessageResponse(BaseModel):
     user_intent: Optional[str] = None
     tokens_used: Optional[int] = None
     conversation_id: Optional[str] = None
+    recommendations: List[str] = Field(default_factory=list)  # Add recommendations field
+    entities_found: List[Dict[str, Any]] = Field(default_factory=list)  # Add entities_found field
 
 class Conversation(BaseModel):
     """Complete conversation model"""

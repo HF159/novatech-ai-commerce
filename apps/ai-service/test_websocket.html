@@ -68,7 +68,7 @@
             updateStatus('Connecting...', 'connecting');
             
             // Use the test endpoint that doesn't require authentication
-            ws = new WebSocket('ws://localhost:3000/ws/chat/test?user_id=test_user');
+            ws = new WebSocket('ws://localhost:8003/ws/chat/test?user_id=test_user');
             
             ws.onopen = function(event) {
                 updateStatus('Connected', 'connected');

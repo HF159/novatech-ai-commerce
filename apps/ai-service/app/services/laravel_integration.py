@@ -1884,7 +1884,7 @@ class LaravelIntegrationClient:
             # Transform data to match Laravel's expected format
             laravel_email_data = {
                 "user_id": email_data.get("user_id"),
-                "user_email": email_data.get("user_email", email_data.get("email")),
+                "user_email": email_data.get("user_email", email_data.get("email", email_data.get("to"))),
                 "subject": email_data.get("subject"),
                 "message": email_data.get("message", email_data.get("content")),
                 "include_coupon": email_data.get("include_coupon", False),

@@ -59,7 +59,7 @@ async def test_models():
         
         # Test enums
         print(f"  ✅ MessageRole enum: {MessageRole.USER.value}")
-        print(f"  ✅ MessageType enum: {MessageType.TEXT.value}")
+        print(f"  ✅ MessageType enum: {MessageType.CHAT.value}")
         
         return True
         

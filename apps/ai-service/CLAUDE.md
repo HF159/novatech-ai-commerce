@@ -59,13 +59,13 @@ python scripts/setup_databases.py
 ### Development Server
 ```bash
 # Run development server
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8003
 
 # Run with specific configuration
 python -m app.main
 
 # Health check
-curl http://localhost:8000/health
+curl http://localhost:8003/health
 ```
 
 ### Testing
@@ -449,7 +449,7 @@ NEO4J_PASSWORD=your-neo4j-password
 
 # WebSocket Configuration
 WEBSOCKET_HOST=0.0.0.0
-WEBSOCKET_PORT=8001
+WEBSOCKET_PORT=8003
 MAX_CONNECTIONS=1000
 
 # Security
@@ -464,7 +464,7 @@ PUSH_NOTIFICATION_KEY=your-push-key
 ## API Endpoints
 
 ### WebSocket Endpoints
-- `GET /ws/chat` - Real-time chat for React widget
+- `GET /ws/chat` - Real-time chat for React widget  
 - `GET /ws/chat/admin` - Admin monitoring interface
 
 ### REST API v1

@@ -49,7 +49,7 @@ class BusinessAIService:
             },
             {
                 "name": "create_personalized_coupons",
-                "description": "Create unique personalized coupons for each user based on their cart/wishlist",
+                "description": "Create unique personalized coupons for each user in the system. IMPORTANT: This function ONLY creates coupons in the database and does NOT send any emails or notifications to users. To send the coupons to users via email, you MUST call send_coupon_emails() or send_email() as a separate function after creating the coupons.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -68,7 +68,7 @@ class BusinessAIService:
             },
             {
                 "name": "send_email",
-                "description": "Send a general email to a user",
+                "description": "Send a general email to a single user. Use this for simple emails without coupons or complex formatting.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -82,7 +82,7 @@ class BusinessAIService:
             },
             {
                 "name": "send_custom_email",
-                "description": "Send fully custom email to any recipient with complete control over content",
+                "description": "Send fully customized email to any recipient with complete control over content, sender name, and formatting. Use this for complex emails with custom branding or specific messaging.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -97,7 +97,7 @@ class BusinessAIService:
             },
             {
                 "name": "send_coupon_emails",
-                "description": "Send personalized coupon emails to users with their cart/wishlist details",
+                "description": "Send personalized coupon emails to users with their cart/wishlist details. IMPORTANT: Use this function to email coupons to users after creating them with create_personalized_coupons(). This function handles the actual email delivery to users.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -156,11 +156,11 @@ class BusinessAIService:
         self._current_admin_token = admin_token
         
         try:
-            # CRITICAL FIX: Generate conversation_id if not provided
+            # CRITICAL FIX: Get or create active conversation instead of always creating new one
             if not conversation_id:
                 from app.database.mongodb import get_or_create_active_conversation
                 conversation_id = await get_or_create_active_conversation(owner_id)
-                logger.info(f"Generated conversation_id: {conversation_id}")
+                logger.info(f"Using active conversation_id: {conversation_id}")
             
             # CRITICAL FIX: Save user message to conversation before AI processing
             user_message = ChatMessage(
@@ -199,9 +199,9 @@ class BusinessAIService:
                         {"conversation_id": conversation_id}
                     )
                     
-                    # If conversation not found, try to create it
+                    # If conversation not found, it means conversation_id is invalid or expired
                     if not conversation:
-                        from app.database.mongodb import get_or_create_active_conversation
+                        logger.warning(f"Conversation {conversation_id} not found, starting fresh conversation")
                         conversation_id = await get_or_create_active_conversation(owner_id)
                         conversation = await db.conversations.find_one(
                             {"conversation_id": conversation_id}
@@ -278,20 +278,22 @@ class BusinessAIService:
             message_content = response.choices[0].message
             processing_time = (datetime.now() - start_time).total_seconds()
             
-            # Handle function calls
-            if message_content.function_call:
+            # Handle function calls (support multiple function calls in sequence)
+            all_function_calls = []
+            current_messages = messages.copy()
+            max_function_calls = 5  # Prevent infinite loops
+            function_call_count = 0
+            
+            while message_content.function_call and function_call_count < max_function_calls:
+                function_call_count += 1
+                logger.info(f"Processing function call {function_call_count}: {message_content.function_call.name}")
+                
+                # Execute the function
                 function_result = await self._execute_business_function(
                     message_content.function_call
                 )
                 
-                # Generate final response with function results
-                final_response = await self._generate_business_response(
-                    message, function_result, messages
-                )
-                
-                # Debug: Log the structure we're trying to create FunctionCall from
-                logger.info(f"Creating FunctionCall with name: {message_content.function_call.name}")
-                logger.info(f"Arguments: {message_content.function_call.arguments}")
+                # Debug: Log the function call details
                 logger.info(f"Function result type: {type(function_result)}")
                 logger.info(f"Function result content: {function_result}")
                 
@@ -306,7 +308,6 @@ class BusinessAIService:
                     )
                 except Exception as e:
                     logger.error(f"Failed to create FunctionCall object: {str(e)}")
-                    logger.error(f"Data types - name: {type(message_content.function_call.name)}, arguments: {type(message_content.function_call.arguments)}")
                     # Create a minimal FunctionCall object
                     function_call_obj = FunctionCall(
                         name=str(message_content.function_call.name),
@@ -315,13 +316,52 @@ class BusinessAIService:
                         error=str(e)
                     )
                 
+                all_function_calls.append(function_call_obj)
+                
+                # Add the function call and result to the conversation
+                current_messages.append({
+                    "role": "assistant",
+                    "content": None,
+                    "function_call": {
+                        "name": message_content.function_call.name,
+                        "arguments": message_content.function_call.arguments
+                    }
+                })
+                
+                current_messages.append({
+                    "role": "function",
+                    "name": message_content.function_call.name,
+                    "content": json.dumps(function_result)
+                })
+                
+                # Let the AI decide if it needs to make another function call
+                response = await self.client.chat.completions.create(
+                    model=self.model,
+                    messages=current_messages,
+                    functions=self.business_functions,
+                    function_call="auto",
+                    max_tokens=self.max_tokens,
+                    temperature=self.temperature
+                )
+                
+                message_content = response.choices[0].message
+                
+                # If no more function calls, break the loop
+                if not message_content.function_call:
+                    break
+            
+            # Handle the case when function calls were made
+            if all_function_calls:
+                # Generate final response
+                final_response = message_content.content or "Task completed successfully."
+                
                 ai_response = MessageResponse(
                     content=final_response,
                     message_id=conversation_id or f"biz_{datetime.now().timestamp()}",
                     processing_time=processing_time,
                     tokens_used=response.usage.total_tokens,
                     user_intent="business_analytics",
-                    function_calls=[function_call_obj],
+                    function_calls=all_function_calls,
                     timestamp=datetime.now(),
                     conversation_id=conversation_id
                 )
@@ -331,7 +371,7 @@ class BusinessAIService:
                     role=MessageRole.ASSISTANT,
                     content=ai_response.content,
                     timestamp=datetime.now(),
-                    function_calls=[function_call_obj.dict()] if function_call_obj else [],
+                    function_calls=[call.dict() for call in all_function_calls] if all_function_calls else [],
                     metadata={
                         "message_type": MessageType.BUSINESS_QUERY,
                         "tokens_used": ai_response.tokens_used,
@@ -349,7 +389,6 @@ class BusinessAIService:
                 logger.info(f"AI message saved: {ai_saved} for conversation {conversation_id}")
                 
                 return ai_response
-            
             else:
                 # Direct response without function call
                 ai_response = MessageResponse(
@@ -403,10 +442,14 @@ class BusinessAIService:
 
 You have access to tools for cart and wishlist marketing:
 - Get users with cart/wishlist items
-- Create personalized coupons
-- Send marketing emails
+- Create personalized coupons (ONLY creates coupons, does NOT send emails)
+- Send marketing emails (separate function for email delivery)
 
-Answer the owner's questions directly and concisely. Only use tools when specifically requested. Do not provide unsolicited recommendations or analysis unless explicitly asked."""
+IMPORTANT: When a user asks you to create and send coupons, you must use TWO separate functions:
+1. First use create_personalized_coupons() to create the coupons
+2. Then use send_coupon_emails() or send_email() to send them to users
+
+Answer the owner's questions directly and concisely. Use multiple tools when needed to complete the requested task. Do not provide unsolicited recommendations or analysis unless explicitly asked."""
 
     async def _execute_business_function(self, function_call) -> Dict[str, Any]:
         """Execute business function with full admin access"""

@@ -66,14 +66,14 @@ async def send_owner_message(
         user_message = ChatMessage(
             role=MessageRole.USER,
             content=message_content,
-            message_type=MessageType.TEXT,
+            message_type=MessageType.CHAT,
             timestamp=datetime.now()
         )
         
         ai_message = ChatMessage(
             role=MessageRole.ASSISTANT,
             content=response["content"],
-            message_type=MessageType.TEXT,
+            message_type=MessageType.CHAT,
             timestamp=datetime.now(),
             metadata={
                 "actions_created": response.get("actions_created", []),

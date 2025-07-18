@@ -1254,7 +1254,7 @@ Total Conversations: {memory_context.long_term.total_conversations}"""
             ai_message = ChatMessage(
                 role=MessageRole.ASSISTANT,
                 content=response.content,
-                message_type=MessageType.TEXT,
+                message_type=MessageType.CHAT,
                 function_call=None,
                 function_result={"function_calls": response.function_calls} if response.function_calls else {},
                 tokens_used=response.tokens_used,

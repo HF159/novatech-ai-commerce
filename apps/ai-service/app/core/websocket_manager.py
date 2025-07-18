@@ -16,8 +16,9 @@ from enum import Enum
 from app.config.settings_simple import settings
 from app.models.conversation import SessionContext, ChatMessage, MessageRole
 from app.models.user import UserProfile
-from app.core.auth import WebSocketAuth, AuthenticationError
+from app.core.auth import WebSocketAuth, AuthenticationError, auth_service
 from app.config.database import get_mongodb
+from app.core.websocket_circuit_breaker import websocket_circuit_breaker
 
 logger = logging.getLogger(__name__)
 
@@ -66,9 +67,18 @@ class WebSocketConnection:
             await self.websocket.send_text(json.dumps(message))
             self.messages_sent += 1
             self.last_activity = datetime.now()
+            
+            # Record success with circuit breaker
+            websocket_circuit_breaker.record_success(self.connection_id)
+            
         except Exception as e:
             logger.error(f"Failed to send message to {self.connection_id}: {str(e)}")
             self.status = ConnectionStatus.ERROR
+            
+            # Record error with circuit breaker
+            should_terminate = websocket_circuit_breaker.record_error(self.connection_id, "send_message")
+            if should_terminate:
+                raise ConnectionError(f"Connection {self.connection_id} terminated due to excessive errors")
     
     async def receive_message(self) -> Dict[str, Any]:
         """Receive and parse message from WebSocket client"""
@@ -77,11 +87,23 @@ class WebSocketConnection:
             message = json.loads(data)
             self.messages_received += 1
             self.last_activity = datetime.now()
+            
+            # Record success with circuit breaker
+            websocket_circuit_breaker.record_success(self.connection_id)
+            
             return message
         except json.JSONDecodeError:
+            # Record error with circuit breaker
+            should_terminate = websocket_circuit_breaker.record_error(self.connection_id, "json_decode")
+            if should_terminate:
+                raise ConnectionError(f"Connection {self.connection_id} terminated due to excessive JSON errors")
             raise ValueError("Invalid JSON message")
         except Exception as e:
             logger.error(f"Failed to receive message from {self.connection_id}: {str(e)}")
+            # Record error with circuit breaker
+            should_terminate = websocket_circuit_breaker.record_error(self.connection_id, "receive_message")
+            if should_terminate:
+                raise ConnectionError(f"Connection {self.connection_id} terminated due to excessive errors")
             raise
     
     def is_expired(self, timeout_minutes: int = 30) -> bool:
@@ -152,12 +174,22 @@ class WebSocketManager:
         Returns:
             WebSocketConnection: Connection wrapper
         """
+        # Extract client information before accepting
+        client_ip = websocket.client.host if websocket.client else "unknown"
+        
+        # Check circuit breaker before accepting connection
+        can_connect, reason = websocket_circuit_breaker.can_connect(client_ip)
+        if not can_connect:
+            logger.warning(f"Connection rejected for {client_ip}: {reason}")
+            await websocket.close(code=1008, reason=reason)
+            raise ConnectionError(f"Connection rejected: {reason}")
+        
         await websocket.accept()
         
         connection = WebSocketConnection(websocket, connection_id)
         
-        # Extract client information
-        connection.client_ip = websocket.client.host if websocket.client else None
+        # Set client information
+        connection.client_ip = client_ip
         connection.user_agent = websocket.headers.get("user-agent")
         
         self.connections[connection_id] = connection
@@ -165,17 +197,21 @@ class WebSocketManager:
         
         self.total_connections += 1
         
-        logger.info(f"WebSocket connected: {connection_id}")
+        # Register with circuit breaker
+        websocket_circuit_breaker.register_connection(connection_id, client_ip)
+        
+        logger.info(f"WebSocket connected: {connection_id} from {client_ip}")
         
         return connection
     
-    async def authenticate(self, connection_id: str, token: str) -> bool:
+    async def authenticate(self, connection_id: str, token: str, use_lightweight: bool = False) -> bool:
         """
         Authenticate WebSocket connection
         
         Args:
             connection_id: Connection identifier
             token: JWT authentication token
+            use_lightweight: Use lightweight authentication (no Laravel API calls)
             
         Returns:
             bool: True if authentication successful
@@ -186,8 +222,13 @@ class WebSocketManager:
         connection = self.connections[connection_id]
         
         try:
-            # Authenticate with token
-            token_data = await WebSocketAuth.authenticate(token)
+            # Choose authentication method
+            if use_lightweight:
+                # Use lightweight authentication to avoid Laravel API calls
+                token_data = await auth_service.authenticate_websocket_lightweight(token)
+            else:
+                # Use full authentication with Laravel API
+                token_data = await WebSocketAuth.authenticate(token)
             
             # Set user information
             connection.user_id = token_data.user_id
@@ -201,7 +242,7 @@ class WebSocketManager:
             # Create or restore session context
             await self._create_session_context(connection, token_data.user_id, token)
             
-            logger.info(f"WebSocket authenticated: {connection_id} for user {token_data.user_id}")
+            logger.info(f"WebSocket authenticated: {connection_id} for user {token_data.user_id} (lightweight: {use_lightweight})")
             
             return True
             
@@ -241,6 +282,9 @@ class WebSocketManager:
         # Remove from connections
         del self.connections[connection_id]
         connection.status = ConnectionStatus.DISCONNECTED
+        
+        # Remove from circuit breaker
+        websocket_circuit_breaker.remove_connection(connection_id)
         
         logger.info(f"WebSocket disconnected: {connection_id}")
     
@@ -461,6 +505,9 @@ class WebSocketManager:
                 
                 # Clean up inactive sessions
                 await self._cleanup_inactive_sessions()
+                
+                # Clean up circuit breaker
+                websocket_circuit_breaker.cleanup_expired_blocks()
                 
                 # Wait before next cleanup
                 await asyncio.sleep(60)  # Run every minute

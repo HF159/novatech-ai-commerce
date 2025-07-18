@@ -114,10 +114,10 @@ async def lifespan(app: FastAPI):
         logger.info("🎉 ======================================")
         logger.info("🎉 AI ECOMMERCE SERVICE READY!")
         logger.info("🎉 ======================================")
-        logger.info("🔗 WebSocket Voice Stream: ws://0.0.0.0:8001/ws/voice/stream")
-        logger.info("📚 API Documentation: http://0.0.0.0:8001/docs")
-        logger.info("💡 Health Check: http://0.0.0.0:8001/health")
-        logger.info("🎤 Voice Capabilities: http://0.0.0.0:8001/api/v1/realtime-voice/capabilities")
+        logger.info(f"🔗 WebSocket Voice Stream: ws://0.0.0.0:{settings.PORT}/ws/voice/stream")
+        logger.info(f"📚 API Documentation: http://0.0.0.0:{settings.PORT}/docs")
+        logger.info(f"💡 Health Check: http://0.0.0.0:{settings.PORT}/health")
+        logger.info(f"🎤 Voice Capabilities: http://0.0.0.0:{settings.PORT}/api/v1/realtime-voice/capabilities")
         
     except Exception as e:
         logger.error(f"Failed to start application: {str(e)}")

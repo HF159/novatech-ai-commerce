@@ -61,6 +61,7 @@ class VoiceQuery(BaseModel):
     
     # Query processing
     query_type: Optional[AnalyticsQueryType] = None
+    conversation_id: Optional[str] = None  # Conversation ID for continuity
     extracted_parameters: Dict[str, Any] = Field(default_factory=dict)
     
     # Response data
