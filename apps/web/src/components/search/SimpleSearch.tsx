@@ -32,7 +32,7 @@ const SimpleSearch: React.FC<SimpleSearchProps> = ({
   return (
     <div className={`relative ${className}`}>
       <form onSubmit={handleSubmit} className="relative">
-        <div className="relative bg-white/10 backdrop-blur-xl border border-white/20 rounded-2xl focus-within:border-blue-400 transition-all duration-300">
+        <div className="relative bg-white/10 backdrop-blur-xl border border-white/20 rounded-full focus-within:border-blue-400 transition-all duration-300">
           <div className="flex items-center">
             {/* Search Icon */}
             <div className="pl-4 pr-3">
@@ -54,7 +54,7 @@ const SimpleSearch: React.FC<SimpleSearchProps> = ({
             {/* Search Button */}
             <button
               type="submit"
-              className="m-1.5 px-6 py-2 bg-gradient-to-r from-blue-500 to-purple-500 text-white text-sm font-semibold rounded-xl hover:from-purple-500 hover:to-pink-500 transition-all duration-300"
+              className="m-1.5 px-6 py-2 bg-gradient-to-r from-blue-500 to-purple-500 text-white text-sm font-semibold rounded-full hover:from-purple-500 hover:to-pink-500 transition-all duration-300"
             >
               Search
             </button>

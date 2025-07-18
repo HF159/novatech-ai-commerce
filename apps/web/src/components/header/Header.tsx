@@ -183,14 +183,14 @@ const Header: React.FC = () => {
               <div className="relative">
                 <img 
                   src="/Flux_Dev_a_surreal_and_vibrant_cinematic_photograph_featuring__0.jpg" 
-                  alt="Retail System Logo" 
+                  alt="TechNova Logo" 
                   className="w-10 h-10 rounded-xl object-cover transform group-hover:scale-110 transition-all duration-500 shadow-lg"
                 />
                 <div className="absolute inset-0 bg-gradient-to-br from-[var(--accent-electric)]/20 to-[var(--accent-purple)]/20 rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-500"></div>
               </div>
               <div>
                 <h1 className="text-xl font-bold bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] bg-clip-text text-transparent">
-                  Retail System
+                  TechNova
                 </h1>
                 <p className="text-xs text-[var(--text-secondary)] -mt-0.5">E-Commerce Store</p>
               </div>
@@ -198,14 +198,54 @@ const Header: React.FC = () => {
           </div>
 
           {/* Desktop Enhanced Search */}
-          <div className="hidden md:flex flex-1 max-w-2xl mx-8">
+          <div className="hidden md:flex flex-1 max-w-2xl mx-8 items-center space-x-4">
             <SimpleSearch
               placeholder="Search for products, brands, or categories..."
-              className="w-full"
+              className="flex-1"
               onSearch={(query) => {
                 navigate(`/products?q=${encodeURIComponent(query)}`);
               }}
             />
+            {/* Categories Button - positioned outside search bar */}
+            <div className="relative" ref={categoriesRef}>
+              <button
+                onClick={() => setShowCategoriesMenu(!showCategoriesMenu)}
+                className="group flex items-center space-x-1 px-4 py-2.5 bg-gradient-to-r from-[var(--accent-electric)]/20 to-[var(--accent-purple)]/20 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] text-sm font-medium transition-all duration-300 rounded-full border border-white/20 hover:border-white/40"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+                <span>Categories</span>
+                <svg className={`w-3 h-3 transition-transform duration-200 ${showCategoriesMenu ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              
+              {/* Categories Dropdown Menu */}
+              {showCategoriesMenu && (
+                <div className="absolute top-full right-0 mt-2 w-48 bg-[var(--bg-secondary)] border border-white/30 rounded-xl py-2 z-50 animate-fade-in-up backdrop-blur-xl shadow-2xl">
+                  {categories.length > 0 ? (
+                    categories.map((category) => (
+                      <Link
+                        key={category.id}
+                        to={`/products?category=${category.slug}`}
+                        className="flex items-center space-x-3 px-4 py-2 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] hover:bg-white/5 transition-all duration-300"
+                        onClick={() => setShowCategoriesMenu(false)}
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          {getCategoryIcon(category.name)}
+                        </svg>
+                        <span>{category.name}</span>
+                      </Link>
+                    ))
+                  ) : (
+                    <div className="px-4 py-2 text-[var(--text-secondary)] text-sm">
+                      No categories available
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Mobile Search Button */}
@@ -283,63 +323,6 @@ const Header: React.FC = () => {
           </div>
         )}
 
-        {/* Desktop Navigation */}
-        <nav className="hidden md:block py-2 border-t border-white/10">
-          <div className="flex items-center justify-center space-x-6">
-            {/* Categories Dropdown */}
-            <div className="relative" ref={categoriesRef}>
-              <button
-                onClick={() => setShowCategoriesMenu(!showCategoriesMenu)}
-                className="group flex items-center space-x-1 px-3 py-1.5 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] text-sm font-medium transition-all duration-300"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-                <span>Categories</span>
-                <svg className={`w-3 h-3 transition-transform duration-200 ${showCategoriesMenu ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
-              
-              {/* Categories Dropdown Menu */}
-              {showCategoriesMenu && (
-                <div className="absolute top-full left-0 mt-2 w-48 bg-[var(--bg-secondary)] border border-white/30 rounded-xl py-2 z-50 animate-fade-in-up backdrop-blur-xl shadow-2xl">
-                  {categories.length > 0 ? (
-                    categories.map((category) => (
-                      <Link
-                        key={category.id}
-                        to={`/products?category=${category.slug}`}
-                        className="flex items-center space-x-3 px-4 py-2 text-[var(--text-secondary)] hover:text-[var(--accent-electric)] hover:bg-white/5 transition-all duration-300"
-                        onClick={() => setShowCategoriesMenu(false)}
-                      >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          {getCategoryIcon(category.name)}
-                        </svg>
-                        <span>{category.name}</span>
-                      </Link>
-                    ))
-                  ) : (
-                    <div className="px-4 py-2 text-[var(--text-secondary)] text-sm">
-                      No categories available
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-            
-            <span className="text-white/20">•</span>
-            
-            <Link
-              to="/deals"
-              className="group flex items-center space-x-1 px-3 py-1.5 bg-gradient-to-r from-red-500/20 to-pink-500/20 text-red-400 hover:text-red-300 text-sm font-medium transition-all duration-300 rounded-lg border border-red-500/30"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
-              </svg>
-              <span>Hot Deals</span>
-            </Link>
-          </div>
-        </nav>
 
         {/* Mobile Menu */}
         {isMobileMenuOpen && (
@@ -454,17 +437,6 @@ const Header: React.FC = () => {
                 </div>
               )}
 
-              {/* Mobile Hot Deals */}
-              <Link
-                to="/deals"
-                className="flex items-center justify-center space-x-2 bg-gradient-to-r from-red-500/20 to-pink-500/20 text-red-400 hover:text-red-300 py-3 rounded-xl border border-red-500/30 transition-all duration-300"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
-                </svg>
-                <span className="text-sm font-semibold">Hot Deals</span>
-              </Link>
             </div>
           </div>
         )}

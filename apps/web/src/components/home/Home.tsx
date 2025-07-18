@@ -2,13 +2,17 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store';
 import { fetchProducts } from '../../store/slices/productsSlice';
+import { fetchCategories } from '../../store/slices/categoriesSlice';
+// Removed getCategoryIcon import - using fallback icon
 
 const Home: React.FC = () => {
   const dispatch = useAppDispatch();
   const { products, isLoading } = useAppSelector((state) => state.products);
+  const { categories, isLoading: categoriesLoading } = useAppSelector((state) => state.categories);
 
   useEffect(() => {
     dispatch(fetchProducts({ limit: 8 }));
+    dispatch(fetchCategories());
   }, [dispatch]);
 
   return (
@@ -44,38 +48,38 @@ const Home: React.FC = () => {
             <div className="mb-8 animate-fade-in-up">
               <div className="inline-flex items-center space-x-4 mb-6">
                 <div className="relative">
-                  <div className="w-20 h-20 bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-3xl flex items-center justify-center transform hover:rotate-12 transition-all duration-500">
-                    <svg className="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                    </svg>
-                  </div>
+                  <img 
+                    src="/Flux_Dev_a_surreal_and_vibrant_cinematic_photograph_featuring__0.jpg" 
+                    alt="TechNova Logo" 
+                    className="w-20 h-20 rounded-3xl object-cover transform hover:rotate-12 transition-all duration-500 shadow-lg"
+                  />
                   <div className="absolute inset-0 bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-3xl blur-2xl opacity-50 animate-pulse"></div>
                 </div>
                 <div className="text-left">
-                  <h1 className="text-6xl md:text-8xl font-bold bg-gradient-to-r from-[var(--accent-electric)] via-white to-[var(--accent-purple)] bg-clip-text text-transparent leading-tight">
+                  <h1 className="text-4xl md:text-6xl font-bold bg-gradient-to-r from-[var(--accent-electric)] via-white to-[var(--accent-purple)] bg-clip-text text-transparent leading-tight">
                     TechNova
                   </h1>
-                  <p className="text-[var(--text-secondary)] text-lg -mt-2">Premium Technology Experience</p>
+                  <p className="text-[var(--text-secondary)] text-base -mt-2">Premium Technology Experience</p>
                 </div>
               </div>
             </div>
 
             <div className="space-y-6 animate-fade-in-up" style={{animationDelay: '0.3s'}}>
-              <h2 className="text-3xl md:text-5xl font-bold text-[var(--text-primary)] leading-tight">
+              <h2 className="text-2xl md:text-4xl font-bold text-[var(--text-primary)] leading-tight">
                 Discover the Future of 
                 <span className="block bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] bg-clip-text text-transparent">
                   Premium Technology
                 </span>
               </h2>
               
-              <p className="text-xl md:text-2xl text-[var(--text-secondary)] max-w-3xl mx-auto leading-relaxed">
+              <p className="text-lg md:text-xl text-[var(--text-secondary)] max-w-3xl mx-auto leading-relaxed">
                 Experience cutting-edge products with unmatched quality, innovative design, 
                 and exceptional performance. Welcome to the next generation of tech retail.
               </p>
             </div>
 
-            {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row gap-6 justify-center mt-12 animate-fade-in-up" style={{animationDelay: '0.6s'}}>
+            {/* CTA Button */}
+            <div className="flex justify-center mt-12 animate-fade-in-up" style={{animationDelay: '0.6s'}}>
               <Link
                 to="/products"
                 className="group relative btn-primary-gradient px-10 py-4 text-lg font-semibold transition-all duration-500 hover:scale-105"
@@ -88,20 +92,6 @@ const Home: React.FC = () => {
                   <span>Explore Products</span>
                 </span>
                 <div className="absolute inset-0 bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-2xl blur-lg opacity-0 group-hover:opacity-70 transition-all duration-500"></div>
-              </Link>
-              
-              <Link
-                to="/deals"
-                className="group relative glass border-2 border-[var(--accent-electric)]/50 text-[var(--accent-electric)] hover:text-white px-10 py-4 text-lg font-semibold transition-all duration-500 hover:scale-105"
-                aria-label="View current hot deals and discounts"
-              >
-                <span className="relative z-10 flex items-center space-x-3">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
-                  </svg>
-                  <span>Hot Deals</span>
-                </span>
-                <div className="absolute inset-0 bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-2xl opacity-0 group-hover:opacity-100 transition-all duration-500"></div>
               </Link>
             </div>
 
@@ -135,11 +125,11 @@ const Home: React.FC = () => {
       <section className="relative py-24">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-[var(--text-primary)] mb-6">
+            <h2 className="text-3xl md:text-4xl font-bold text-[var(--text-primary)] mb-6">
               Why Choose 
               <span className="bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] bg-clip-text text-transparent"> TechNova</span>
             </h2>
-            <p className="text-xl text-[var(--text-secondary)] max-w-3xl mx-auto">
+            <p className="text-lg text-[var(--text-secondary)] max-w-3xl mx-auto">
               Experience unparalleled service and cutting-edge technology with our premium features designed for the modern consumer.
             </p>
           </div>
@@ -156,7 +146,7 @@ const Home: React.FC = () => {
                 </div>
                 <div className="absolute inset-0 w-24 h-24 mx-auto bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-3xl blur-xl opacity-0 group-hover:opacity-30 transition-all duration-500"></div>
               </div>
-              <h3 className="text-2xl font-bold text-[var(--text-primary)] mb-4">Lightning Fast Delivery</h3>
+              <h3 className="text-xl font-bold text-[var(--text-primary)] mb-4">Lightning Fast Delivery</h3>
               <p className="text-[var(--text-secondary)] leading-relaxed">
                 Free worldwide shipping on all orders over $50. Get your premium tech products delivered in 24-48 hours with our express service.
               </p>
@@ -173,7 +163,7 @@ const Home: React.FC = () => {
                 </div>
                 <div className="absolute inset-0 w-24 h-24 mx-auto bg-gradient-to-br from-[var(--success)] to-emerald-400 rounded-3xl blur-xl opacity-0 group-hover:opacity-30 transition-all duration-500"></div>
               </div>
-              <h3 className="text-2xl font-bold text-[var(--text-primary)] mb-4">Premium Quality Guarantee</h3>
+              <h3 className="text-xl font-bold text-[var(--text-primary)] mb-4">Premium Quality Guarantee</h3>
               <p className="text-[var(--text-secondary)] leading-relaxed">
                 90-day money-back guarantee on all products. Every item is thoroughly tested and certified for premium quality and performance.
               </p>
@@ -190,7 +180,7 @@ const Home: React.FC = () => {
                 </div>
                 <div className="absolute inset-0 w-24 h-24 mx-auto bg-gradient-to-br from-[var(--warning)] to-orange-400 rounded-3xl blur-xl opacity-0 group-hover:opacity-30 transition-all duration-500"></div>
               </div>
-              <h3 className="text-2xl font-bold text-[var(--text-primary)] mb-4">24/7 Expert Support</h3>
+              <h3 className="text-xl font-bold text-[var(--text-primary)] mb-4">24/7 Expert Support</h3>
               <p className="text-[var(--text-secondary)] leading-relaxed">
                 Round-the-clock technical support from certified experts. Get instant help through live chat, phone, or video consultation.
               </p>
@@ -203,11 +193,11 @@ const Home: React.FC = () => {
       <section className="relative py-24">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-[var(--text-primary)] mb-6">
+            <h2 className="text-3xl md:text-4xl font-bold text-[var(--text-primary)] mb-6">
               Latest 
               <span className="bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] bg-clip-text text-transparent"> Products</span>
             </h2>
-            <p className="text-xl text-[var(--text-secondary)] max-w-3xl mx-auto">
+            <p className="text-lg text-[var(--text-secondary)] max-w-3xl mx-auto">
               Discover our latest selection of premium technology products, designed for the modern innovator.
             </p>
           </div>
@@ -343,40 +333,57 @@ const Home: React.FC = () => {
       <section className="relative py-24">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-headline text-[var(--text-primary)] mb-6">
+            <h2 className="text-3xl md:text-4xl font-bold text-headline text-[var(--text-primary)] mb-6">
               Shop by 
-              <span className="text-gradient"> Category</span>
+              <span className="text-gradient"> Categories</span>
             </h2>
-            <p className="text-xl text-[var(--text-secondary)] max-w-3xl mx-auto">
+            <p className="text-lg text-[var(--text-secondary)] max-w-3xl mx-auto">
               Discover our comprehensive range of premium technology categories, each curated for excellence.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
-            {/* TODO: Replace hardcoded categories with API data from backend */}
-            {[
-              { name: 'Smartphones', icon: '📱', count: '25+', color: 'from-[var(--accent-electric)] to-[var(--accent-purple)]' },
-              { name: 'Laptops', icon: '💻', count: '18+', color: 'from-[var(--accent-purple)] to-[var(--accent-pink)]' },
-              { name: 'Gaming', icon: '🎮', count: '32+', color: 'from-[var(--accent-pink)] to-[var(--accent-orange)]' },
-              { name: 'Audio', icon: '🎧', count: '45+', color: 'from-[var(--accent-orange)] to-[var(--accent-electric)]' },
-              { name: 'Accessories', icon: '🔌', count: '67+', color: 'from-[var(--accent-electric)] to-[var(--accent-neon)]' }
-            ].map((category, index) => (
-              <Link
-                key={category.name}
-                to={`/products?category=${category.name.toLowerCase()}`}
-                className="group card-modern p-6 text-center hover:scale-105 transition-all duration-300 animate-fade-in-up"
-                style={{animationDelay: `${index * 0.1}s`}}
-              >
-                <div className={`w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br ${category.color} flex items-center justify-center text-2xl transform group-hover:rotate-12 transition-all duration-300`}>
-                  {category.icon}
-                </div>
-                <h3 className="font-bold text-[var(--text-primary)] mb-2 group-hover:text-gradient transition-all duration-300">
-                  {category.name}
-                </h3>
-                <p className="text-[var(--text-muted)] text-sm">{category.count} Products</p>
-              </Link>
-            ))}
-          </div>
+          {categoriesLoading ? (
+            <div className="flex justify-center">
+              <div className="relative">
+                <div className="w-8 h-8 border-2 border-[var(--accent-electric)]/30 border-t-[var(--accent-electric)] rounded-full animate-spin"></div>
+              </div>
+            </div>
+          ) : categories && categories.length > 0 ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+              {categories.slice(0, 5).map((category, index) => {
+                const gradientColors = [
+                  'from-[var(--accent-electric)] to-[var(--accent-purple)]',
+                  'from-[var(--accent-purple)] to-[var(--accent-pink)]',
+                  'from-[var(--accent-pink)] to-[var(--accent-orange)]',
+                  'from-[var(--accent-orange)] to-[var(--accent-electric)]',
+                  'from-[var(--accent-electric)] to-[var(--accent-neon)]'
+                ];
+                
+                return (
+                  <Link
+                    key={category.id}
+                    to={`/products?category=${category.slug}`}
+                    className="group card-modern p-4 text-center hover:scale-105 transition-all duration-300 animate-fade-in-up"
+                    style={{animationDelay: `${index * 0.1}s`}}
+                  >
+                    <div className={`w-12 h-12 mx-auto mb-3 rounded-xl bg-gradient-to-br ${gradientColors[index % gradientColors.length]} flex items-center justify-center text-white transform group-hover:rotate-12 transition-all duration-300`}>
+                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                      </svg>
+                    </div>
+                    <h3 className="font-bold text-[var(--text-primary)] mb-1 text-sm group-hover:text-gradient transition-all duration-300">
+                      {category.name}
+                    </h3>
+                    <p className="text-[var(--text-muted)] text-xs">{category.productCount || 0} Products</p>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="text-center py-8">
+              <p className="text-[var(--text-secondary)]">No categories available at the moment.</p>
+            </div>
+          )}
         </div>
       </section>
 
@@ -403,81 +410,6 @@ const Home: React.FC = () => {
       </section>
 
 
-      {/* Testimonials Section */}
-      <section className="relative py-24">
-        <div className="container mx-auto px-4">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-headline text-[var(--text-primary)] mb-6">
-              What Our 
-              <span className="text-gradient"> Customers Say</span>
-            </h2>
-            <p className="text-xl text-[var(--text-secondary)] max-w-3xl mx-auto">
-              Real experiences from real customers who trust TechNova for their technology needs.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {/* TODO: Replace hardcoded testimonials with CMS or API data */}
-            {[
-              {
-                name: 'Sarah Chen',
-                role: 'Tech Entrepreneur',
-                avatar: 'https://images.unsplash.com/photo-1494790108755-2616b612c0e6?w=100',
-                content: 'TechNova has revolutionized how I shop for tech. The quality is unmatched and the customer service is phenomenal. My MacBook Pro arrived in perfect condition!',
-                rating: 5,
-                product: 'MacBook Pro 16"'
-              },
-              {
-                name: 'Marcus Rodriguez',
-                role: 'Gaming Enthusiast',
-                avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
-                content: 'The PlayStation 5 I ordered was delivered super fast and works perfectly. TechNova is now my go-to for all gaming gear. Absolutely incredible experience!',
-                rating: 5,
-                product: 'PlayStation 5'
-              },
-              {
-                name: 'Emily Watson',
-                role: 'Content Creator',
-                avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100',
-                content: 'Best tech retailer I\'ve ever used. The Sony headphones I bought have amazing sound quality and the whole shopping experience was seamless.',
-                rating: 5,
-                product: 'Sony WH-1000XM5'
-              }
-            ].map((testimonial, index) => (
-              <div
-                key={testimonial.name}
-                className="card-modern p-8 animate-fade-in-up"
-                style={{animationDelay: `${index * 0.2}s`}}
-              >
-                <div className="flex items-center space-x-1 mb-4">
-                  {[...Array(Number(testimonial.rating) || 0)].map((_, i) => (
-                    <svg key={i} className="w-5 h-5 text-[var(--accent-electric)] fill-current" viewBox="0 0 20 20">
-                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                    </svg>
-                  ))}
-                </div>
-                
-                <blockquote className="text-[var(--text-secondary)] leading-relaxed mb-6">
-                  "{testimonial.content}"
-                </blockquote>
-                
-                <div className="flex items-center space-x-4">
-                  <img
-                    src={testimonial.avatar}
-                    alt={testimonial.name}
-                    className="w-12 h-12 rounded-full object-cover"
-                  />
-                  <div>
-                    <div className="font-semibold text-[var(--text-primary)]">{testimonial.name}</div>
-                    <div className="text-sm text-[var(--text-muted)]">{testimonial.role}</div>
-                    <div className="text-xs text-[var(--accent-electric)] mt-1">Purchased: {testimonial.product}</div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* Newsletter Section */}
       <section className="relative py-24 mt-24">
@@ -494,11 +426,11 @@ const Home: React.FC = () => {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                   </svg>
                 </div>
-                <h2 className="text-4xl md:text-5xl font-bold text-[var(--text-primary)] mb-6">
+                <h2 className="text-3xl md:text-4xl font-bold text-[var(--text-primary)] mb-6">
                   Stay in the 
                   <span className="bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] bg-clip-text text-transparent"> Loop</span>
                 </h2>
-                <p className="text-xl text-[var(--text-secondary)] max-w-2xl mx-auto leading-relaxed">
+                <p className="text-lg text-[var(--text-secondary)] max-w-2xl mx-auto leading-relaxed">
                   Subscribe to our premium newsletter and be the first to know about exclusive tech deals, 
                   product launches, and insider industry insights.
                 </p>

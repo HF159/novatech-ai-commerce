@@ -27,10 +27,10 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
   return (
     <Card variant="glass" className="animate-fade-in-left">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <h3 className="text-xl font-bold text-[var(--text-primary)] flex items-center space-x-3">
-          <div className="w-8 h-8 bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-xl flex items-center justify-center">
-            <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-lg font-bold text-[var(--text-primary)] flex items-center space-x-2">
+          <div className="w-6 h-6 bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-lg flex items-center justify-center">
+            <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
             </svg>
           </div>
@@ -54,12 +54,12 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
         </Button>
       </div>
 
-      <div className="space-y-8">
+      <div className="space-y-6">
 
         {/* Price Range Filter */}
-        <div className="border-t border-white/10 pt-6">
-          <h4 className="text-base font-semibold text-[var(--text-primary)] mb-4 flex items-center space-x-2">
-            <div className="w-6 h-6 bg-gradient-to-br from-[var(--accent-electric)]/20 to-[var(--accent-purple)]/20 rounded-lg flex items-center justify-center">
+        <div className="border-t border-white/10 pt-4">
+          <h4 className="text-sm font-semibold text-[var(--text-primary)] mb-3 flex items-center space-x-2">
+            <div className="w-5 h-5 bg-gradient-to-br from-[var(--accent-electric)]/20 to-[var(--accent-purple)]/20 rounded-md flex items-center justify-center">
               <svg className="w-3 h-3 text-[var(--accent-electric)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
               </svg>
@@ -67,41 +67,47 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
             <span>Price Range</span>
           </h4>
           
-          <div className="space-y-4">
+          <div className="space-y-3">
             {/* Custom Price Range Inputs */}
             <div className="flex space-x-2">
-              <Input
-                type="number"
-                placeholder="Min"
-                value={filters.minPrice || ''}
-                onChange={(e) => onFilterChange({ minPrice: e.target.value ? Number(e.target.value) : undefined })}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    e.stopPropagation();
-                  }
-                }}
-                fullWidth
-              />
-              <Input
-                type="number"
-                placeholder="Max"
-                value={filters.maxPrice || ''}
-                onChange={(e) => onFilterChange({ maxPrice: e.target.value ? Number(e.target.value) : undefined })}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    e.stopPropagation();
-                  }
-                }}
-                fullWidth
-              />
+              <div className="flex-1">
+                <Input
+                  type="number"
+                  placeholder="Min"
+                  value={filters.minPrice || ''}
+                  onChange={(e) => onFilterChange({ minPrice: e.target.value ? Number(e.target.value) : undefined })}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }
+                  }}
+                  className="text-sm"
+                  fullWidth
+                />
+              </div>
+              <div className="flex-1">
+                <Input
+                  type="number"
+                  placeholder="Max"
+                  value={filters.maxPrice || ''}
+                  onChange={(e) => onFilterChange({ maxPrice: e.target.value ? Number(e.target.value) : undefined })}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }
+                  }}
+                  className="text-sm"
+                  fullWidth
+                />
+              </div>
             </div>
             
             {/* Quick Price Range Presets */}
-            <div className="space-y-2">
+            <div className="space-y-1">
               {priceRanges.map((range) => (
-                <label key={range.label} className="group flex items-center cursor-pointer py-2 px-3 rounded-lg hover:bg-white/5 transition-all duration-300">
+                <label key={range.label} className="group flex items-center cursor-pointer py-1.5 px-2 rounded-md hover:bg-white/5 transition-all duration-300">
                   <input
                     type="radio"
                     name="priceRange"
@@ -113,16 +119,16 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                     }}
                     className="sr-only"
                   />
-                  <div className={`w-4 h-4 border-2 rounded-full transition-all duration-300 mr-3 ${
+                  <div className={`w-3 h-3 border-2 rounded-full transition-all duration-300 mr-2 ${
                     filters.minPrice === range.min && filters.maxPrice === range.max
                       ? 'border-[var(--accent-electric)] bg-[var(--accent-electric)]'
                       : 'border-white/30 group-hover:border-[var(--accent-electric)] group-hover:scale-110'
                   }`}>
                     {filters.minPrice === range.min && filters.maxPrice === range.max && (
-                      <div className="w-2 h-2 m-1 bg-white rounded-full"></div>
+                      <div className="w-1 h-1 m-0.5 bg-white rounded-full"></div>
                     )}
                   </div>
-                  <span className="text-sm text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors duration-300 font-medium">{range.label}</span>
+                  <span className="text-xs text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors duration-300 font-medium">{range.label}</span>
                 </label>
               ))}
             </div>
@@ -135,7 +141,7 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
                   e.stopPropagation();
                   onFilterChange({ minPrice: undefined, maxPrice: undefined });
                 }}
-                className="w-full mt-3 py-2 px-3 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--accent-electric)] border border-white/20 rounded-lg hover:border-[var(--accent-electric)]/30 transition-all duration-300"
+                className="w-full mt-2 py-1.5 px-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent-electric)] border border-white/20 rounded-md hover:border-[var(--accent-electric)]/30 transition-all duration-300"
               >
                 Clear Price Filter
               </button>

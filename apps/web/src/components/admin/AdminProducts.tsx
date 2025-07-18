@@ -705,11 +705,11 @@ const AdminProducts: React.FC = () => {
                     <td className="py-4 px-6">
                       <div className="space-y-1">
                         <p className="text-sm font-bold text-[var(--accent-electric)]">
-                          {formatPrice(product.price)}
+                          {product.sale_price && product.sale_price !== product.price ? formatPrice(product.sale_price) : formatPrice(product.price)}
                         </p>
                         {product.sale_price && product.sale_price !== product.price && (
                           <p className="text-xs text-[var(--text-secondary)] line-through">
-                            {formatPrice(product.sale_price)}
+                            {formatPrice(product.price)}
                           </p>
                         )}
                       </div>
@@ -834,11 +834,11 @@ const AdminProducts: React.FC = () => {
 
                 <div className="flex items-center space-x-2">
                   <span className="text-lg font-bold text-[var(--accent-electric)]">
-                    {formatPrice(product.price)}
+                    {product.sale_price && product.sale_price !== product.price ? formatPrice(product.sale_price) : formatPrice(product.price)}
                   </span>
                   {product.sale_price && product.sale_price !== product.price && (
                     <span className="text-sm text-[var(--text-secondary)] line-through">
-                      {formatPrice(product.sale_price)}
+                      {formatPrice(product.price)}
                     </span>
                   )}
                 </div>

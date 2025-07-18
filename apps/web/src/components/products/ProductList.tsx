@@ -234,7 +234,7 @@ const ProductList: React.FC = () => {
             to={`/products/${product.slug}`}
             className="focus:outline-none focus:ring-2 focus:ring-[var(--accent-electric)] focus:ring-offset-2 focus:ring-offset-[var(--bg-primary)] rounded"
           >
-            <h3 className="font-bold text-[var(--text-primary)] text-lg leading-tight hover:text-[var(--accent-electric)] transition-colors duration-300 line-clamp-2 group-hover:text-gradient">
+            <h3 className="font-bold text-[var(--text-primary)] text-base leading-tight hover:text-[var(--accent-electric)] transition-colors duration-300 line-clamp-2 group-hover:text-gradient">
               <SearchHighlight 
                 text={product.name} 
                 searchTerm={query}
@@ -256,7 +256,7 @@ const ProductList: React.FC = () => {
           <div className="space-y-1">
             {product.salePrice ? (
               <div className="flex items-baseline space-x-2">
-                <span className="text-xl font-bold bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] bg-clip-text text-transparent">
+                <span className="text-lg font-bold bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] bg-clip-text text-transparent">
                   ${(Number(product.salePrice) || 0).toFixed(2)}
                 </span>
                 <span className="text-sm text-[var(--text-secondary)] line-through">
@@ -264,7 +264,7 @@ const ProductList: React.FC = () => {
                 </span>
               </div>
             ) : (
-              <span className="text-xl font-bold text-[var(--text-primary)]">
+              <span className="text-lg font-bold text-[var(--text-primary)]">
                 ${(Number(product.price) || 0).toFixed(2)}
               </span>
             )}
@@ -308,39 +308,39 @@ const ProductList: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[var(--bg-primary)] via-[var(--bg-secondary)] to-[var(--bg-tertiary)]">
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 py-6">
         {/* Modern Header */}
-        <div className="mb-8 animate-fade-in-up">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-            <div className="space-y-3">
-              <h1 className="text-4xl lg:text-5xl font-bold text-gradient leading-tight">
-                {query ? 'Search Results' : category ? `${category} Products` : 'Premium Products'}
-              </h1>
-              {query && (
-                <p className="text-lg text-[var(--text-secondary)]">
-                  Searching for <span className="text-[var(--accent-electric)] font-semibold">"{query}"</span>
-                </p>
-              )}
+        <div className="mb-6 animate-fade-in-up">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="flex flex-col lg:flex-row lg:items-center gap-4">
+              <div className="space-y-2">
+                <h1 className="text-2xl lg:text-3xl font-bold text-gradient leading-tight">
+                  {query ? 'Search Results' : category ? `${category} Products` : 'Premium Products'}
+                </h1>
+                {query && (
+                  <p className="text-base text-[var(--text-secondary)]">
+                    Searching for <span className="text-[var(--accent-electric)] font-semibold">"{query}"</span>
+                  </p>
+                )}
+              </div>
               {searchResults && (
-                <div className="flex items-center space-x-2 text-[var(--text-secondary)] bg-[var(--bg-secondary)]/30 rounded-lg px-4 py-2 border border-white/10">
-                  <svg className="w-5 h-5 text-[var(--accent-electric)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div className="flex items-center space-x-2 text-[var(--text-secondary)] bg-[var(--bg-secondary)]/30 rounded-lg px-3 py-1.5 border border-white/10 w-fit">
+                  <svg className="w-4 h-4 text-[var(--accent-electric)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                   </svg>
-                  <span className="font-medium text-[var(--text-primary)]">
-                    Found {searchResults.total} {searchResults.total === 1 ? 'product' : 'products'}
+                  <span className="text-sm font-medium text-[var(--text-primary)]">
+                    {searchResults.total} {searchResults.total === 1 ? 'product' : 'products'}
                     {category && ` in ${category}`}
-                    {query && ` matching "${query}"`}
                   </span>
                 </div>
               )}
             </div>
             
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-
               {/* Modern Filter Toggle (Mobile) */}
               <button
                 onClick={() => setShowFilters(!showFilters)}
-                className="lg:hidden btn-primary-gradient px-6 py-3 rounded-xl font-semibold flex items-center justify-center space-x-2 hover:scale-105 transition-all duration-300"
+                className="lg:hidden btn-primary-gradient px-4 py-2 rounded-lg font-semibold flex items-center justify-center space-x-2 hover:scale-105 transition-all duration-300"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
@@ -351,9 +351,9 @@ const ProductList: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex gap-8">
+        <div className="flex gap-4">
           {/* Modern Filters Sidebar */}
-          <div className={`w-80 flex-shrink-0 ${showFilters ? 'block' : 'hidden lg:block'}`}>
+          <div className={`w-48 xl:w-56 flex-shrink-0 ${showFilters ? 'block' : 'hidden lg:block'}`}>
             <FilterSidebar 
               filters={filters}
               onFilterChange={handleFilterChange}
@@ -374,10 +374,10 @@ const ProductList: React.FC = () => {
                   </div>
                 </div>
                 <div className="space-y-4">
-                  <h3 className="text-2xl font-bold text-[var(--text-primary)]">
+                  <h3 className="text-xl font-bold text-[var(--text-primary)]">
                     {query ? `No results for "${query}"` : category ? `No ${category} products found` : 'No products found'}
                   </h3>
-                  <p className="text-[var(--text-secondary)] max-w-lg mx-auto leading-relaxed text-lg">
+                  <p className="text-[var(--text-secondary)] max-w-lg mx-auto leading-relaxed text-base">
                     {query 
                       ? `We couldn't find any products matching "${query}". Try searching with different keywords or browse our categories.`
                       : category
@@ -423,7 +423,7 @@ const ProductList: React.FC = () => {
                 )}
                 
                 <div 
-                  className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 transition-opacity duration-300 ${isLoading ? 'opacity-70' : 'opacity-100'}`}
+                  className={`grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 transition-opacity duration-300 ${isLoading ? 'opacity-70' : 'opacity-100'}`}
                   role="main"
                   aria-label={`${products.length} products found`}
                   aria-live="polite"
