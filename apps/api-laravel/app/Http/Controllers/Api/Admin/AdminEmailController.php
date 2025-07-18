@@ -299,7 +299,10 @@ class AdminEmailController extends Controller
 
         // Send email
         try {
-            Mail::to($user->email)->send(new CustomAdminEmail(
+            // Use the provided user_email parameter if available, otherwise use the database user email
+            $emailAddress = $request->user_email ?? $user->email;
+            
+            Mail::to($emailAddress)->send(new CustomAdminEmail(
                 $subject,
                 $message,
                 $user->name,
@@ -307,7 +310,7 @@ class AdminEmailController extends Controller
             ));
 
             $response = [
-                'message' => "Email sent successfully to {$user->email}"
+                'message' => "Email sent successfully to {$emailAddress}"
             ];
 
             if ($couponCreated) {
