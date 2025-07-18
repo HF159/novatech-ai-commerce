@@ -157,12 +157,12 @@ function AppRouterContent() {
             }}
             config={{
               apiUrl: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api',
-              websocketUrl: import.meta.env.VITE_WS_URL || 'ws://192.168.10.104:8003',
+              websocketUrl: import.meta.env.VITE_WS_URL || 'ws://localhost:3001',
               maxRetries: parseInt(import.meta.env.VITE_NOVA_AI_MAX_RETRIES) || 3,
               reconnectDelay: parseInt(import.meta.env.VITE_NOVA_AI_RECONNECT_DELAY) || 5000
             }}
             branding={{
-              logo: '/nova-ai-logo.svg',
+              logo: '/Flux_Dev_a_surreal_and_vibrant_cinematic_photograph_featuring__0.jpg',
               primaryColor: import.meta.env.VITE_NOVA_AI_PRIMARY_COLOR || '#3B82F6',
               secondaryColor: import.meta.env.VITE_NOVA_AI_SECONDARY_COLOR || '#1E40AF',
               companyName: import.meta.env.VITE_NOVA_AI_COMPANY_NAME || 'Nova AI'

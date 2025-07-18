@@ -48,7 +48,7 @@ export const LoginPrompt: React.FC<LoginPromptProps> = ({
       <div className={`bg-[${branding.primaryColor}] text-white p-4 flex items-center justify-between`}>
         <div className="flex items-center space-x-3">
           {branding.logo && (
-            <img src={branding.logo} alt="Nova AI" className="w-8 h-8" />
+            <img src={branding.logo} alt="Nova AI" className="w-8 h-8 rounded-xl object-cover" />
           )}
           <div>
             <h3 className="font-semibold text-sm">{branding.companyName} AI Assistant</h3>

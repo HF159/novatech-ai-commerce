@@ -100,6 +100,7 @@ export class WebSocketManager extends EventEmitter {
 
     try {
       const wsUrl = `${this.config.url}/ws/chat?token=${this.config.token}&user_id=${this.config.userId}`;
+      console.log('🔌 Attempting WebSocket connection to:', wsUrl);
       
       this.ws = new WebSocket(wsUrl);
       
@@ -113,6 +114,7 @@ export class WebSocketManager extends EventEmitter {
       await this.waitForConnection();
       
     } catch (error) {
+      console.error('🔌 WebSocket connection failed:', error);
       this.setConnectionState('error');
       this.emit('error', error);
       throw error;
@@ -208,6 +210,29 @@ export class WebSocketManager extends EventEmitter {
   }
 
   /**
+   * Send message without waiting for acknowledgment (for chat messages)
+   */
+  async sendMessageNoAck(message: WebSocketMessage): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (this.isDestroyed) {
+        reject(new Error('WebSocketManager has been destroyed'));
+        return;
+      }
+
+      if (this.connectionState === 'connected') {
+        try {
+          this.sendRawMessage(message);
+          resolve();
+        } catch (error) {
+          reject(error);
+        }
+      } else {
+        reject(new Error('Not connected'));
+      }
+    });
+  }
+
+  /**
    * Get current connection state
    */
   getConnectionState(): ConnectionState {
@@ -244,28 +269,68 @@ export class WebSocketManager extends EventEmitter {
   private handleMessage(event: MessageEvent): void {
     try {
       const data = JSON.parse(event.data);
+      console.log('📨 WebSocket message received:', data);
       
-      // Handle message acknowledgments
-      if (data.type === 'message_ack' && data.message_id) {
-        const pending = this.pendingMessages.get(data.message_id);
-        if (pending) {
-          clearTimeout(pending.timer);
-          this.pendingMessages.delete(data.message_id);
-          pending.resolve(data);
-        }
-        return;
+      // Handle different message types according to FastAPI spec
+      switch (data.type) {
+        case 'chat':
+          // AI chat response
+          this.emit('message', data);
+          break;
+          
+        case 'system':
+          // System notifications
+          this.emit('system', data);
+          break;
+          
+        case 'typing_ack':
+          // Typing indicator acknowledgment with conversation_id
+          console.log('⌨️ Typing acknowledgment received:', data);
+          this.emit('typing_ack', data);
+          break;
+          
+        case 'typing':
+          // Typing indicator from AI
+          this.emit('typing', data);
+          break;
+          
+        case 'heartbeat':
+          // Heartbeat response - no action needed
+          console.log('💓 Heartbeat received');
+          break;
+          
+        case 'heartbeat_response':
+          // Heartbeat response with connection info
+          console.log('💓 Heartbeat response received:', data);
+          break;
+          
+        case 'error':
+          // Error messages from server - don't throw errors, just log
+          console.warn('⚠️ Server error:', data.content, 'Code:', data.error_code);
+          this.emit('serverError', data);
+          break;
+          
+        case 'message_ack':
+          // Message acknowledgments
+          if (data.message_id) {
+            const pending = this.pendingMessages.get(data.message_id);
+            if (pending) {
+              clearTimeout(pending.timer);
+              this.pendingMessages.delete(data.message_id);
+              pending.resolve(data);
+            }
+          }
+          break;
+          
+        default:
+          // Unknown message type - emit for custom handling
+          console.log('❓ Unknown message type:', data.type);
+          this.emit('unknown', data);
+          break;
       }
-
-      // Handle heartbeat responses
-      if (data.type === 'heartbeat' || data.type === 'pong') {
-        return;
-      }
-
-      // Emit message to listeners
-      this.emit('message', data);
       
     } catch (error) {
-      console.error('Failed to parse WebSocket message:', error);
+      console.error('Failed to parse WebSocket message:', error, 'Raw message:', event.data);
       this.emit('error', new Error('Invalid message format received'));
     }
   }
@@ -373,7 +438,7 @@ export class WebSocketManager extends EventEmitter {
   }
 
   /**
-   * Start heartbeat to keep connection alive
+   * Start heartbeat to keep connection alive (FastAPI spec: every 30 seconds)
    */
   private startHeartbeat(): void {
     if (this.heartbeatTimer) {
@@ -382,6 +447,7 @@ export class WebSocketManager extends EventEmitter {
 
     this.heartbeatTimer = window.setInterval(() => {
       if (this.isConnected()) {
+        console.log('💓 Sending heartbeat');
         this.sendRawMessage({
           type: 'heartbeat',
           timestamp: new Date().toISOString()

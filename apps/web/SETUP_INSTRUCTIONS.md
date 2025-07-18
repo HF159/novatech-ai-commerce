@@ -72,6 +72,7 @@ The React frontend calls these endpoints:
 ## Troubleshooting
 
 - **Port 8000 in use**: Use `php artisan serve --port=8001` and update React .env
+- **AI Service Port**: FastAPI AI service runs on port 8003
 - **Database connection**: Check Laravel .env file
 - **CORS issues**: Check Laravel cors.php config
 - **Authentication**: Ensure user is logged in before checkout

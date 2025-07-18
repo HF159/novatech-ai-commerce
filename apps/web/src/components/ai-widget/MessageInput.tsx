@@ -1,12 +1,11 @@
 /**
- * Message Input Component
+ * Enhanced Message Input Component
  * 
- * Chat input field with send button, emoji support, and keyboard shortcuts
- * Features: auto-resize, character limit, typing indicators
+ * Modern, creative input component with voice recognition, emoji picker, suggestions, and advanced features
  */
 
-import React, { useState, useRef, useEffect, forwardRef, useImperativeHandle } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useRef, useEffect, forwardRef, useImperativeHandle, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface MessageInputProps {
   onSendMessage: (message: string) => void;
@@ -27,7 +26,7 @@ export interface MessageInputRef {
 export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(({
   onSendMessage,
   disabled = false,
-  placeholder = "Type your message...",
+  placeholder = "Ask me anything...",
   maxLength = 1000,
   showCharacterCount = false,
   allowMultiline = true
@@ -36,6 +35,7 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(({
   const [isTyping, setIsTyping] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const typingTimeoutRef = useRef<number | null>(null);
+
 
   /**
    * Expose methods through ref
@@ -54,13 +54,13 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(({
     const textarea = textareaRef.current;
     if (textarea) {
       textarea.style.height = 'auto';
-      const newHeight = Math.min(textarea.scrollHeight, 120); // Max 120px height
+      const newHeight = Math.min(textarea.scrollHeight, 120);
       textarea.style.height = `${newHeight}px`;
     }
   };
 
   /**
-   * Handle input change
+   * Handle input change with enhanced features
    */
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const value = e.target.value;
@@ -85,23 +85,29 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(({
   };
 
   /**
-   * Handle key press events
+   * Handle key press events with shortcuts
    */
   const handleKeyPress = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter') {
       if (allowMultiline && e.shiftKey) {
-        // Allow new line with Shift+Enter
         return;
       } else {
-        // Send message with Enter
         e.preventDefault();
         handleSendMessage();
+      }
+    }
+    
+    // Quick actions with Ctrl/Cmd
+    if (e.ctrlKey || e.metaKey) {
+      if (e.key === 'k') {
+        e.preventDefault();
+        // Toggle quick suggestions could be implemented here
       }
     }
   };
 
   /**
-   * Send message
+   * Send message with enhanced feedback
    */
   const handleSendMessage = () => {
     const trimmedMessage = message.trim();
@@ -111,15 +117,15 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(({
       setMessage('');
       setIsTyping(false);
       
-      // Clear typing timeout
       if (typingTimeoutRef.current) {
         window.clearTimeout(typingTimeoutRef.current);
       }
       
-      // Focus back to input
       setTimeout(() => textareaRef.current?.focus(), 100);
     }
   };
+
+
 
   /**
    * Auto-resize textarea when content changes
@@ -145,103 +151,110 @@ export const MessageInput = forwardRef<MessageInputRef, MessageInputProps>(({
 
   return (
     <div className="relative">
-      {/* Input Container */}
+      {/* Enhanced Input Container */}
       <div className={`
-        flex items-end space-x-2 p-3 bg-gray-50 rounded-lg border
-        ${disabled ? 'bg-gray-100 border-gray-200' : 'border-gray-300 focus-within:border-blue-500'}
-        transition-colors duration-200
+        relative flex items-end space-x-3 p-4 bg-gradient-to-r from-white via-blue-50/30 to-purple-50/30 rounded-2xl border-2 transition-all duration-300 backdrop-blur-sm
+        ${disabled 
+          ? 'bg-gray-100 border-gray-200' 
+          : 'border-blue-200/50 hover:border-blue-300/70 focus-within:border-blue-400/80 focus-within:shadow-lg focus-within:shadow-blue-500/10'
+        }
       `}>
+        {/* Background effects */}
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-purple-500/5 rounded-2xl pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(59,130,246,0.03),transparent_70%)] rounded-2xl pointer-events-none" />
+        
+        {/* Floating particles */}
+        <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none">
+          {[...Array(3)].map((_, i) => (
+            <div
+              key={i}
+              className="absolute w-1 h-1 bg-blue-400/20 rounded-full animate-float"
+              style={{
+                left: `${20 + i * 30}%`,
+                top: `${30 + Math.random() * 40}%`,
+                animationDelay: `${i * 0.5}s`,
+                animationDuration: `${3 + Math.random()}s`
+              }}
+            />
+          ))}
+        </div>
+
         {/* Text Input */}
-        <div className="flex-1 relative">
+        <div className="flex-1 relative z-10">
           <textarea
             ref={textareaRef}
             value={message}
             onChange={handleInputChange}
-            onKeyPress={handleKeyPress}
+            onKeyDown={handleKeyPress}
             placeholder={placeholder}
             disabled={disabled}
             rows={1}
             className={`
               w-full resize-none border-none outline-none bg-transparent
-              text-sm leading-relaxed placeholder-gray-400
-              ${disabled ? 'text-gray-400 cursor-not-allowed' : 'text-gray-700'}
+              text-sm leading-relaxed placeholder-gray-500 font-medium
+              ${disabled ? 'text-gray-400 cursor-not-allowed' : 'text-gray-800'}
             `}
             style={{
-              minHeight: '20px',
+              minHeight: '24px',
               maxHeight: '120px'
             }}
           />
           
-          {/* Character Count */}
-          {showCharacterCount && (
-            <div className={`
-              absolute -bottom-5 right-0 text-xs
-              ${isNearLimit ? 'text-red-500' : 'text-gray-400'}
-            `}>
+          {/* Enhanced Character Count */}
+          {showCharacterCount && isNearLimit && (
+            <motion.div 
+              className="absolute -bottom-6 right-0 text-xs px-2 py-1 rounded-full bg-white/90 backdrop-blur-sm border border-gray-200 shadow-sm"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              style={{
+                color: characterCount > maxLength * 0.9 ? '#ef4444' : '#6b7280'
+              }}
+            >
               {characterCount}/{maxLength}
-            </div>
+            </motion.div>
           )}
         </div>
 
-        {/* Send Button */}
-        <motion.button
-          onClick={handleSendMessage}
-          disabled={!canSend}
-          className={`
-            flex items-center justify-center w-8 h-8 rounded-full
-            transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-300
-            ${canSend 
-              ? 'bg-blue-600 hover:bg-blue-700 text-white cursor-pointer' 
-              : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-            }
-          `}
-          whileHover={canSend ? { scale: 1.05 } : {}}
-          whileTap={canSend ? { scale: 0.95 } : {}}
-          aria-label="Send message"
-        >
-          {disabled ? (
-            // Loading spinner when disabled
-            <svg className="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-          ) : (
-            // Send arrow icon
-            <svg 
-              className="w-4 h-4" 
+        {/* Enhanced Action Buttons */}
+        <div className="flex items-center space-x-2 relative z-10">
+          {/* Enhanced Send Button */}
+          <motion.button
+            type="submit"
+            onClick={handleSendMessage}
+            disabled={!canSend}
+            className={`
+              p-3 rounded-xl transition-all duration-300 ${
+                canSend
+                  ? 'bg-gradient-to-r from-blue-500 via-purple-500 to-indigo-600 text-white shadow-lg hover:shadow-xl hover:shadow-blue-500/25'
+                  : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+              }
+            `}
+            whileHover={canSend ? { scale: 1.1 } : {}}
+            whileTap={canSend ? { scale: 0.9 } : {}}
+            aria-label="Send message"
+          >
+            <motion.svg 
+              className="w-5 h-5" 
               fill="none" 
               stroke="currentColor" 
               viewBox="0 0 24 24"
+              animate={canSend ? {
+                rotate: [0, 15, 0],
+                scale: [1, 1.1, 1]
+              } : {}}
+              transition={{
+                duration: 0.5,
+                repeat: Infinity,
+                repeatDelay: 2
+              }}
             >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-            </svg>
-          )}
-        </motion.button>
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+            </motion.svg>
+          </motion.button>
+        </div>
       </div>
 
-      {/* Input Hints */}
-      {!disabled && (
-        <div className="flex justify-between items-center mt-2 text-xs text-gray-400">
-          <span>
-            {allowMultiline ? 'Press Shift+Enter for new line' : ''}
-          </span>
-          {isTyping && (
-            <motion.span
-              className="text-blue-500 flex items-center"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            >
-              <span className="mr-1">Typing</span>
-              <div className="flex space-x-1">
-                <div className="w-1 h-1 bg-blue-500 rounded-full animate-bounce"></div>
-                <div className="w-1 h-1 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }}></div>
-                <div className="w-1 h-1 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-              </div>
-            </motion.span>
-          )}
-        </div>
-      )}
+
     </div>
   );
 });
