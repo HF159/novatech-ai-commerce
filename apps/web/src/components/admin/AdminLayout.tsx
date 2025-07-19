@@ -11,6 +11,7 @@ import AdminProducts from './AdminProducts';
 import AdminCategories from './AdminCategories';
 import AdminOrders from './AdminOrders';
 import AdminCustomers from './AdminCustomers';
+import AdminCoupons from './AdminCoupons';
 // Removed unused admin components
 import AdminUsers from './AdminUsers';
 
@@ -74,6 +75,16 @@ const AdminLayout: React.FC = () => {
         </svg>
       ),
       gradient: 'from-purple-500 to-pink-600',
+    },
+    {
+      name: 'Coupons',
+      href: '/admin/coupons',
+      icon: (
+        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+        </svg>
+      ),
+      gradient: 'from-yellow-500 to-orange-600',
     },
     {
       name: 'Admin Users',
@@ -326,6 +337,17 @@ const AdminLayout: React.FC = () => {
                   </div>
                 }>
                   <AdminCustomers />
+                </ErrorBoundary>
+              } />
+              <Route path="/coupons" element={
+                <ErrorBoundary fallback={
+                  <div className="p-8 text-center">
+                    <h2 className="text-xl font-bold text-[var(--text-primary)] mb-4">Coupons Error</h2>
+                    <p className="text-[var(--text-secondary)] mb-4">Unable to load the coupons page. Please try refreshing.</p>
+                    <button onClick={() => window.location.reload()} className="btn-primary px-4 py-2">🔄 Refresh</button>
+                  </div>
+                }>
+                  <AdminCoupons />
                 </ErrorBoundary>
               } />
               <Route path="/users" element={<AdminUsers />} />

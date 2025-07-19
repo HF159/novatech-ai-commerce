@@ -118,6 +118,75 @@ class CouponService {
       return Math.min(coupon.discount_amount, subtotal);
     }
   }
+
+  /**
+   * Get all coupons (Admin only)
+   */
+  async getAllCoupons(page: number = 1, perPage: number = 15, status?: string): Promise<{ coupons: { data: Coupon[]; current_page: number; per_page: number; total: number } }> {
+    try {
+      const params = new URLSearchParams({
+        page: page.toString(),
+        per_page: perPage.toString()
+      });
+      
+      if (status) {
+        params.append('status', status);
+      }
+
+      const response = await api.get(`/admin/coupons?${params.toString()}`);
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to fetch coupons');
+    }
+  }
+
+  /**
+   * Create a custom coupon (Admin only)
+   */
+  async createCoupon(couponData: {
+    code?: string;
+    discount_type: 'percentage' | 'fixed';
+    discount_amount: number;
+    usage_limit?: number;
+    expires_at?: string;
+    description?: string;
+  }): Promise<{ message: string; coupon: Coupon }> {
+    try {
+      const response = await api.post('/admin/coupons/create', couponData);
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to create coupon');
+    }
+  }
+
+  /**
+   * Quick create a single-use coupon (Admin only)
+   */
+  async quickCreateCoupon(couponData: {
+    discount_amount: number;
+    discount_type?: 'percentage' | 'fixed';
+    expires_in_hours?: number;
+    description?: string;
+  }): Promise<{ message: string; coupon: Coupon }> {
+    try {
+      const response = await api.post('/admin/coupons/quick-create', couponData);
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to create quick coupon');
+    }
+  }
+
+  /**
+   * Delete a coupon (Admin only)
+   */
+  async deleteCoupon(id: number): Promise<{ message: string }> {
+    try {
+      const response = await api.delete(`/admin/coupons/${id}`);
+      return response.data;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Failed to delete coupon');
+    }
+  }
 }
 
 export const couponService = new CouponService();
