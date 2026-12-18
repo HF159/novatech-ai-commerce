@@ -19,7 +19,7 @@ class AppConfig {
     
     // Default to computer's IP for mobile development
     // Change this to your computer's actual IP address if needed
-    return '192.168.10.104';
+    return '192.168.83.124';
   }
   
   // ======================
