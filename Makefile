@@ -25,5 +25,5 @@ test-api:        ## Laravel feature tests
 test-ai:         ## FastAPI tests
 	cd apps/ai-service && python -m pytest -q
 
-test-web:        ## Type-check, lint and build the web app
+test-web:        ## Type-check and build the web app
 	cd apps/web && npm run build
