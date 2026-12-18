@@ -1,0 +1,79 @@
+name: nova_tech_business_ai
+description: "ChatGPT-style voice business intelligence app with Nova TECH branding"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.19.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # State Management
+  provider: ^6.0.5
+  
+  # Networking
+  dio: ^5.3.2
+  http: ^1.1.0
+  web_socket_channel: ^2.4.0
+  
+  # Audio Recording & Playback (Simple and reliable)
+  audioplayers: ^5.2.1
+  permission_handler: ^11.3.1
+  path_provider: ^2.1.3
+  
+  # Legacy audio (keeping for fallback and primary recording)
+  flutter_sound: ^9.2.13
+  
+  # Storage (Flutter 3.7 compatible versions)
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  shared_preferences: ^2.2.2
+  
+  # UI & Design
+  flutter_animate: ^4.2.0
+  lottie: ^2.7.0
+  shimmer: ^3.0.0
+  
+  # Utilities
+  get_it: ^7.6.4
+  logger: ^2.0.2
+  intl: ^0.18.1
+  uuid: ^4.5.1
+  
+  # Firebase (for push notifications) - will enable after core functionality works
+  # firebase_core: ^2.17.0
+  # firebase_messaging: ^14.7.3
+  # firebase_crashlytics: ^3.4.3
+  
+  # Platform Integration
+  package_info_plus: ^4.2.0
+  device_info_plus: ^9.1.0
+  
+  # Icons
+  cupertino_icons: ^1.0.8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  hive_generator: ^2.0.1
+  build_runner: ^2.4.7
+  mockito: ^5.4.2
+
+# For information on the generic Dart part of this file, see the
+# following page: https://dart.dev/tools/pub/pubspec
+
+# The following section is specific to Flutter packages.
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/images/
+    - assets/icons/
+    - assets/animations/
+
+# No dependency overrides needed with flutter_sound
