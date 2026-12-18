@@ -1,63 +1,82 @@
-# 🤖 AI Ecommerce Service
+# 🤖 NovaTech AI Service
+> Advanced AI microservice powering intelligent chat assistance and business intelligence
 
-A comprehensive FastAPI-based AI ecommerce platform featuring dual AI agents: **customer chat assistance** and **business intelligence voice assistant**. Built with modern async Python, graph databases, and advanced analytics.
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.104-009688?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
+[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python)](https://python.org/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-7.0-47A248?style=for-the-badge&logo=mongodb)](https://mongodb.com/)
+[![Neo4j](https://img.shields.io/badge/Neo4j-5.0-008CC1?style=for-the-badge&logo=neo4j)](https://neo4j.com/)
+[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
 
-## 🌟 Features
+*🎓 University Graduation Project - Final Year Computer Science*
 
-### Customer Features
-- 🤖 **Real-time AI Chat**: Intelligent product recommendations and customer support
-- 🛍️ **Personalized Shopping**: Graph-based similarity analysis and recommendations  
-- 📱 **WebSocket Support**: Live chat with instant responses
-- 🎯 **Smart Search**: AI-powered product discovery
+---
 
-### Business Features  
-- 🎙️ **Voice Business Intelligence**: Speech-to-speech analytics queries
-- 📊 **Advanced Analytics**: Sales forecasting, customer segmentation, market analysis
-- 📈 **Real-time Dashboards**: Performance metrics and KPIs
-- 🔮 **ML Forecasting**: Predictive analytics for sales and inventory
+## ✨ AI-Powered Features
 
-### Enterprise Features
-- 🔐 **Secure Authentication**: JWT integration with Laravel backend
-- 🚀 **High Performance**: Rate limiting, caching, monitoring
-- 🐳 **Docker Ready**: Complete containerization for production
-- 🧪 **Comprehensive Testing**: 80%+ code coverage, CI/CD ready
+### 🛒 **Customer AI Assistant**
+- 💬 **Real-time Chat** - Intelligent product recommendations and support
+- 🛍️ **Personalized Shopping** - Graph-based similarity analysis
+- 📱 **WebSocket Integration** - Live chat with instant responses
+- 🎯 **Smart Search** - AI-powered product discovery
+- 🤖 **Proactive Engagement** - Context-aware shopping assistance
 
-## 🏗️ Architecture
+### 🎙️ **Business Intelligence Voice Assistant**
+- 🗣️ **Speech-to-Speech Analytics** - Voice queries with audio responses
+- 📊 **Advanced Analytics** - Sales forecasting and customer insights
+- 📈 **Real-time Dashboards** - Performance metrics and KPIs
+- 🔮 **ML Forecasting** - Predictive analytics for inventory
+- 📱 **Flutter Integration** - Mobile business intelligence
+
+### 🚀 **Enterprise Architecture**
+- 🔐 **Secure Authentication** - JWT integration with Laravel backend
+- ⚡ **High Performance** - Rate limiting, caching, monitoring
+- 🧪 **Comprehensive Testing** - 80%+ code coverage, CI/CD ready
+- 🌐 **WebSocket Support** - Real-time bidirectional communication
+
+---
+
+## 🏗️ System Architecture
 
 ```
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   React Widget  │    │  Flutter Mobile │    │ Laravel Backend │
-│  (Customer AI)  │    │ (Business Voice)│    │   (E-commerce)  │
-└─────────┬───────┘    └─────────┬───────┘    └─────────┬───────┘
-          │                      │                      │
-          └──────────────────────┼──────────────────────┘
-                                 │
-                    ┌─────────────▼──────────────┐
-                    │      FastAPI Service       │
-                    │   (AI Ecommerce Core)      │
-                    └─────────────┬──────────────┘
-                                 │
-        ┌────────────────────────┼────────────────────────┐
-        │                        │                        │
-  ┌─────▼─────┐            ┌─────▼─────┐            ┌─────▼─────┐
-  │  MongoDB  │            │   Neo4j   │            │   Redis   │
-  │(Chat Data)│            │ (Graph)   │            │ (Cache)   │
-  └───────────┘            └───────────┘            └───────────┘
+┌─────────────────────────────────────────────────────────────┐
+│                    NovaTech AI Service                      │
+├─────────────────────────────────────────────────────────────┤
+│  🌐 React Widget      📱 Flutter Mobile                     │
+│  (Customer Chat)      (Business Voice)                      │
+│         │                     │                            │
+│         └─────────────────────┼────────────────────────────┤
+│                               │                            │
+│              🤖 FastAPI AI Service (Python)                │
+│              ├── Customer Chat Intelligence                │
+│              ├── Business Voice Analytics                  │
+│              └── Graph-based Recommendations              │
+│                               │                            │
+│  ┌─────────────────────────────┼─────────────────────────┐  │
+│  │                             │                         │  │
+│  🗄️ MongoDB          🕸️ Neo4j            ⚡ Redis        │
+│  (Chat History)     (Product Graph)    (Cache Layer)      │
+└─────────────────────────────────────────────────────────────┘
 ```
+
+**Connected Services:**
+- 🚀 **Laravel API** (`../backend/`) - Product data and authentication
+- 🌐 **React Frontend** (`../final-project/`) - Customer chat widget
+- 📱 **Flutter Mobile** (`../myapp/`) - Business voice interface
+
+---
 
 ## 🚀 Quick Start
 
 ### Prerequisites
-
-- **Python 3.11+**
-- **Docker & Docker Compose**
-- **OpenAI API Key**
-- **MongoDB, Neo4j, Redis** (or use Docker)
+- **Python 3.11+** with pip
+- **OpenAI API Key** for AI functionality
+- **MongoDB 7.0+** - Chat data storage
+- **Neo4j 5.0+** - Graph-based recommendations
+- **Redis 7.0+** - Caching and rate limiting
 
 ### 1. Clone & Setup
-
 ```bash
-git clone <repository-url>
+# Navigate to AI service directory
 cd fastapi-ecomm
 
 # Create virtual environment
@@ -65,455 +84,317 @@ python -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 
 # Install dependencies
-make dev-install
+pip install -r requirements.txt
 ```
 
 ### 2. Environment Configuration
-
 ```bash
 # Copy environment template
 cp .env.example .env
 
-# Edit .env with your configuration
+# Configure your environment
 nano .env
 ```
 
 **Required Environment Variables:**
 ```env
+# OpenAI Configuration
 OPENAI_API_KEY=sk-your-openai-api-key
+OPENAI_MODEL=gpt-4-turbo-preview
+OPENAI_VOICE_MODEL=tts-1-hd
+
+# Service Integration
 LARAVEL_BASE_URL=http://localhost:8000
-SECRET_KEY=your-secret-key
 JWT_SECRET_KEY=shared-jwt-secret-with-laravel
-MONGODB_URL=mongodb://localhost:27017/ai_ecommerce
+
+# Database Configuration
+MONGODB_URL=mongodb://localhost:27017/novatech_ai
 NEO4J_URL=bolt://localhost:7687
+NEO4J_USERNAME=neo4j
 NEO4J_PASSWORD=your-neo4j-password
+REDIS_URL=redis://localhost:6379
+
+# Application Settings
+SECRET_KEY=your-secret-key
+ENVIRONMENT=development
+DEBUG=true
 ```
 
 ### 3. Database Setup
-
-**Option A: Docker (Recommended)**
 ```bash
-# Start all services
-make docker-run-dev
+# Start your local databases first:
+# - MongoDB on port 27017
+# - Neo4j on port 7687  
+# - Redis on port 6379
 
-# Initialize databases
-make setup-db
+# Initialize databases with sample data
+python scripts/setup_databases.py
+
+# Verify database connections
+python scripts/test_connections.py
 ```
 
-**Option B: Local Databases**
+### 4. Start the AI Service
 ```bash
-# Start local MongoDB, Neo4j, Redis
-# Then initialize
-make setup-db
-```
+# Start FastAPI development server
+uvicorn app.main:app --host 0.0.0.0 --port 3001 --reload
 
-### 4. Run the Application
-
-**Development Mode:**
-```bash
-make run-dev
-# Server starts at http://localhost:8000
-```
-
-**Production Mode:**
-```bash
-make docker-run
-# Full production stack with monitoring
+# Service will be available at:
+# - API: http://localhost:3001
+# - Docs: http://localhost:3001/docs
+# - WebSocket: ws://localhost:3001/ws/chat
 ```
 
 ### 5. Verify Installation
-
 ```bash
-# Run smoke tests
-make test-smoke
+# Test API health
+curl http://localhost:3001/health
 
-# Check health
-curl http://localhost:8000/health
-
-# View API docs
-open http://localhost:8000/docs
-```
-
-## 🧪 Testing
-
-### Run Tests
-```bash
-# All tests with coverage
-make test
-
-# Specific test types
-make test-unit          # Unit tests only
-make test-api           # API endpoint tests
-make test-integration   # Integration tests
-make test-performance   # Performance tests
-
-# Code quality
-make lint               # Linting and formatting
-make security          # Security checks
-```
-
-### Test Coverage
-```bash
-make test-coverage
-# View report: htmlcov/index.html
-```
-
-## 🐳 Docker Deployment
-
-### Development Environment
-```bash
-make docker-run-dev
-```
-Services:
-- FastAPI: http://localhost:8000
-- MongoDB: localhost:27018
-- Neo4j Browser: http://localhost:7475
-- Redis: localhost:6380
-
-### Production Environment
-```bash
-make docker-run
-```
-Services:
-- FastAPI: http://localhost:8000
-- Nginx: http://localhost:80
-- Grafana: http://localhost:3000
-- Prometheus: http://localhost:9090
-- Neo4j Browser: http://localhost:7474
-
-### Docker Management
-```bash
-make docker-stop        # Stop all containers
-make docker-clean       # Clean up resources
-make docker-logs        # View application logs
-```
-
-## 📚 API Documentation
-
-### Authentication
-```bash
-# Login
-curl -X POST http://localhost:8000/api/v1/auth/login \
+# Test AI chat endpoint
+curl -X POST http://localhost:3001/api/v1/chat/message \
   -H "Content-Type: application/json" \
-  -d '{"email": "user@example.com", "password": "password"}'
+  -d '{"message": "Hello AI assistant!"}'
 
-# Get token for subsequent requests
-export TOKEN="your-jwt-token"
+# View interactive API documentation
+open http://localhost:3001/docs
 ```
-
-### Customer AI Chat
-```bash
-# Send chat message
-curl -X POST http://localhost:8000/api/v1/chat/message \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"message": "I need a gaming laptop under $1500"}'
-
-# Get recommendations  
-curl -X GET http://localhost:8000/api/v1/recommendations/users/user-id \
-  -H "Authorization: Bearer $TOKEN"
-```
-
-### Business Intelligence (Admin/Owner only)
-```bash
-# Business query
-curl -X POST http://localhost:8000/api/v1/business/query \
-  -H "Authorization: Bearer $ADMIN_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "query_text": "What are our sales trends this month?",
-    "query_type": "sales_trends",
-    "time_frame": "monthly"
-  }'
-
-# Voice query (upload audio file)
-curl -X POST http://localhost:8000/api/v1/voice/query \
-  -H "Authorization: Bearer $ADMIN_TOKEN" \
-  -F "audio_file=@query.wav" \
-  -F "voice_preference=alloy"
-```
-
-### Interactive API Docs
-- **Swagger UI**: http://localhost:8000/docs
-- **ReDoc**: http://localhost:8000/redoc
-
-## 🛠️ Development
-
-### Project Structure
-```
-fastapi-ecomm/
-├── app/
-│   ├── api/v1/           # REST API endpoints
-│   ├── core/             # Auth, middleware, monitoring
-│   ├── database/         # Database operations
-│   ├── models/           # Pydantic data models
-│   ├── services/         # Business logic
-│   └── main.py           # FastAPI application
-├── tests/                # Comprehensive test suite
-├── scripts/              # Utility scripts
-├── docker-compose.yml    # Production deployment
-├── Dockerfile            # Application container
-└── Makefile             # Development commands
-```
-
-### Development Commands
-```bash
-# Setup development environment
-make setup
-
-# Code formatting
-make format
-
-# Run development server with auto-reload
-make run-dev
-
-# Run specific tests
-make test-unit
-python scripts/run_tests.py --specific tests/test_auth.py
-
-# Database operations
-make setup-db
-make db-reset
-
-# Health checks
-make health
-make health-services
-```
-
-### Adding New Features
-
-1. **Create feature branch**
-2. **Add models** in `app/models/`
-3. **Implement services** in `app/services/`
-4. **Add API endpoints** in `app/api/v1/`
-5. **Write tests** in `tests/`
-6. **Update documentation**
-
-## 📊 Monitoring & Observability
-
-### Application Metrics
-```bash
-# View metrics
-curl http://localhost:8000/metrics
-
-# Health status
-curl http://localhost:8000/health | jq
-```
-
-### Grafana Dashboards
-Access Grafana at http://localhost:3000 (admin/admin123)
-
-**Available Dashboards:**
-- Application Performance
-- Database Metrics  
-- AI Service Analytics
-- Business Intelligence KPIs
-
-### Logs
-```bash
-# Application logs
-make logs
-
-# Docker logs
-make docker-logs
-
-# Structured logging available in JSON format
-```
-
-## 🔧 Configuration
-
-### Environment Variables
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `ENVIRONMENT` | Runtime environment | `development` |
-| `DEBUG` | Enable debug mode | `false` |
-| `OPENAI_API_KEY` | OpenAI API key | Required |
-| `LARAVEL_BASE_URL` | Laravel backend URL | Required |
-| `MONGODB_URL` | MongoDB connection string | `mongodb://localhost:27017` |
-| `NEO4J_URL` | Neo4j connection string | `bolt://localhost:7687` |
-| `REDIS_URL` | Redis connection string | `redis://localhost:6379` |
-
-See `.env.example` for complete configuration options.
-
-### Rate Limiting
-```env
-RATE_LIMIT_PER_MINUTE=60          # General API rate limit
-AI_RATE_LIMIT_PER_MINUTE=10       # AI service rate limit  
-VOICE_RATE_LIMIT_PER_MINUTE=5     # Voice assistant rate limit
-```
-
-### AI Configuration
-```env
-OPENAI_MODEL=gpt-4-turbo-preview   # Chat model
-OPENAI_VOICE_MODEL=tts-1-hd        # Text-to-speech model
-OPENAI_WHISPER_MODEL=whisper-1     # Speech-to-text model
-MAX_CONVERSATION_HISTORY=15        # Chat context limit
-```
-
-## 🚀 Production Deployment
-
-### Prerequisites
-- **Docker & Docker Compose**
-- **SSL Certificates** (for HTTPS)
-- **External Databases** (recommended)
-- **OpenAI API Key**
-- **Domain Name**
-
-### Deployment Steps
-
-1. **Clone repository on production server**
-2. **Configure environment**:
-   ```bash
-   cp .env.example .env
-   # Edit .env with production values
-   ```
-
-3. **Deploy with Docker**:
-   ```bash
-   make docker-build
-   make docker-run
-   ```
-
-4. **Initialize databases**:
-   ```bash
-   make setup-db
-   ```
-
-5. **Verify deployment**:
-   ```bash
-   make health
-   curl https://your-domain.com/health
-   ```
-
-### Production Checklist
-- [ ] Environment variables configured
-- [ ] SSL certificates installed
-- [ ] Database backups configured
-- [ ] Monitoring alerts set up
-- [ ] Log aggregation configured
-- [ ] Security scanning completed
-- [ ] Load testing performed
-
-## 🔐 Security
-
-### Authentication Flow
-1. **User authenticates** with Laravel backend
-2. **Laravel returns JWT** token
-3. **FastAPI validates JWT** for API access
-4. **Role-based authorization** enforced
-
-### Security Features
-- JWT token validation
-- Rate limiting per user/IP
-- Input validation & sanitization
-- CORS protection
-- Security headers (HSTS, CSP, etc.)
-- SQL injection prevention
-- XSS protection
-
-### Security Best Practices
-- Use HTTPS in production
-- Rotate JWT secrets regularly
-- Monitor for suspicious activity
-- Keep dependencies updated
-- Regular security scans
-
-## 🤝 Contributing
-
-### Development Workflow
-1. Fork the repository
-2. Create feature branch (`git checkout -b feature/amazing-feature`)
-3. Make changes with tests
-4. Run quality checks (`make ci`)
-5. Commit changes (`git commit -m 'Add amazing feature'`)
-6. Push to branch (`git push origin feature/amazing-feature`)
-7. Open Pull Request
-
-### Code Quality
-- **100% test coverage** for new features
-- **Type hints** required
-- **Docstrings** for all public functions
-- **Black** formatting
-- **Flake8** linting
-- **MyPy** type checking
-
-## 📝 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🆘 Support
-
-### Getting Help
-- **Documentation**: Check this README and `/docs`
-- **Issues**: Open GitHub issue
-- **Discussions**: GitHub Discussions
-- **Email**: support@yourcompany.com
-
-### Common Issues
-
-**Connection Errors:**
-```bash
-# Check service health
-make health-services
-
-# Restart services
-make docker-stop && make docker-run
-```
-
-**Database Issues:**
-```bash
-# Reset databases
-make db-reset
-
-# Check logs
-make docker-logs
-```
-
-**OpenAI API Errors:**
-- Verify API key in `.env`
-- Check rate limits and billing
-- Monitor usage at platform.openai.com
-
-### Troubleshooting
-```bash
-# Run diagnostics
-python scripts/setup_databases.py
-
-# Check all dependencies
-make production-ready
-
-# View detailed logs
-docker-compose logs -f fastapi-ai
-```
-
-## 🎯 Roadmap
-
-### Upcoming Features
-- [ ] Multi-language support
-- [ ] Advanced ML models
-- [ ] Mobile SDK
-- [ ] Real-time notifications
-- [ ] Advanced analytics
-- [ ] A/B testing framework
-
-### Performance Improvements
-- [ ] Database query optimization
-- [ ] Caching layer enhancement
-- [ ] CDN integration
-- [ ] Load balancing
-- [ ] Microservices architecture
 
 ---
 
-## 🚀 **Ready to Launch!**
+## 🛠️ Tech Stack
 
-The AI Ecommerce Service is production-ready with enterprise-grade features:
+### **Core Framework**
+- 🐍 **FastAPI 0.104** - Modern async Python web framework
+- 🔷 **Python 3.11+** - Latest Python with async/await support
+- ⚡ **Uvicorn** - High-performance ASGI server
+- 🌐 **WebSockets** - Real-time bidirectional communication
 
-✅ **Dual AI Architecture** - Customer chat + Business intelligence  
-✅ **Scalable Infrastructure** - Docker, monitoring, health checks  
-✅ **Comprehensive Testing** - 80%+ coverage, CI/CD ready  
-✅ **Developer Experience** - Easy setup, clear documentation  
+### **AI & Machine Learning**
+- 🤖 **OpenAI GPT-4** - Advanced language model for conversations
+- 🗣️ **OpenAI TTS/Whisper** - Text-to-speech and speech-to-text
+- 🧠 **Graph Neural Networks** - Product recommendation algorithms
+- 📊 **Predictive Analytics** - Sales forecasting and insights
 
-**Start building the future of AI-powered ecommerce! 🛍️🤖**#   e c o m m - a i  
- 
+### **Databases & Storage**
+- 🗄️ **MongoDB 7.0** - Document store for chat history
+- 🕸️ **Neo4j 5.0** - Graph database for recommendations
+- ⚡ **Redis 7.0** - Caching and rate limiting
+- 🔍 **Full-text Search** - Advanced product search
+
+### **Integration & Security**
+- 🔐 **JWT Authentication** - Secure token-based auth
+- 🌐 **CORS Support** - Cross-origin resource sharing
+- 📡 **Rate Limiting** - API protection and throttling
+- 🔒 **Input Validation** - Pydantic data models
+
+---
+
+## 📁 Project Structure
+
+```
+app/
+├── api/v1/                  # API endpoints
+│   ├── auth.py             # Authentication endpoints
+│   ├── chat.py             # Customer chat AI
+│   ├── voice.py            # Voice processing
+│   ├── business_ai.py      # Business intelligence
+│   └── recommendations.py  # Product recommendations
+├── core/                   # Core functionality
+│   ├── auth.py            # JWT authentication
+│   ├── middleware.py      # Request middleware
+│   └── websocket_manager.py # WebSocket handling
+├── models/                 # Pydantic data models
+│   ├── conversation.py    # Chat models
+│   ├── user.py           # User models
+│   └── ai_actions.py     # AI action models
+├── services/              # Business logic
+│   ├── ai_service.py     # OpenAI integration
+│   ├── voice_service.py  # Voice processing
+│   ├── memory_service.py # Conversation memory
+│   └── recommendation_engine.py # ML recommendations
+├── database/              # Database operations
+│   ├── mongodb.py        # MongoDB client
+│   └── neo4j_db.py       # Neo4j operations
+└── main.py               # FastAPI application
+```
+
+---
+
+## 🌐 API Endpoints
+
+### **🤖 Customer AI Chat**
+```
+POST /api/v1/chat/message          # Send chat message
+GET  /api/v1/chat/history          # Get conversation history
+POST /api/v1/chat/feedback         # Rate AI response
+WS   /ws/chat                      # WebSocket chat connection
+```
+
+### **🎙️ Business Voice Intelligence**
+```
+POST /api/v1/voice/query           # Voice business query
+POST /api/v1/voice/upload          # Upload audio file
+GET  /api/v1/voice/history         # Voice query history
+POST /api/v1/business/analytics    # Get business insights
+```
+
+### **🎯 AI Recommendations**
+```
+GET  /api/v1/recommendations/user/{id}     # User-based recommendations
+GET  /api/v1/recommendations/product/{id}  # Product similarities
+POST /api/v1/recommendations/feedback      # Recommendation feedback
+```
+
+### **🔐 Authentication & Health**
+```
+POST /api/v1/auth/verify           # Verify JWT token
+GET  /health                       # Service health check
+GET  /docs                         # Interactive API docs
+```
+
+---
+
+## 🧪 Testing & Development
+
+### **Development Commands**
+```bash
+# Start development server
+uvicorn app.main:app --host 0.0.0.0 --port 3001 --reload
+
+# Run tests with coverage
+pytest tests/ --cov=app --cov-report=html
+
+# Code quality checks
+flake8 app/
+black app/
+mypy app/
+
+# Database operations
+python scripts/setup_databases.py
+python scripts/test_connections.py
+```
+
+### **Testing Suite**
+```bash
+# Run all tests
+pytest
+
+# Run specific test categories
+pytest tests/test_api_endpoints.py     # API tests
+pytest tests/test_ai_service.py        # AI functionality
+pytest tests/test_websocket.py         # WebSocket tests
+pytest tests/test_integration.py       # Integration tests
+
+# View test coverage
+pytest --cov=app --cov-report=html
+open htmlcov/index.html
+```
+
+---
+
+## 📚 Integration & Ecosystem
+
+This AI service is the intelligence layer of the **NovaTech E-Commerce Ecosystem**:
+
+### **🌐 React Frontend Integration** (`../final-project/`)
+- **WebSocket Connection**: Real-time chat widget
+- **Product Recommendations**: AI-driven suggestions
+- **Smart Search**: Enhanced product discovery
+- **Proactive Engagement**: Context-aware assistance
+
+### **📱 Flutter Mobile Integration** (`../myapp/`)
+- **Voice Business Intelligence**: Speech-to-speech analytics
+- **Mobile Notifications**: Real-time business alerts
+- **Offline Support**: Local conversation caching
+- **Audio Processing**: Voice command handling
+
+### **🚀 Laravel Backend Integration** (`../backend/`)
+- **JWT Authentication**: Shared user sessions
+- **Product Data**: Real-time catalog access
+- **Order Context**: Purchase history analysis
+- **User Preferences**: Personalization data
+
+---
+
+## 🔧 Configuration
+
+### **AI Model Configuration**
+```env
+# OpenAI Models
+OPENAI_MODEL=gpt-4-turbo-preview        # Chat conversations
+OPENAI_VOICE_MODEL=tts-1-hd             # Text-to-speech
+OPENAI_WHISPER_MODEL=whisper-1          # Speech-to-text
+
+# AI Behavior
+MAX_CONVERSATION_HISTORY=15             # Context window
+AI_RESPONSE_TEMPERATURE=0.7             # Creativity level
+PROACTIVE_ENGAGEMENT_DELAY=30           # Seconds before proactive chat
+```
+
+### **Performance Configuration**
+```env
+# Rate Limiting
+RATE_LIMIT_PER_MINUTE=60               # General API calls
+AI_RATE_LIMIT_PER_MINUTE=10            # AI service calls
+VOICE_RATE_LIMIT_PER_MINUTE=5          # Voice processing
+
+# Caching
+REDIS_CACHE_TTL=3600                   # Cache expiration (seconds)
+CONVERSATION_CACHE_SIZE=1000           # Max cached conversations
+```
+
+---
+
+## 🤝 Contributing
+
+This is a university graduation project showcasing modern AI and microservice architecture.
+
+### **Development Standards**
+- **Type Hints** - Full Python type annotations
+- **Async/Await** - Modern async Python patterns
+- **Pydantic Models** - Data validation and serialization
+- **OpenAPI/Swagger** - Comprehensive API documentation
+- **pytest** - Test-driven development
+
+### **Code Quality**
+```bash
+# Format code
+black app/
+
+# Type checking
+mypy app/
+
+# Linting
+flake8 app/
+
+# Security checks
+bandit -r app/
+```
+
+---
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+---
+
+## 👨‍🎓 Academic Achievement
+
+**NovaTech AI Service**  
+*Final Year Computer Science Project*  
+*University Graduation Project - 2024*
+
+**Technical Implementation:**
+- ✅ **Dual AI Architecture** - Customer chat + Business intelligence
+- ✅ **Modern Python Stack** - FastAPI, async/await, type hints
+- ✅ **Graph-based ML** - Neo4j product recommendations
+- ✅ **Real-time Communication** - WebSocket chat and voice processing
+- ✅ **Enterprise Integration** - JWT auth, rate limiting, monitoring
+- ✅ **Production Architecture** - Scalable microservice design
+
+**🎯 Demonstrates expertise in AI/ML integration, modern Python development, and microservice architecture.**
+
+---
+
+**🤖 Powering intelligent commerce with cutting-edge AI technology!**
