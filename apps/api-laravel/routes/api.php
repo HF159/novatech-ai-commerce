@@ -106,10 +106,9 @@ Route::middleware('sanctum.auth')->group(function () {
     
     // User Routes (Protected)
     Route::prefix('users')->group(function () {
-        Route::get('/', [AdminUserController::class, 'index']);
-        
-        // Admin-only user management
+        // Admin-only user management (the list exposes emails, phones and spend)
         Route::middleware('admin')->group(function () {
+            Route::get('/', [AdminUserController::class, 'index']);
             Route::put('/{id}', [AdminUserController::class, 'update']);
             Route::delete('/{id}', [AdminUserController::class, 'destroy']);
         });
