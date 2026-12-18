@@ -39,8 +39,10 @@ return new class extends Migration
             $table->index(['name', 'is_active']);
             $table->index(['created_at']);
             
-            // Fulltext index for search
-            $table->fullText(['name', 'description', 'short_description']);
+            // Fulltext index for search (not supported by SQLite, which the test suite uses)
+            if (Schema::getConnection()->getDriverName() !== 'sqlite') {
+                $table->fullText(['name', 'description', 'short_description']);
+            }
         });
     }
 

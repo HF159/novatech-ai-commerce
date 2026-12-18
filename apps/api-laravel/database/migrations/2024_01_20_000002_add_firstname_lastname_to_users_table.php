@@ -17,6 +17,9 @@ return new class extends Migration
         });
         
         // Migrate existing data: split existing 'name' field into firstName and lastName (PostgreSQL syntax)
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
         DB::statement("
             UPDATE users 
             SET \"firstName\" = CASE 

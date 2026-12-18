@@ -45,7 +45,8 @@ const AdminCoupons: React.FC = () => {
   const fetchCoupons = async () => {
     try {
       const data = await couponService.getAllCoupons();
-      setCoupons(data.coupons.data || []);
+      // The admin endpoint returns the full coupon record (is_active, created_at, ...)
+      setCoupons((data.coupons.data || []) as unknown as Coupon[]);
     } catch (error: any) {
       dispatch(addToast({
         type: 'error',

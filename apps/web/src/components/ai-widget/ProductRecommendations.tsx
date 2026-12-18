@@ -8,7 +8,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
+import { useAppDispatch } from '../../store';
 import { addToCartHybrid } from '../../store/slices/cartSlice';
 import { addToWishlist } from '../../store/slices/wishlistSlice';
 
@@ -42,7 +42,7 @@ export const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
   maxDisplay = 3
 }) => {
   const navigate = useNavigate();
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
   if (!recommendations || recommendations.length === 0) {
     return null;
@@ -83,7 +83,7 @@ export const ProductRecommendations: React.FC<ProductRecommendationsProps> = ({
       updatedAt: new Date().toISOString()
     };
 
-    dispatch(addToCartHybrid({ product: productData, quantity: 1 }) as any);
+    dispatch(addToCartHybrid({ product: productData, quantity: 1 }));
   };
 
   /**

@@ -7,6 +7,7 @@ export interface CardProps {
   hover?: boolean;
   className?: string;
   onClick?: () => void;
+  style?: React.CSSProperties;
 }
 
 const Card: React.FC<CardProps> = ({
@@ -15,7 +16,8 @@ const Card: React.FC<CardProps> = ({
   padding = 'md',
   hover = false,
   className = '',
-  onClick
+  onClick,
+  style
 }) => {
   const baseClasses = 'rounded-2xl border transition-all duration-300';
   
@@ -40,6 +42,7 @@ const Card: React.FC<CardProps> = ({
   return (
     <div
       className={`${baseClasses} ${variantClasses[variant]} ${paddingClasses[padding]} ${hoverClasses} ${className}`}
+      style={style}
       onClick={onClick}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}

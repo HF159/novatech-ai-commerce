@@ -226,7 +226,7 @@ const Cart: React.FC = () => {
       <div className="min-h-screen bg-gradient-to-br from-[var(--bg-primary)] via-[var(--bg-secondary)] to-[var(--bg-tertiary)]">
         <div className="container mx-auto px-4 py-8">
           <div className="flex items-center justify-center h-64">
-            <LoadingSpinner size="xl" text="Loading your cart..." />
+            <LoadingSpinner size="xl" message="Loading your cart..." />
           </div>
         </div>
       </div>

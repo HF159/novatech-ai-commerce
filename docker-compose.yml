@@ -1,0 +1,108 @@
+# NovaTech: the full stack with one command.
+#   cp .env.example .env && docker compose up --build
+# Web: http://localhost:5173 · Laravel API: http://localhost:8000/api · AI service: http://localhost:3001/docs
+
+name: novatech
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ecommerce}
+      POSTGRES_USER: ${POSTGRES_USER:-novatech}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-novatech}
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-novatech} -d ${POSTGRES_DB:-ecommerce}"]
+      interval: 5s
+      retries: 20
+
+  mongodb:
+    image: mongo:7
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      retries: 10
+
+  neo4j:
+    image: neo4j:5-community
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-novatech-neo4j}
+    volumes: [neo4j-data:/data]
+    ports: ["7474:7474"]   # Neo4j Browser, to look at the recommendation graph
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 >/dev/null || exit 1"]
+      interval: 10s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+
+  api:
+    build: ./apps/api-laravel
+    environment:
+      APP_NAME: NovaTech
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:${API_PORT:-8000}
+      FRONTEND_URL: http://localhost:${WEB_PORT:-5173}
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB:-ecommerce}
+      DB_USERNAME: ${POSTGRES_USER:-novatech}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-novatech}
+      MAIL_MAILER: ${MAIL_MAILER:-log}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-noreply@novatech.demo}
+    ports: ["${API_PORT:-8000}:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  ai:
+    build: ./apps/ai-service
+    environment:
+      ENVIRONMENT: development
+      DEBUG: "true"
+      PORT: 3001
+      SECRET_KEY: ${AI_SECRET_KEY:-change-me-ai-secret}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-shared-jwt-secret}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      LARAVEL_BASE_URL: http://api:8000
+      LARAVEL_SERVICE_TOKEN: ${LARAVEL_SERVICE_TOKEN:-change-me-service-token}
+      MOBILE_APP_SECRET: ${MOBILE_APP_SECRET:-change-me-mobile-secret}
+      MONGODB_URL: mongodb://mongodb:27017/ai_ecommerce
+      MONGODB_DATABASE: ai_ecommerce
+      NEO4J_URL: bolt://neo4j:7687
+      NEO4J_USERNAME: neo4j
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-novatech-neo4j}
+      REDIS_URL: redis://redis:6379
+      ALLOWED_ORIGINS: http://localhost:${WEB_PORT:-5173},http://127.0.0.1:${WEB_PORT:-5173}
+      ALLOWED_HOSTS: "*"
+    ports: ["${AI_PORT:-3001}:3001"]
+    depends_on:
+      mongodb: { condition: service_healthy }
+      neo4j: { condition: service_healthy }
+      redis: { condition: service_started }
+      api: { condition: service_started }
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        VITE_API_BASE_URL: http://localhost:${API_PORT:-8000}/api
+        VITE_AI_API_BASE_URL: http://localhost:${AI_PORT:-3001}
+        VITE_WS_URL: ws://localhost:${AI_PORT:-3001}
+    ports: ["${WEB_PORT:-5173}:80"]
+    depends_on: [api, ai]
+
+volumes:
+  postgres-data:
+  mongo-data:
+  neo4j-data:

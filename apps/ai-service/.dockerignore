@@ -91,4 +91,7 @@ node_modules/
 
 # Monitoring configs (will be mounted)
 monitoring/
-nginx/
+nginx/venv/
+tests/
+documentation/
+.git

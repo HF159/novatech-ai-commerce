@@ -12,7 +12,7 @@ const Home: React.FC = () => {
 
   useEffect(() => {
     dispatch(fetchProducts({ limit: 8 }));
-    dispatch(fetchCategories());
+    dispatch(fetchCategories(true));
   }, [dispatch]);
 
   return (

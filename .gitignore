@@ -1,0 +1,12 @@
+# Secrets: only .env.example files are committed
+.env
+.env.*
+!.env.example
+
+# Local tooling
+.claude/
+.idea/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db
