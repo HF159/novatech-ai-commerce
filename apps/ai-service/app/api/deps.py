@@ -11,6 +11,12 @@ import logging
 
 from app.config.settings_simple import settings
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.core.auth import TokenData
+
+
 logger = logging.getLogger(__name__)
 
 async def verify_service_token(

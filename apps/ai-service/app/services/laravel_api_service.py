@@ -52,7 +52,8 @@ class LaravelAPIService:
         self.memory_manager = AdvancedBusinessMemoryManager()
         self.ai_client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
         self.base_url = settings.LARAVEL_BASE_URL
-        self.service_token = settings.LARAVEL_API_KEY
+        # LARAVEL_API_KEY is an optional override; fall back to the declared service token
+        self.service_token = getattr(settings, "LARAVEL_API_KEY", None) or settings.LARAVEL_SERVICE_TOKEN
         self.timeout = 30
         
         # Initialize endpoint mapping

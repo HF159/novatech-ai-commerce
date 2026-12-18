@@ -16,6 +16,12 @@ from app.models.conversation import (
     Conversation, ChatMessage, SessionContext, ConversationAnalytics
 )
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.models.business import BusinessInsightResponse, BusinessQuery, VoiceQuery
+
+
 logger = logging.getLogger(__name__)
 
 # User Operations

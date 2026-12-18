@@ -22,6 +22,12 @@ from app.models.user import UserRole
 from app.api.deps import require_user, get_mongodb
 from app.services.action_execution_service import action_execution_service
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.core.auth import TokenData
+
+
 router = APIRouter()
 logger = logging.getLogger(__name__)
 

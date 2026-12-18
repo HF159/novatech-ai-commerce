@@ -746,8 +746,8 @@ async def process_audio_to_text(
                 "duration": float(transcription_result.get("duration", 0.0))
             }
         except Exception as transcription_error:
-            # Clear audio data even if transcription fails
-            del audio_data
+            # Clear audio data even if transcription fails (it may already be deleted above)
+            audio_data = None
             logger.error(f"Transcription failed: {str(transcription_error)}")
             return {
                 "transcribed_text": "",

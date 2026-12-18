@@ -18,6 +18,12 @@ from app.services.ai_actions_service import ai_actions_service
 from app.services.mobile_notifications_service import mobile_notifications_service
 from app.core.websocket_manager import websocket_manager
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.core.auth import TokenData
+
+
 router = APIRouter()
 logger = logging.getLogger(__name__)
 

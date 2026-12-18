@@ -73,7 +73,7 @@ class RealTimeVoiceService:
         self.realtime_client = None
         
         # ElevenLabs configuration (optional)
-        if HAS_ELEVENLABS and hasattr(settings, 'ELEVENLABS_API_KEY'):
+        if HAS_ELEVENLABS and getattr(settings, 'ELEVENLABS_API_KEY', None):
             elevenlabs.set_api_key(settings.ELEVENLABS_API_KEY)
             self.use_elevenlabs = True
         else:

@@ -16,6 +16,7 @@ from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks
 from pydantic import BaseModel
 
 from app.services.business_chat_service import business_chat_service
+from app.services.business_ai_service import business_ai_service
 from app.services.laravel_integration import laravel_client
 from app.core.auth import get_current_user_id, verify_admin_access
 from app.models.business_chat import (
