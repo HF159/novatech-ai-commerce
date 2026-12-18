@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Chat Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        #messages { 
+            border: 1px solid #ccc; 
+            height: 400px; 
+            overflow-y: auto; 
+            padding: 10px; 
+            margin-bottom: 10px;
+            background-color: #f9f9f9;
+        }
+        .message { margin: 5px 0; padding: 5px; border-radius: 5px; }
+        .user-message { background-color: #e3f2fd; text-align: right; }
+        .bot-message { background-color: #f1f8e9; }
+        .system-message { background-color: #fff3e0; font-style: italic; }
+        .error-message { background-color: #ffebee; color: red; }
+        #messageInput { width: 70%; padding: 10px; }
+        button { padding: 10px 20px; }
+        #status { margin: 10px 0; font-weight: bold; }
+        .connected { color: green; }
+        .disconnected { color: red; }
+        .connecting { color: orange; }
+    </style>
+</head>
+<body>
+    <h1>FastAPI AI Chat Test</h1>
+    <div id="status" class="disconnected">Disconnected</div>
+    <div id="messages"></div>
+    <input type="text" id="messageInput" placeholder="Type your message..." onkeypress="handleKeyPress(event)">
+    <button onclick="sendMessage()">Send</button>
+    <button onclick="connect()">Connect</button>
+    <button onclick="disconnect()">Disconnect</button>
+
+    <script>
+        let ws = null;
+        const messagesDiv = document.getElementById('messages');
+        const statusDiv = document.getElementById('status');
+        const messageInput = document.getElementById('messageInput');
+
+        function updateStatus(status, className) {
+            statusDiv.textContent = status;
+            statusDiv.className = className;
+        }
+
+        function addMessage(content, type = 'bot') {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}-message`;
+            
+            let displayContent = content;
+            if (typeof content === 'object') {
+                displayContent = JSON.stringify(content, null, 2);
+            }
+            
+            messageDiv.innerHTML = `<strong>${type.charAt(0).toUpperCase() + type.slice(1)}:</strong> ${displayContent}`;
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function connect() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                addMessage('Already connected', 'system');
+                return;
+            }
+
+            updateStatus('Connecting...', 'connecting');
+            
+            // Use the test endpoint that doesn't require authentication
+            ws = new WebSocket('ws://localhost:8003/ws/chat/test?user_id=test_user');
+            
+            ws.onopen = function(event) {
+                updateStatus('Connected', 'connected');
+                addMessage('WebSocket connection established', 'system');
+            };
+            
+            ws.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    addMessage(data.content || JSON.stringify(data), data.type || 'bot');
+                } catch (e) {
+                    addMessage(event.data, 'bot');
+                }
+            };
+            
+            ws.onclose = function(event) {
+                updateStatus('Disconnected', 'disconnected');
+                addMessage(`Connection closed (Code: ${event.code})`, 'system');
+            };
+            
+            ws.onerror = function(event) {
+                updateStatus('Error', 'disconnected');
+                addMessage('WebSocket error occurred', 'error');
+                console.error('WebSocket error:', event);
+            };
+        }
+
+        function disconnect() {
+            if (ws) {
+                ws.close();
+                ws = null;
+            }
+        }
+
+        function sendMessage() {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                addMessage('Not connected. Click Connect first.', 'error');
+                return;
+            }
+
+            const message = messageInput.value.trim();
+            if (!message) {
+                addMessage('Please enter a message', 'error');
+                return;
+            }
+
+            // Display user message
+            addMessage(message, 'user');
+            
+            // Send to server
+            const messageData = {
+                type: 'chat',
+                content: message
+            };
+            
+            ws.send(JSON.stringify(messageData));
+            messageInput.value = '';
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        // Auto-connect on page load
+        window.onload = function() {
+            connect();
+        };
+    </script>
+</body>
+</html>
