@@ -3,8 +3,6 @@
 NovaTech was built as a two-person project. Each app started in its own
 repository; this monorepo keeps the full commit history of all four.
 
-<!-- TODO: confirm names and areas with both contributors before publishing -->
-
 | GitHub | Main areas |
 |---|---|
 | [@HF159](https://github.com/HF159) | AI service (FastAPI), mobile app (Flutter), monorepo, Docker setup, CI |

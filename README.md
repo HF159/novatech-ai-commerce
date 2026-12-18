@@ -14,9 +14,6 @@ NovaTech is an online electronics store with two AI assistants built in:
 
 It is a full system rather than a single app: four services, five datastores and two clients, all started with one command.
 
-<!-- TODO: add a 60–90 second demo video or GIF here -->
-<!-- ![NovaTech demo](docs/demo.gif) -->
-
 ## Architecture
 
 ```mermaid
@@ -110,18 +107,7 @@ make test-ai     # pytest
 make test-web    # TypeScript type-check + production build
 ```
 
-## Screenshots
-
-<!-- TODO: add screenshots to docs/screenshots/ and uncomment -->
-<!--
-| Storefront | AI shopping assistant | Admin dashboard | Owner voice app |
-|---|---|---|---|
-| ![](docs/screenshots/storefront.png) | ![](docs/screenshots/chat.png) | ![](docs/screenshots/admin.png) | ![](docs/screenshots/mobile.png) |
--->
-
-## My role
-
-<!-- TODO: write 3–5 bullets in your own words: what you designed and built, and the hardest problem you solved -->
+## Team
 
 This was built as a two-person final-year project; see [CONTRIBUTORS.md](CONTRIBUTORS.md). Each app began in its own repository, and this monorepo keeps the full commit history of all four.
 
