@@ -50,14 +50,14 @@ const Home: React.FC = () => {
                 <div className="relative">
                   <img 
                     src="/Flux_Dev_a_surreal_and_vibrant_cinematic_photograph_featuring__0.jpg" 
-                    alt="TechNova Logo" 
+                    alt="NovaTech Logo" 
                     className="w-20 h-20 rounded-3xl object-cover transform hover:rotate-12 transition-all duration-500 shadow-lg"
                   />
                   <div className="absolute inset-0 bg-gradient-to-br from-[var(--accent-electric)] to-[var(--accent-purple)] rounded-3xl blur-2xl opacity-50 animate-pulse"></div>
                 </div>
                 <div className="text-left">
                   <h1 className="text-4xl md:text-6xl font-bold bg-gradient-to-r from-[var(--accent-electric)] via-white to-[var(--accent-purple)] bg-clip-text text-transparent leading-tight">
-                    TechNova
+                    NovaTech
                   </h1>
                   <p className="text-[var(--text-secondary)] text-base -mt-2">Premium Technology Experience</p>
                 </div>
@@ -127,7 +127,7 @@ const Home: React.FC = () => {
           <div className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold text-[var(--text-primary)] mb-6">
               Why Choose 
-              <span className="bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] bg-clip-text text-transparent"> TechNova</span>
+              <span className="bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] bg-clip-text text-transparent"> NovaTech</span>
             </h2>
             <p className="text-lg text-[var(--text-secondary)] max-w-3xl mx-auto">
               Experience unparalleled service and cutting-edge technology with our premium features designed for the modern consumer.
@@ -251,24 +251,6 @@ const Home: React.FC = () => {
 
                   <div className="space-y-4">
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium text-[var(--accent-electric)] bg-[var(--accent-electric)]/10 px-2 py-1 rounded-full">
-                          {product.brand}
-                        </span>
-                        <div className="flex items-center space-x-1">
-                          <div className="flex text-[var(--accent-electric)]">
-                            {[...Array(5)].map((_, i) => (
-                              <svg key={i} className={`w-3 h-3 ${i < Math.floor(Number(product.rating) || 0) ? 'fill-current' : 'fill-border-primary'}`} viewBox="0 0 20 20">
-                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                              </svg>
-                            ))}
-                          </div>
-                          <span className="text-xs text-text-muted font-medium">
-                            {(Number(product.rating) || 0).toFixed(1)}
-                          </span>
-                        </div>
-                      </div>
-                      
                       <h3 className="font-bold text-lg text-[var(--text-primary)] line-clamp-2 group-hover:text-gradient transition-all duration-300">
                         {product.name}
                       </h3>
@@ -290,10 +272,6 @@ const Home: React.FC = () => {
                             ${(Number(product.price) || 0).toFixed(2)}
                           </span>
                         )}
-                      </div>
-                      
-                      <div className={`px-2 py-1 text-xs font-medium rounded-full ${product.stock > 10 ? 'status-success' : product.stock > 0 ? 'status-warning' : 'status-error'}`}>
-                        {product.stock > 10 ? 'In Stock' : product.stock > 0 ? 'Low Stock' : 'Out of Stock'}
                       </div>
                     </div>
 

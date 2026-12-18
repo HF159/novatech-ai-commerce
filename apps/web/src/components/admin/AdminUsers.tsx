@@ -56,7 +56,7 @@ const AdminUsers: React.FC = () => {
       id: 1,
       user: 'John Doe',
       action: 'User Created',
-      target: 'jane.smith@technova.com',
+      target: 'jane.smith@novatech.com',
       timestamp: '2024-01-15T10:30:00Z',
       ipAddress: '192.168.1.100',
       details: 'Created new admin user with Admin role'
@@ -65,7 +65,7 @@ const AdminUsers: React.FC = () => {
       id: 2,
       user: 'Jane Smith',
       action: 'Permission Modified',
-      target: 'mike.johnson@technova.com',
+      target: 'mike.johnson@novatech.com',
       timestamp: '2024-01-14T15:45:00Z',
       ipAddress: '192.168.1.101',
       details: 'Removed marketing permissions'
@@ -74,7 +74,7 @@ const AdminUsers: React.FC = () => {
       id: 3,
       user: 'John Doe',
       action: 'User Suspended',
-      target: 'mike.johnson@technova.com',
+      target: 'mike.johnson@novatech.com',
       timestamp: '2024-01-13T09:20:00Z',
       ipAddress: '192.168.1.100',
       details: 'User suspended for policy violation'

@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../store';
-import { fetchProductById } from '../../store/slices/productsSlice';
+import { fetchProductById, fetchProducts } from '../../store/slices/productsSlice';
 import { addToCartHybrid } from '../../store/slices/cartSlice';
 import { addToWishlist, removeFromWishlist } from '../../store/slices/wishlistSlice';
 import { addToast } from '../../store/slices/uiSlice';
@@ -9,16 +9,28 @@ import { addToast } from '../../store/slices/uiSlice';
 const ProductDetail: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const dispatch = useAppDispatch();
-  const { currentProduct, isLoading } = useAppSelector((state) => state.products);
+  const { currentProduct, isLoading, products } = useAppSelector((state) => state.products);
   const { items: cartItems } = useAppSelector((state) => state.cart);
   const { items: wishlistItems } = useAppSelector((state) => state.wishlist);
 
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const [relatedProducts, setRelatedProducts] = useState<any[]>([]);
+  const hasGeneratedRelated = useRef(false);
+  const lastProductSlug = useRef<string | null>(null);
 
   useEffect(() => {
     if (slug) {
+      // If we're viewing a different product, reset the related products
+      if (lastProductSlug.current !== slug) {
+        console.log('Product slug changed, resetting related products');
+        setRelatedProducts([]);
+        hasGeneratedRelated.current = false;
+        lastProductSlug.current = slug;
+      }
+      
       dispatch(fetchProductById(slug));
+      dispatch(fetchProducts({ limit: 20 })); // Fetch products for related section
     }
   }, [dispatch, slug]);
 
@@ -28,6 +40,27 @@ const ProductDetail: React.FC = () => {
       setQuantity(1);
     }
   }, [currentProduct]);
+
+  // Generate random related products only once when both data is available
+  useEffect(() => {
+    if (products.length > 0 && currentProduct && !hasGeneratedRelated.current) {
+      // Filter out the current product
+      const otherProducts = products.filter(p => p.id !== currentProduct.id);
+      if (otherProducts.length > 0) {
+        // Shuffle and take 4 random products
+        const shuffled = [...otherProducts].sort(() => Math.random() - 0.5);
+        const selectedProducts = shuffled.slice(0, 4);
+        console.log('Setting related products:', selectedProducts);
+        setRelatedProducts(selectedProducts);
+        hasGeneratedRelated.current = true;
+      }
+    }
+  }, [products.length, currentProduct?.id]);
+
+  // Debug: Log when related products change
+  useEffect(() => {
+    console.log('Related products changed:', relatedProducts);
+  }, [relatedProducts]);
 
   const handleAddToCart = (product: any, qty: number, event?: React.MouseEvent) => {
     // Prevent default event bubbling that might cause page refresh
@@ -516,62 +549,96 @@ const ProductDetail: React.FC = () => {
           </div>
         )}
 
-        {/* Premium Reviews Section Placeholder */}
-        <div className="mt-16 animate-fade-in-up">
-          <h3 className="text-3xl font-bold text-[var(--text-primary)] mb-8 flex items-center space-x-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-yellow-500/20 to-orange-500/20 rounded-2xl flex items-center justify-center">
-              <svg className="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-              </svg>
-            </div>
-            <span>Customer Reviews</span>
-          </h3>
-          <div className="glass rounded-3xl p-12 text-center border border-white/10 space-y-6">
-            <div className="relative mx-auto w-20 h-20">
-              <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/20 to-orange-500/20 rounded-2xl rotate-45"></div>
-              <div className="absolute inset-2 bg-[var(--bg-card)] rounded-xl flex items-center justify-center">
-                <svg className="w-8 h-8 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                </svg>
-              </div>
-            </div>
-            <div className="space-y-2">
-              <h4 className="text-xl font-bold text-[var(--text-primary)]">Reviews Coming Soon</h4>
-              <p className="text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
-                We're working on bringing you authentic customer reviews and ratings. Stay tuned for this exciting feature!
-              </p>
-            </div>
-          </div>
-        </div>
 
 
-        {/* Premium Related Products Placeholder */}
-        <div className="mt-16 animate-fade-in-up">
-          <h3 className="text-3xl font-bold text-[var(--text-primary)] mb-8 flex items-center space-x-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-[var(--accent-purple)]/20 to-[var(--accent-pink)]/20 rounded-2xl flex items-center justify-center">
-              <svg className="w-5 h-5 text-[var(--accent-purple)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-              </svg>
-            </div>
-            <span>You Might Also Like</span>
-          </h3>
-          <div className="glass rounded-3xl p-12 text-center border border-white/10 space-y-6">
-            <div className="relative mx-auto w-20 h-20">
-              <div className="absolute inset-0 bg-gradient-to-br from-[var(--accent-purple)]/20 to-[var(--accent-pink)]/20 rounded-2xl rotate-45"></div>
-              <div className="absolute inset-2 bg-[var(--bg-card)] rounded-xl flex items-center justify-center">
-                <svg className="w-8 h-8 text-[var(--accent-purple)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        {/* You Might Also Like - Real Products */}
+        {relatedProducts.length > 0 && (
+          <div className="mt-16 animate-fade-in-up">
+            <h3 className="text-3xl font-bold text-[var(--text-primary)] mb-8 flex items-center space-x-3">
+              <div className="w-10 h-10 bg-gradient-to-br from-[var(--accent-purple)]/20 to-[var(--accent-pink)]/20 rounded-2xl flex items-center justify-center">
+                <svg className="w-5 h-5 text-[var(--accent-purple)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                 </svg>
               </div>
-            </div>
-            <div className="space-y-2">
-              <h4 className="text-xl font-bold text-[var(--text-primary)]">Related Products Coming Soon</h4>
-              <p className="text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
-                We're developing smart recommendations to help you discover products that perfectly complement your selection.
-              </p>
+              <span>You Might Also Like</span>
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {relatedProducts.map((product, index) => (
+                <Link
+                  key={product.id}
+                  to={`/products/${product.slug}`}
+                  className="group block animate-fade-in-up"
+                  style={{animationDelay: `${index * 0.1}s`}}
+                >
+                  <div className="glass rounded-2xl overflow-hidden border border-white/10 hover:border-white/20 transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl">
+                    <div className="relative aspect-[4/3] overflow-hidden">
+                      <img
+                        src={product.images[0] || '/placeholder-product.jpg'}
+                        alt={product.name}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                      
+                      {/* Quick Action Button */}
+                      <div className="absolute bottom-3 right-3 opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all duration-300">
+                        <button
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleAddToCart(product, 1, e);
+                          }}
+                          className="p-2 bg-white/10 backdrop-blur-md rounded-xl text-white hover:bg-white/20 transition-colors duration-200"
+                        >
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17M17 13v6a2 2 0 01-2 2H9a2 2 0 01-2-2v-6m8 0V9a2 2 0 00-2-2H9a2 2 0 00-2 2v4.01" />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                    
+                    <div className="p-4 space-y-2">
+                      <h4 className="font-bold text-[var(--text-primary)] line-clamp-1 group-hover:text-[var(--accent-electric)] transition-colors duration-300">
+                        {product.name}
+                      </h4>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-2">
+                          {product.salePrice ? (
+                            <>
+                              <span className="text-lg font-bold text-[var(--accent-electric)]">
+                                ${(Number(product.salePrice) || 0).toFixed(2)}
+                              </span>
+                              <span className="text-sm text-[var(--text-muted)] line-through">
+                                ${(Number(product.price) || 0).toFixed(2)}
+                              </span>
+                            </>
+                          ) : (
+                            <span className="text-lg font-bold text-[var(--text-primary)]">
+                              ${(Number(product.price) || 0).toFixed(2)}
+                            </span>
+                          )}
+                        </div>
+                        <button
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleWishlistToggle(product, e);
+                          }}
+                          className={`p-1 rounded-full transition-colors duration-200 ${
+                            isInWishlist(product.id) ? 'text-pink-400' : 'text-[var(--text-muted)] hover:text-pink-400'
+                          }`}
+                        >
+                          <svg className="w-4 h-4" fill={isInWishlist(product.id) ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </Link>
+              ))}
             </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

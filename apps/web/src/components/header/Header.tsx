@@ -183,14 +183,14 @@ const Header: React.FC = () => {
               <div className="relative">
                 <img 
                   src="/Flux_Dev_a_surreal_and_vibrant_cinematic_photograph_featuring__0.jpg" 
-                  alt="TechNova Logo" 
+                  alt="NovaTech Logo" 
                   className="w-10 h-10 rounded-xl object-cover transform group-hover:scale-110 transition-all duration-500 shadow-lg"
                 />
                 <div className="absolute inset-0 bg-gradient-to-br from-[var(--accent-electric)]/20 to-[var(--accent-purple)]/20 rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-500"></div>
               </div>
               <div>
                 <h1 className="text-xl font-bold bg-gradient-to-r from-[var(--accent-electric)] to-[var(--accent-purple)] bg-clip-text text-transparent">
-                  TechNova
+                  NovaTech
                 </h1>
                 <p className="text-xs text-[var(--text-secondary)] -mt-0.5">E-Commerce Store</p>
               </div>

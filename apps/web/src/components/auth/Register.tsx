@@ -404,7 +404,7 @@ const Register: React.FC = () => {
                 Create Account
               </h2>
               <p className="text-[var(--text-secondary)]">
-                Join TechNova and discover the future of technology
+                Join NovaTech and discover the future of technology
               </p>
             </div>
 

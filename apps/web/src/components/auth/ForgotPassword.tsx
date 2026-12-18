@@ -138,7 +138,7 @@ const ForgotPassword: React.FC = () => {
                 </svg>
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-gradient">TechNova</h1>
+                <h1 className="text-2xl font-bold text-gradient">NovaTech</h1>
               </div>
             </div>
 
