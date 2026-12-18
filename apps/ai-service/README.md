@@ -1,11 +1,13 @@
 # 🤖 NovaTech AI Service
+
+> Part of the [NovaTech monorepo](../../README.md). The fastest way to run everything is `make up` from the repo root.
 > Advanced AI microservice powering intelligent chat assistance and business intelligence
 
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.104-009688?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python)](https://python.org/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-7.0-47A248?style=for-the-badge&logo=mongodb)](https://mongodb.com/)
 [![Neo4j](https://img.shields.io/badge/Neo4j-5.0-008CC1?style=for-the-badge&logo=neo4j)](https://neo4j.com/)
-[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](../../LICENSE)
 
 *🎓 University Graduation Project - Final Year Computer Science*
 
@@ -30,7 +32,7 @@
 ### 🚀 **Enterprise Architecture**
 - 🔐 **Secure Authentication** - JWT integration with Laravel backend
 - ⚡ **High Performance** - Rate limiting, caching, monitoring
-- 🧪 **Comprehensive Testing** - 80%+ code coverage, CI/CD ready
+- 🧪 **Tested** - pytest suite run in CI on every push
 - 🌐 **WebSocket Support** - Real-time bidirectional communication
 
 ---
@@ -77,7 +79,7 @@
 ### 1. Clone & Setup
 ```bash
 # Navigate to AI service directory
-cd fastapi-ecomm
+cd apps/ai-service
 
 # Create virtual environment
 python -m venv venv
@@ -375,7 +377,7 @@ bandit -r app/
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License - see the [LICENSE](../../LICENSE) file for details.
 
 ---
 

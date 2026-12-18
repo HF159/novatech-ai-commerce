@@ -1,14 +1,13 @@
 # 🛍️ NovaTech E-Commerce Platform - Frontend
+
+> Part of the [NovaTech monorepo](../../README.md). The fastest way to run everything is `make up` from the repo root.
 > Modern React-based e-commerce web application with AI-powered shopping assistance
 
 [![React](https://img.shields.io/badge/React-19.1.0-61DAFB?style=for-the-badge&logo=react)](https://reactjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8.3-3178C6?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-7.0.0-646CFF?style=for-the-badge&logo=vite)](https://vitejs.dev/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4.17-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
-[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
-
-## 🎥 Live Demo
-[![🎬 Watch Demo - React Web App](https://img.shields.io/badge/▶️%20Watch%20Demo-React%20Web%20App-red?style=for-the-badge&logo=youtube)](YOUR_REACT_DEMO_YOUTUBE_LINK_HERE)
+[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](../../LICENSE)
 
 *🎓 University Graduation Project - Final Year Computer Science*
 
@@ -80,7 +79,7 @@
 ### 1. Clone & Install
 ```bash
 # Navigate to React frontend
-cd final-project
+cd apps/web
 
 # Install dependencies
 npm install
@@ -333,7 +332,7 @@ This is a university graduation project, but contributions and suggestions are w
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License - see the [LICENSE](../../LICENSE) file for details.
 
 ---
 

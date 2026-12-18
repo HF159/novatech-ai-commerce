@@ -1,14 +1,13 @@
 # 📱 NovaTech Business Intelligence Mobile App
+
+> Part of the [NovaTech monorepo](../../README.md). Start the backend with `make up` from the repo root, then point the app at it with `--dart-define=API_HOST=<your-machine-ip>`.
 > Voice-powered business intelligence assistant for e-commerce analytics and management
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.19-02569B?style=for-the-badge&logo=flutter)](https://flutter.dev/)
 [![Dart](https://img.shields.io/badge/Dart-3.0+-0175C2?style=for-the-badge&logo=dart)](https://dart.dev/)
 [![Android](https://img.shields.io/badge/Android-API_21+-3DDC84?style=for-the-badge&logo=android)](https://developer.android.com/)
 [![iOS](https://img.shields.io/badge/iOS-12.0+-000000?style=for-the-badge&logo=ios)](https://developer.apple.com/ios/)
-[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
-
-## 🎥 Live Demo
-[![🎬 Watch Demo - Flutter Mobile App](https://img.shields.io/badge/▶️%20Watch%20Demo-Flutter%20Mobile-red?style=for-the-badge&logo=youtube)](YOUR_FLUTTER_DEMO_YOUTUBE_LINK_HERE)
+[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](../../LICENSE)
 
 *🎓 University Graduation Project - Final Year Computer Science*
 
@@ -95,7 +94,7 @@
 flutter doctor
 
 # Clone and navigate to Flutter app
-cd myapp
+cd apps/mobile
 
 # Get dependencies
 flutter pub get
@@ -446,7 +445,7 @@ flutter pub deps
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License - see the [LICENSE](../../LICENSE) file for details.
 
 ---
 

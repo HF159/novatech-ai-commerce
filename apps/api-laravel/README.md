@@ -1,11 +1,13 @@
 # 🚀 NovaTech E-Commerce Backend API
+
+> Part of the [NovaTech monorepo](../../README.md). The fastest way to run everything is `make up` from the repo root.
 > Comprehensive Laravel-based REST API powering the NovaTech e-commerce ecosystem
 
 [![Laravel](https://img.shields.io/badge/Laravel-12.0-FF2D20?style=for-the-badge&logo=laravel)](https://laravel.com/)
 [![PHP](https://img.shields.io/badge/PHP-8.2+-777BB4?style=for-the-badge&logo=php)](https://php.net/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql)](https://postgresql.org/)
 [![Sanctum](https://img.shields.io/badge/Laravel_Sanctum-4.0-00D8FF?style=for-the-badge)](https://laravel.com/docs/sanctum)
-[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](../../LICENSE)
 
 *🎓 University Graduation Project - Final Year Computer Science*
 
@@ -133,7 +135,7 @@
 ### 1. Clone & Install
 ```bash
 # Navigate to backend directory  
-cd backend
+cd apps/api-laravel
 
 # Install PHP dependencies
 composer install
@@ -562,7 +564,7 @@ php artisan l5-swagger:generate
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License - see the [LICENSE](../../LICENSE) file for details.
 
 ---
 
